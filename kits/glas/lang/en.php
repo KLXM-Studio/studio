@@ -334,4 +334,5 @@ return [
     // Kurzbeschreibungen der Blöcke (Blockauswahl)
     'Merkmale oder Vorteile mit Symbol – als Glaskarten, ein Paneel oder Liste.' => 'Features or benefits with icons – as glass cards, one panel or list.',
     'Produkte oder Leistungen als Glaskarten – mit Bild oder Symbol.' => 'Products or services as glass cards – with image or icon.',
+    'Hochformat 9:16 (Story)' => 'Portrait 9:16 (story)',
 ];

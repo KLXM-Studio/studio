@@ -1508,8 +1508,62 @@ function syncDrawerField(path, value, rich = false) {
   const area = rich && input.closest('.rte')?.querySelector('.rte-area');
   if (area && !area.contains(d.activeElement)) area.innerHTML = value;
 }
+// ------------------------------------------------------------------ Reiter der Seitenleiste: Inhalt · Darstellung · Abschnitt
+let drawerTab = 'content';
+const hasTab = n => n === 'section' || !!$(`[data-tab-panel="${n}"]`, drawer);
+function setDrawerTab(name, focus = false) {
+  if (!hasTab(name)) name = 'content';
+  drawerTab = name;
+  $$('[data-drawer-tabs] [data-tab]', drawer).forEach(b => {
+    const on = b.dataset.tab === name;
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.tabIndex = on ? 0 : -1;
+    b.hidden = !hasTab(b.dataset.tab) && b.dataset.tab !== 'content';
+    if (on && focus) b.focus();
+  });
+  $$('[data-tab-panel]', drawer).forEach(p => { p.hidden = p.dataset.tabPanel !== name; });
+}
+{
+  const bar = $('[data-drawer-tabs]', drawer);
+  bar?.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setDrawerTab(b.dataset.tab); });
+  bar?.addEventListener('keydown', e => {
+    const tabs = $$('[data-tab]', bar).filter(b => !b.hidden), i = tabs.indexOf(e.target.closest('[data-tab]'));
+    if (i < 0) return;
+    const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (j === undefined) return;
+    e.preventDefault();
+    setDrawerTab(tabs[(j + tabs.length) % tabs.length].dataset.tab, true);
+  });
+  // „Ändern“ an der Variante im Reiter Inhalt
+  drawer?.addEventListener('click', e => { const g = e.target.closest('[data-tab-go]'); if (g) setDrawerTab(g.dataset.tabGo, true); });
+}
+/** Aufklappbare Abschnitte: höchstens der erste offen – und nur, wenn er ganz oben im Reiter steht (sonst alle zu) */
+function tidySections(form) {
+  $$('[data-tab-panel]', form).forEach(p => {
+    const kids = [...p.children];
+    kids.filter(k => k.matches('details.f-sec')).forEach((s, i) => {
+      if (s.querySelector('.f-error, [aria-invalid="true"]')) return;
+      s.open = i === 0 && !kids.slice(0, kids.indexOf(s)).some(k => k.matches('.f, .f-vis, .f-lrows'));
+    });
+  });
+}
+/** Reiter Inhalt: gewählte Variante mit „Ändern“ (springt zu Darstellung) */
+function variantChip(form) {
+  const sel = form.querySelector('[name="f[variant]"]'), panel = $('[data-tab-panel="content"]', form);
+  if (!sel || !panel) return;
+  let chip = $('.cms-varchip', panel);
+  if (!chip) {
+    chip = document.createElement('p');
+    chip.className = 'cms-varchip';
+    panel.prepend(chip);
+  }
+  const label = sel.options?.[sel.selectedIndex]?.textContent?.trim() || sel.value;
+  chip.innerHTML = `<span>${CMSAdmin.esc(CMSAdmin.t('Variante'))}:</span> <b>${CMSAdmin.esc(label)}</b> <button type="button" class="cms-varchip__go" data-tab-go="design">${CMSAdmin.esc(CMSAdmin.t('Ändern'))}</button>`;
+}
+
 async function openDrawer(tool, focusSection = false) {
   const def = tool.def;
+  const sameBlock = drawerFor === tool && !drawer.hidden;
   // Stand beim Öffnen merken: „Abbrechen“ in der Seitenleiste setzt nur diesen Block zurück
   if (drawerSnap?.tool?.blockId !== tool.blockId || drawer.hidden) {
     drawerSnap = { tool, data: structuredClone(tool.data), tunes: structuredClone(tool.tuneData), dirty, touched: false };
@@ -1527,7 +1581,7 @@ async function openDrawer(tool, focusSection = false) {
   selectBlock(tool.el);
   renderVis(tool);
   renderTuneForm(tool);
-  if (focusSection) { const s = $('.cms-drawer__section', drawer); s.open = true; s.scrollIntoView(); }
+  setDrawerTab(focusSection ? 'section' : 'content');
   const res = await api(cfg.endpoints.form, { type: tool.type, data: tool.data, entry: cfg.entry, nested: !!tool.isChild });
   if (drawerFor !== tool) return;
   // Geschützter Block (Core\BlockGuard): Felder nur lesen – ohne Speichern, ohne Eingabe; Hinweis oben
@@ -1535,6 +1589,11 @@ async function openDrawer(tool, focusSection = false) {
   const ro = guard ? `<p class="cms-bindnote cms-locknote" role="note">${lockIco()} <b>${CMSAdmin.esc(guardNote(guard, tool.isChild ? tool.child?.lock : locks.get(tool.blockId)))}.</b> ${CMSAdmin.esc(CMSAdmin.t('Sie können ihn ansehen und verschieben, aber nicht ändern oder löschen – bitte wenden Sie sich an die Agentur.'))}</p>` : '';
   form.innerHTML = guard ? ro + '<fieldset class="cms-ro" disabled>' + res.html + '</fieldset>' : res.html;
   CMSAdmin.init(form);
+  tidySections(form);
+  variantChip(form);
+  // Reiter: beim selben Block bleiben, sonst Inhalt (ohne eigene Inhalte: Darstellung); „Abschnitt“ auf Wunsch
+  const noContent = !!$('[data-tab-panel="content"] .cms-tab__empty', form);
+  setDrawerTab(focusSection ? 'section' : sameBlock ? drawerTab : noContent && hasTab('design') ? 'design' : 'content');
   if (guard) {
     $$('[contenteditable]', form).forEach(n => { n.contentEditable = 'false'; });
     form.oninput = form.onchange = null;
@@ -1547,6 +1606,7 @@ async function openDrawer(tool, focusSection = false) {
   const byVariant = () => {
     const v = form.querySelector('[name="f[variant]"]')?.value;
     if (v != null) $$('[data-variants]', form).forEach(el => { el.hidden = !el.dataset.variants.split(' ').includes(v); });
+    variantChip(form);
   };
   byVariant();
   const onChange = () => {
@@ -1831,7 +1891,7 @@ function renderTuneForm(tool) {
   const opt = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${E(k)}"${k === v ? ' selected' : ''}>${E(l)}</option>`).join('');
   const sp = cfg.spacing || { normal: 'Normal', small: 'Klein', none: 'Kein' };
   const slug = v => v.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-');
-  $('.cms-drawer__section>summary', drawer).textContent = tool.isChild ? T('In der Spalte') : T('Abschnitt & Navigation');
+  { const tb = $('#cms-dt-section', drawer); const tx = tb?.querySelector('[data-tab-text]'); if (tx) tx.textContent = tool.isChild ? tb.dataset.tabChildLabel : tb.dataset.tabSectionLabel; }
   // Block in einer Spalte: nur eigene Fläche (Karte), Sprungmarke, sichtbar – Abschnitt, Abstände, Navigation gelten fürs Layout
   if (tool.isChild) {
     f.innerHTML = `
@@ -1846,31 +1906,37 @@ function renderTuneForm(tool) {
     return;
   }
   const bgImg = tool.el?.querySelector('.sec__bg img'), bgThumb = bgImg && (bgImg.currentSrc || bgImg.src);
+  // Gruppen: Fläche · Abstände und Größe · Sprungmarke und Navigation · Weitere Einstellungen
+  const grp = title => `<h3 class="cms-dgroup">${E(T(title))}</h3>`;
   f.innerHTML = `
+    ${grp('Fläche')}
     <div class="f f--half"><label for="t-bg">Hintergrund</label><select id="t-bg" name="background">${opt(bgs, t.background)}</select></div>
-    <div class="f f--half"><label for="t-anchor">Sprungmarke (Anker)</label><input id="t-anchor" name="anchor" value="${E(t.anchor)}" placeholder="z. B. ueber-uns"></div>
-    <div class="f f--half"><label for="t-st">Abstand oben</label><select id="t-st" name="spaceTop">${opt(sp, t.spaceTop)}</select></div>
-    <div class="f f--half"><label for="t-sb">Abstand unten</label><select id="t-sb" name="spaceBottom">${opt(sp, t.spaceBottom)}</select></div>
-    ${cfg.widths && Object.keys(cfg.widths).length ? `<div class="f f--half"><label for="t-sw">Inhaltsbreite</label><select id="t-sw" name="width">${opt(cfg.widths, t.width || 'normal')}</select></div>` : ''}
     ${cfg.fills ? `<div class="f f--half"><label for="t-fill">Füllung (Kästen, Karten)</label><select id="t-fill" name="fill">${opt(cfg.fills, t.fill || 'normal')}</select></div>` : ''}
-    <div class="f"><label class="f-check"><input type="checkbox" name="divider"${t.divider ? ' checked' : ''}> <span>Trennlinie oben</span></label></div>
-    <div class="f"><label class="f-check"><input type="checkbox" name="showInNav"${t.showInNav ? ' checked' : ''}> <span>In Hauptnavigation anzeigen (Anker erforderlich)</span></label></div>
-    <div class="f"><label for="t-nav">Beschriftung in der Navigation</label><input id="t-nav" name="navLabel" value="${E(t.navLabel)}" maxlength="40"></div>
-    <div class="f f--half"><label for="t-h">Höhe</label><select id="t-h" name="height">${opt({ auto: 'Automatisch', screen: 'Vollbild (Bildschirmhöhe)' }, t.height)}</select></div>
-    <div class="f f--half"><label for="t-al">Inhalt vertikal</label><select id="t-al" name="align"${t.height === 'screen' ? '' : ' disabled'}>${opt({ top: 'Oben', center: 'Mittig', bottom: 'Unten' }, t.align)}</select></div>
     <div class="f" role="group" aria-labelledby="t-bgi-l"><span class="f-label" id="t-bgi-l">Hintergrundbild</span>
       <div class="media-field" data-accept="image"><input type="hidden" name="bgImage" value="${E(t.bgImage || '')}">
       <div class="media-field-preview">${t.bgImage ? (bgThumb ? `<img src="${E(bgThumb)}" alt="" width="120">` : '') + '<span>Bild gewählt</span>' : '<span class="media-empty">Kein Bild gewählt</span>'}</div>
       <div class="mf-actions"><button type="button" class="btn btn--small" data-media-pick>Auswählen …</button><button type="button" class="btn btn--small btn--ghost mf-clear" data-media-clear title="Entfernen">${CMSAdmin.ico ? CMSAdmin.ico('trash') : '×'}<span class="sr-only">Entfernen</span></button></div></div></div>
-    <div class="f"><label for="t-ov">Bild abdunkeln oder aufhellen</label><select id="t-ov" name="overlay">${opt({ none: 'Nein', dark: 'Abdunkeln (helle Schrift)', light: 'Aufhellen (dunkle Schrift)' }, t.overlay)}</select></div>
-    ${t.row ? `<div class="f"><input type="hidden" name="row" value="${E(t.row)}"><p class="f-help" id="t-row-h">${E(T('Dieser Block steht noch in einer alten Reihe neben dem vorigen Block. Für Spalten gibt es jetzt den Block „Layout“ – die Umstellung erledigt php bin/console layout:migrate-rows.'))}</p>
-      <button type="button" class="btn btn--small" data-row-clear aria-describedby="t-row-h">${E(T('Aus der Reihe lösen (eigener Abschnitt)'))}</button></div>` : ''}
-    ${cfg.glossary ? `<div class="f"><label class="f-check"><input type="checkbox" name="noGlossary"${t.noGlossary ? ' checked' : ''} aria-describedby="t-gl-h"> <span>${E(CMSAdmin.t('Glossar-Begriffe hier nicht markieren'))}</span></label>
-      <p class="f-help" id="t-gl-h">${E(CMSAdmin.t('Begriffe aus dem Glossar bekommen in diesem Abschnitt keine Erklärung zum Aufklappen (z. B. in Zitaten oder Werbetexten).'))}</p></div>` : ''}
+    <div class="f" data-t-ov${t.bgImage ? '' : ' hidden'}><label for="t-ov">Bild abdunkeln oder aufhellen</label><select id="t-ov" name="overlay">${opt({ none: 'Nein', dark: 'Abdunkeln (helle Schrift)', light: 'Aufhellen (dunkle Schrift)' }, t.overlay)}</select></div>
+    ${grp('Abstände und Größe')}
+    <div class="f f--half"><label for="t-st">Abstand oben</label><select id="t-st" name="spaceTop">${opt(sp, t.spaceTop)}</select></div>
+    <div class="f f--half"><label for="t-sb">Abstand unten</label><select id="t-sb" name="spaceBottom">${opt(sp, t.spaceBottom)}</select></div>
+    <div class="f f--half"><label for="t-h">Höhe</label><select id="t-h" name="height">${opt({ auto: 'Automatisch', screen: 'Vollbild (Bildschirmhöhe)' }, t.height)}</select></div>
+    <div class="f f--half"><label for="t-al">Inhalt vertikal</label><select id="t-al" name="align"${t.height === 'screen' ? '' : ' disabled'}>${opt({ top: 'Oben', center: 'Mittig', bottom: 'Unten' }, t.align)}</select></div>
+    ${cfg.widths && Object.keys(cfg.widths).length ? `<div class="f f--half"><label for="t-sw">Inhaltsbreite</label><select id="t-sw" name="width">${opt(cfg.widths, t.width || 'normal')}</select></div>` : ''}
+    <div class="f"><label class="f-check"><input type="checkbox" name="divider"${t.divider ? ' checked' : ''}> <span>Trennlinie oben</span></label></div>
+    ${grp('Sprungmarke und Navigation')}
+    <div class="f"><label for="t-anchor">Sprungmarke (Anker)</label><input id="t-anchor" name="anchor" value="${E(t.anchor)}" placeholder="z. B. ueber-uns"></div>
+    <div class="f"><label class="f-check"><input type="checkbox" name="showInNav"${t.showInNav ? ' checked' : ''}> <span>In Hauptnavigation anzeigen (Anker erforderlich)</span></label></div>
+    <div class="f" data-t-nav${t.showInNav ? '' : ' hidden'}><label for="t-nav">Beschriftung in der Navigation</label><input id="t-nav" name="navLabel" value="${E(t.navLabel)}" maxlength="40"></div>
+    ${grp('Weitere Einstellungen')}
     ${cfg.reveal ? `<div class="f"><label for="t-rv">${E(T('Einblend-Effekt'))}</label><select id="t-rv" name="reveal" aria-describedby="t-rv-h">${opt({ '': T('Keiner'), ...cfg.reveal }, t.reveal || '')}</select>
       <p class="f-help" id="t-rv-h">${E(T('Einmal beim Hereinscrollen, nur für Besucher – nicht beim ersten Block der Seite, nicht bei „Bewegung reduzieren“ und nicht, wenn im Design die Animationen aus sind.'))}</p></div>` : ''}
+    ${cfg.glossary ? `<div class="f"><label class="f-check"><input type="checkbox" name="noGlossary"${t.noGlossary ? ' checked' : ''} aria-describedby="t-gl-h"> <span>${E(CMSAdmin.t('Glossar-Begriffe hier nicht markieren'))}</span></label>
+      <p class="f-help" id="t-gl-h">${E(CMSAdmin.t('Begriffe aus dem Glossar bekommen in diesem Abschnitt keine Erklärung zum Aufklappen (z. B. in Zitaten oder Werbetexten).'))}</p></div>` : ''}
     <div class="f"><label class="f-check"><input type="checkbox" name="noSearch"${t.noSearch ? ' checked' : ''} aria-describedby="t-ns-h"> <span>${E(CMSAdmin.t('Nicht in der Website-Suche'))}</span></label>
-      <p class="f-help" id="t-ns-h">${E(CMSAdmin.t('Der Abschnitt bleibt sichtbar, sein Text wird aber nicht durchsucht (z. B. wiederkehrende Hinweise, Werbetexte). Gilt auch für Spalten eines Layouts.'))}</p></div>`;
+      <p class="f-help" id="t-ns-h">${E(CMSAdmin.t('Der Abschnitt bleibt sichtbar, sein Text wird aber nicht durchsucht (z. B. wiederkehrende Hinweise, Werbetexte). Gilt auch für Spalten eines Layouts.'))}</p></div>
+    ${t.row ? `<div class="f"><input type="hidden" name="row" value="${E(t.row)}"><p class="f-help" id="t-row-h">${E(T('Dieser Block steht noch in einer alten Reihe neben dem vorigen Block. Für Spalten gibt es jetzt den Block „Layout“ – die Umstellung erledigt php bin/console layout:migrate-rows.'))}</p>
+      <button type="button" class="btn btn--small" data-row-clear aria-describedby="t-row-h">${E(T('Aus der Reihe lösen (eigener Abschnitt)'))}</button></div>` : ''}`;
   f.classList.add('adm-fields');
   CMSAdmin.init(f);
   // Rollenrechte (Core\BlockGuard): geschützter Block = alles nur lesen; ohne „Blöcke gestalten“ = Gestaltungs-Optionen nur lesen
@@ -1884,7 +1950,8 @@ function renderTuneForm(tool) {
     const tune = tunes.get(tool.blockId);
     const data = {
       background: f.background.value, anchor: f.anchor.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
-      visible: tune?.data?.visible !== false, divider: f.divider.checked,   // Sichtbarkeit: Schalter oben (renderVis) showInNav: f.showInNav.checked,
+      visible: tune?.data?.visible !== false,   // Sichtbarkeit: Schalter oben (renderVis)
+      divider: f.divider.checked, showInNav: f.showInNav.checked,
       navLabel: f.navLabel.value, spaceTop: f.spaceTop.value, spaceBottom: f.spaceBottom.value, width: f.width?.value || tune?.data?.width || 'normal', fill: f.fill?.value || tune?.data?.fill || 'normal',
       height: f.height.value, align: f.align.value, bgImage: +f.bgImage.value || null, overlay: f.overlay.value,
       row: f.row ? f.row.value : '',
@@ -1893,6 +1960,8 @@ function renderTuneForm(tool) {
       reveal: f.reveal ? f.reveal.value : (tune?.data?.reveal || ''),
     };
     f.align.disabled = data.height !== 'screen';
+    $('[data-t-nav]', f).hidden = !data.showInNav;   // Beschriftung nur, wenn der Abschnitt in die Navigation soll
+    $('[data-t-ov]', f).hidden = !data.bgImage;      // Abdunkeln nur mit Hintergrundbild
     if (tune) tune.data = data;
     markDirty(); drawerTouched(); tool.refresh();
   };

@@ -305,7 +305,7 @@ html.menu-open{overflow:hidden}
 .media{position:relative;overflow:hidden;border-radius:var(--b-radius-l);background:var(--b-surface-2)}
 .media picture{display:contents}
 .media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.r-16-9{aspect-ratio:16/9}.r-3-2{aspect-ratio:3/2}.r-4-3{aspect-ratio:4/3}.r-1-1{aspect-ratio:1}.r-3-4{aspect-ratio:3/4}
+.r-16-9{aspect-ratio:16/9}.r-3-2{aspect-ratio:3/2}.r-4-3{aspect-ratio:4/3}.r-1-1{aspect-ratio:1}.r-3-4{aspect-ratio:3/4}.r-9-16{aspect-ratio:9/16}
 .media--empty{display:grid;place-items:center;border:1px dashed var(--b-line-strong);background:var(--b-surface);color:var(--b-muted);font-size:.875rem}
 img[class*=fx],img[class*=fy]{object-position:var(--b-fx,50%) var(--b-fy,50%)}
 .fx0{--b-fx:0%}.fx10{--b-fx:10%}.fx20{--b-fx:20%}.fx30{--b-fx:30%}.fx40{--b-fx:40%}.fx50{--b-fx:50%}.fx60{--b-fx:60%}.fx70{--b-fx:70%}.fx80{--b-fx:80%}.fx90{--b-fx:90%}.fx100{--b-fx:100%}

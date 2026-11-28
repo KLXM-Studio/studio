@@ -754,4 +754,5 @@ return [
     'Übersicht der Serien bzw. Projekte – Raster, Liste oder abwechselnde Reihen.' => 'Overview of series or projects – grid, list or alternating rows.',
     'Kopf einer Serien-Seite: Titel (H1), Jahr, Ort und Statement, optional mit Titelbild.' => 'Header of a series page: title (H1), year, place and statement, optionally with cover image.',
     'Ein Bild mit Statement daneben – z. B. für „Über mich“.' => 'An image with a statement beside it – e.g. for “About me”.',
+    'Hochformat 9:16 (Story)' => 'Portrait 9:16 (story)',
 ];

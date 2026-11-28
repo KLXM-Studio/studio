@@ -10,6 +10,15 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Editor: Seitenleiste mit Reitern, Buttons als Zeilen, kompakte Links
+- Die Felder eines Blocks stehen in drei Reitern mit Symbol: **Inhalt** (Bild zuerst, dann Texte und Buttons in der Reihenfolge der Ausgabe, oben die Variante mit „Ändern“), **Darstellung** (Variante, Formate, Gestaltung) und **Abschnitt** (gruppiert: Fläche, Abstände und Größe, Sprungmarke und Navigation, weitere Einstellungen). Tastatur: Pfeiltasten wechseln die Reiter (`Core\Fields::drawerSplit`, Feldschlüssel `'tab'`, `Fields::DESIGN_FIELDS`).
+- Buttons und Links als Zeilen „Button 1“, „Button 2“ mit Beschriftung und Ziel; weitere erst über „+ Weiterer Button“, × leert eine Zeile. Gespeichert wird wie bisher (`button_label`, `button2_link` …), Inhalte brauchen keine Umstellung.
+- Feldtyp `link`: ein gewähltes Ziel steht als eine Zeile (Art, Titel, Pfad, „Ändern“, ×) statt Rohwert `page:12` plus Kasten; Tooltip mit dem ganzen Ziel. Gilt überall, wo Link-Felder vorkommen.
+- Aufklappbare Bereiche als Karten mit Pfeil rechts, höchstens der erste offen. Hilfetexte hinter (?) an der Beschriftung, Zeichenzähler im Feld – beim Verlassen eines Feldes verschiebt sich nichts mehr (ein Klick daneben ging vorher manchmal ins Leere).
+- Abschnitt: „Beschriftung in der Navigation“ erst mit „In Hauptnavigation anzeigen“, „Bild abdunkeln oder aufhellen“ erst mit Hintergrundbild. Behoben: „In Hauptnavigation anzeigen“ wurde aus der Seitenleiste nicht gespeichert.
+- Kit fluid: Bild und Bildformat im Einstieg (Hero) nur bei Varianten mit Bild, Bild im Handlungsaufruf nur bei „Mit Bild“ und „Foto mit Textkarte“.
+- Neues Bildformat **Hochformat 9:16 (Story)** in den Kits (außer praxis) und in den Medien-Blöcken des Kerns.
+
 ### Highlights: großer Teaser auf Tablets
 - Im großen Teaser (Highlights, Variante „Teaser“) bleibt das Bild in seiner Spalte: Auf Tablets und iPad wurde es breiter als die Spalte und lag über dem Titel, sobald der Text höher war als das Bild.
 

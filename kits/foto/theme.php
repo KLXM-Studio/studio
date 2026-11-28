@@ -29,9 +29,9 @@ $buttons = [
     ['name' => 'button2_link', 'label' => 'Button 2 – Link', 'type' => 'link', 'width' => 'half'],
 ];
 
-$ratios = ['16:9' => 'Breitbild 16:9', '3:2' => 'Querformat 3:2', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '4:5' => 'Hochformat 4:5', '3:4' => 'Hochformat 3:4'];
+$ratios = ['16:9' => 'Breitbild 16:9', '3:2' => 'Querformat 3:2', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '4:5' => 'Hochformat 4:5', '3:4' => 'Hochformat 3:4', '9:16' => 'Hochformat 9:16 (Story)'];
 // Fotostrecken: zusätzlich Hochformat 2:3 und das Originalformat (ohne Zuschnitt)
-$photoRatios = ['' => 'Originalformat (ohne Zuschnitt)', '3:2' => 'Querformat 3:2', '2:3' => 'Hochformat 2:3', '4:5' => 'Hochformat 4:5', '1:1' => 'Quadrat 1:1', '16:9' => 'Breitbild 16:9', '4:3' => 'Querformat 4:3', '3:4' => 'Hochformat 3:4'];
+$photoRatios = ['' => 'Originalformat (ohne Zuschnitt)', '3:2' => 'Querformat 3:2', '2:3' => 'Hochformat 2:3', '4:5' => 'Hochformat 4:5', '1:1' => 'Quadrat 1:1', '16:9' => 'Breitbild 16:9', '4:3' => 'Querformat 4:3', '3:4' => 'Hochformat 3:4', '9:16' => 'Hochformat 9:16 (Story)'];
 // Breite einer Galerie je Block (leer = Design → „Breite der Galerien“)
 $gwidth = ['name' => 'width', 'label' => 'Breite', 'type' => 'select', 'default' => '', 'width' => 'half',
     'options' => ['' => 'Wie im Design eingestellt', 'contained' => 'Inhaltsbreite', 'wide' => 'Breiter als der Text', 'full' => 'Randlos (volle Fensterbreite)']];
@@ -122,7 +122,7 @@ return [
         'info' => 'foto_app_info',
     ],
     'image_ratios' => [
-        '16:9' => 'Breitbild 16:9', '3:2' => 'Querformat 3:2', '2:3' => 'Hochformat 2:3', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '4:5' => 'Hochformat 4:5', '3:4' => 'Hochformat 3:4',
+        '16:9' => 'Breitbild 16:9', '3:2' => 'Querformat 3:2', '2:3' => 'Hochformat 2:3', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '4:5' => 'Hochformat 4:5', '3:4' => 'Hochformat 3:4', '9:16' => 'Hochformat 9:16 (Story)',
     ],
 
     // Stylesheets und Skripte je Blocktyp (bzw. Typ:Variante) – nur auf Seiten, die sie brauchen

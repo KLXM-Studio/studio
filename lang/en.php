@@ -10560,4 +10560,16 @@ return [
     '{n} Entwurf' => '{n} draft',
     '{on} online' => '{on} online',
     'Listen & Seiten' => 'Lists & pages',
+    // Seitenleiste des Editors: Reiter, Button-Zeilen, Gruppen, Hilfe
+    'Button {n}' => 'Button {n}',
+    'Dieser Block hat keine eigenen Inhalte – er zeigt, was unter „Darstellung“ eingestellt ist.' => 'This block has no content of its own – it shows what is set under “Appearance”.',
+    'Einstellungen des Blocks' => 'Block settings',
+    'Weiterer Button' => 'Another button',
+    'Weiterer Link' => 'Another link',
+    '{name} leeren' => 'Clear {name}',
+    'Fläche' => 'Surface',
+    'Abstände und Größe' => 'Spacing and size',
+    'Sprungmarke und Navigation' => 'Anchor and navigation',
+    'Hilfe zu „{label}“' => 'Help for “{label}”',
+    'Hochformat 9:16 (Story)' => 'Portrait 9:16 (story)',
 ];

@@ -114,26 +114,35 @@ final class EditorController extends AdminController
                 if (($f['type'] ?? '') === 'datatable' && empty($data[$f['name']])) $data[$f['name']] = $ctx['table']['handle'];
             }
         }
-        $html = '';
+        // Reiter der Seitenleiste: „Inhalt“ (Texte, Bilder, Buttons in der Reihenfolge der Ausgabe) und „Darstellung“ (Variante,
+        // Formate, Gestaltung) – Core\Fields::drawerSplit; „Abschnitt“ (Hintergrund, Abstände, Navigation) baut resources/js/editor.js
+        [$contentFields, $designFields] = \Core\Fields::drawerSplit($def['fields']);
+        $head = $design = '';
         if (!empty($def['variants'])) {
             // Block in einer Spalte (Layout): nur die dort erlaubten Varianten (theme.php → 'nestable' => ['box', …])
             $variants = $def['variants'];
             if (!empty($r->post['nested']) && is_array($nv = app()->theme->nestableVariants($type))) $variants = array_intersect_key($variants, array_flip($nv));
-            $html .= \Core\Fields::renderField(['name' => 'variant', 'label' => 'Variante', 'type' => 'select', 'required' => true,
+            $design .= \Core\Fields::renderField(['name' => 'variant', 'label' => 'Variante', 'type' => 'select', 'required' => true,
                 'options' => $variants, 'previews' => \Core\Blocks\VariantPreview::map($def, $variants)], isset($variants[$data['variant'] ?? '']) ? $data['variant'] : array_key_first($variants), [], 'f');
         }
         // Detailseiten-Vorlage: Felder lassen sich an den Datensatz binden
         if ($ctx) {
             \Core\Fields::$binding = ['table' => $ctx['table'], 'bound' => (array) ($data['_bind'] ?? [])];
-            $html = '<div class="cms-bindnote"><b>Vorlage für alle Einträge von „' . e($ctx['table']['name']) . '“.</b> Mit dem Ketten-Symbol <b>' . icon('link') . '</b> neben einem Feld nimmt es seinen Inhalt aus dem jeweiligen Eintrag – z. B. Bild, Überschrift, Text oder Datum.</div>' . $html;
+            $head .= '<div class="cms-bindnote"><b>Vorlage für alle Einträge von „' . e($ctx['table']['name']) . '“.</b> Mit dem Ketten-Symbol <b>' . icon('link') . '</b> neben einem Feld nimmt es seinen Inhalt aus dem jeweiligen Eintrag – z. B. Bild, Überschrift, Text oder Datum.</div>';
         }
         // Hinweise zu diesem Projekt für diesen Blocktyp (Core\Guide, Front Matter „block:“)
         if ($guide = \Core\Guide::forBlock($type)) {
-            $html = '<p class="cms-bindnote cms-guidenote">' . e(count($guide) > 1 ? __('Hinweise zum Projekt:') : __('Hinweis zum Projekt:')) . ' '
-                . implode(' · ', array_map(fn($n) => '<a href="' . e(\Core\Guide::url($n)) . '" target="_blank" rel="noopener">' . e($n['title']) . '</a>', $guide)) . '</p>' . $html;
+            $head = '<p class="cms-bindnote cms-guidenote">' . e(count($guide) > 1 ? __('Hinweise zum Projekt:') : __('Hinweis zum Projekt:')) . ' '
+                . implode(' · ', array_map(fn($n) => '<a href="' . e(\Core\Guide::url($n)) . '" target="_blank" rel="noopener">' . e($n['title']) . '</a>', $guide)) . '</p>' . $head;
         }
-        $html .= \Core\Fields::renderForm($def['fields'], $data, [], 'f');
+        \Core\Fields::$drawer = true;
+        $content = \Core\Fields::renderForm($contentFields, $data, [], 'f');
+        $design .= \Core\Fields::renderForm($designFields, $data, [], 'f');
+        \Core\Fields::$drawer = false;
         \Core\Fields::$binding = null;
+        if (trim($content) === '') $content = '<p class="adm-muted cms-tab__empty">' . e(__('Dieser Block hat keine eigenen Inhalte – er zeigt, was unter „Darstellung“ eingestellt ist.')) . '</p>';
+        $html = '<div class="cms-tab" id="cms-tab-content" role="tabpanel" aria-labelledby="cms-dt-content" data-tab-panel="content">' . $head . $content . '</div>'
+            . ($design !== '' ? '<div class="cms-tab" id="cms-tab-design" role="tabpanel" aria-labelledby="cms-dt-design" data-tab-panel="design" hidden>' . $design . '</div>' : '');
         return Response::json(['ok' => true, 'html' => $html]);
     }
 

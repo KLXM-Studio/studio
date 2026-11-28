@@ -28,7 +28,7 @@ $buttons = [
     ['name' => 'button2_link', 'label' => 'Button 2 – Link', 'type' => 'link', 'width' => 'half'],
 ];
 
-$ratios = ['16:9' => 'Breitbild 16:9', '3:2' => 'Querformat 3:2', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '4:5' => 'Hochformat 4:5', '3:4' => 'Hochformat 3:4'];
+$ratios = ['16:9' => 'Breitbild 16:9', '3:2' => 'Querformat 3:2', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '4:5' => 'Hochformat 4:5', '3:4' => 'Hochformat 3:4', '9:16' => 'Hochformat 9:16 (Story)'];
 // Breakpointlos: statt „Spalten“ eine Mindestbreite je Eintrag – das Raster füllt die Zeile selbst (auto-fit, minmax)
 $size = ['name' => 'size', 'label' => 'Breite je Eintrag (mindestens)', 'type' => 'select', 'required' => true, 'default' => 'm', 'width' => 'half',
     'options' => ['s' => 'Schmal (viele nebeneinander)', 'm' => 'Mittel', 'l' => 'Breit (wenige nebeneinander)'],
@@ -108,7 +108,7 @@ return [
         'info' => 'fluid_app_info',
     ],
     'image_ratios' => [
-        '16:9' => 'Breitbild 16:9', '3:2' => 'Querformat 3:2', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '4:5' => 'Hochformat 4:5', '3:4' => 'Hochformat 3:4',
+        '16:9' => 'Breitbild 16:9', '3:2' => 'Querformat 3:2', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '4:5' => 'Hochformat 4:5', '3:4' => 'Hochformat 3:4', '9:16' => 'Hochformat 9:16 (Story)',
     ],
 
     // Stylesheets und Skripte je Blocktyp (bzw. Typ:Variante) – nur auf Seiten, die sie brauchen
@@ -322,8 +322,9 @@ return [
                 ...$buttons,
                 ['name' => 'points', 'label' => 'Kurze Pluspunkte (eine pro Zeile, optional)', 'type' => 'textarea', 'rows' => 3,
                     'help' => 'Erscheinen als Häkchen unter den Buttons, z. B. „Termine auch samstags“.'],
-                ['name' => 'image', 'label' => 'Bild', 'type' => 'media', 'width' => 'half', 'help' => 'Min. 1600 px breit. Alt-Text in der Mediathek pflegen.'],
-                ['name' => 'ratio', 'label' => 'Bildformat', 'type' => 'select', 'required' => true, 'default' => '4:5', 'width' => 'half', 'options' => $ratios,
+                ['name' => 'image', 'label' => 'Bild', 'type' => 'media', 'width' => 'half', 'help' => 'Min. 1600 px breit. Alt-Text in der Mediathek pflegen.',
+                    'variants' => ['split', 'centered', 'fullbleed', 'cards', 'type', 'collage']],   // Seitenkopf, Skala und Vorher/Nachher ohne dieses Bild
+                ['name' => 'ratio', 'label' => 'Bildformat', 'type' => 'select', 'required' => true, 'default' => '4:5', 'width' => 'half', 'options' => $ratios, 'variants' => ['split', 'cards', 'type'],
                     'help' => 'Bei „Zentriert“ immer 16:9; bei „Vollflächig“ füllt das Bild den Abschnitt.'],
                 ['name' => 'video', 'label' => 'Hintergrundvideo (MP4, stumm, nur „Vollflächig“)', 'type' => 'file', 'width' => 'half', 'variants' => ['fullbleed'],
                     'help' => 'Kurz und klein (< 8 MB). Startet nur ohne „Bewegung reduzieren“ und hat eine Pause-Schaltfläche. Das Bild dient als Standbild.'],
@@ -581,7 +582,7 @@ return [
                 ['name' => 'title', 'label' => 'Überschrift', 'type' => 'text', 'required' => true, 'max' => 110],
                 ['name' => 'text', 'label' => 'Text (optional)', 'type' => 'textarea', 'rows' => 2, 'max' => 300],
                 ...$buttons,
-                ['name' => 'image', 'label' => 'Bild (bei „Mit Bild“ und „Foto mit Textkarte“)', 'type' => 'media'],
+                ['name' => 'image', 'label' => 'Bild', 'type' => 'media', 'variants' => ['split', 'photo']],
                 ['name' => 'card_pos', 'label' => 'Textkarte', 'type' => 'select', 'required' => true, 'default' => 'left', 'width' => 'half', 'variants' => ['photo'],
                     'options' => ['left' => 'Links', 'right' => 'Rechts'],
                     'help' => 'Das Bild bewegt sich beim Scrollen leicht (Parallax), die Karte gleitet herein – nur mit „Animationen“.'],

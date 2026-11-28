@@ -28,7 +28,7 @@ $buttons = [
     ['name' => 'button2_link', 'label' => 'Button 2 – Link', 'type' => 'link', 'width' => 'half'],
 ];
 
-$ratios = ['3:2' => 'Querformat 3:2', '4:3' => 'Querformat 4:3', '16:9' => 'Breitbild 16:9', '21:9' => 'Kino 21:9', '1:1' => 'Quadrat 1:1', '4:5' => 'Hochformat 4:5', '3:4' => 'Hochformat 3:4'];
+$ratios = ['3:2' => 'Querformat 3:2', '4:3' => 'Querformat 4:3', '16:9' => 'Breitbild 16:9', '21:9' => 'Kino 21:9', '1:1' => 'Quadrat 1:1', '4:5' => 'Hochformat 4:5', '3:4' => 'Hochformat 3:4', '9:16' => 'Hochformat 9:16 (Story)'];
 $columns = ['2' => '2 Spalten', '3' => '3 Spalten', '4' => '4 Spalten'];
 $days = ['1' => 'Montag', '2' => 'Dienstag', '3' => 'Mittwoch', '4' => 'Donnerstag', '5' => 'Freitag', '6' => 'Samstag', '0' => 'Sonntag'];
 
@@ -120,7 +120,7 @@ return [
         'info' => 'editorial_app_info',
     ],
     'image_ratios' => [
-        '3:2' => 'Querformat 3:2', '16:9' => 'Breitbild 16:9', '21:9' => 'Kino 21:9', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '4:5' => 'Hochformat 4:5', '3:4' => 'Hochformat 3:4',
+        '3:2' => 'Querformat 3:2', '16:9' => 'Breitbild 16:9', '21:9' => 'Kino 21:9', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '4:5' => 'Hochformat 4:5', '3:4' => 'Hochformat 3:4', '9:16' => 'Hochformat 9:16 (Story)',
     ],
 
     // Nur geladen, wo die Blöcke stehen (Kern ergänzt data.css, media.css, calendar.css, dataform.css, sections.css).

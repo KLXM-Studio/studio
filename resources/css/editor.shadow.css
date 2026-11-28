@@ -349,19 +349,79 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:none}
 .cms-vis__help{margin:2px 0 0 52px;font-size:12.5px;color:var(--adm-t2)}
 .cms-drawer__vis:has(.is-off) .cms-vis__help{color:#9A5B00}
 @media (prefers-reduced-motion:reduce){.cms-vis__track,.cms-vis__thumb{transition:none}}
-.cms-drawer__form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;margin:0}
-.cms-drawer__form>.f,.cms-drawer__form>.f-heading,.cms-drawer__form>.adm-muted{grid-column:1/-1}
-.cms-drawer__form>.f--half{grid-column:auto}
-.cms-drawer__form>.f-vis>:is(.f,.f-heading){grid-column:1/-1}.cms-drawer__form>.f-vis>.f--half{grid-column:auto}
-.cms-drawer__section{margin-top:10px;border-top:1px solid var(--adm-line);padding-top:12px}
-.cms-drawer__section summary{font-weight:700;margin-bottom:12px;cursor:pointer}
+/* Reiter der Seitenleiste (Inhalt · Darstellung · Abschnitt): jeder Reiter ist ein Raster mit zwei Spalten */
 .cms-drawer .adm-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
-.cms-drawer [data-drawer-tunes]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;margin:0}
-.cms-drawer [data-drawer-tunes]>.f{grid-column:1/-1}
+.cms-drawer .cms-drawer__form{display:block;margin:0}
+.cms-drawer__form>.adm-muted{margin:8px 0}
+.cms-tab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;align-content:start}
+.cms-tab[hidden]{display:none}
+.cms-tab>*{grid-column:1/-1}
+.cms-tab>.f--half{grid-column:auto}
+.cms-tab>.f-vis{display:contents}
+.cms-tab>.f-vis[hidden]{display:none}
+.cms-tab>.f-vis>:is(.f,.f-heading,.f-exp,.f-lrows){grid-column:1/-1}.cms-tab>.f-vis>.f--half{grid-column:auto}
+.cms-tab__empty{margin:6px 0 0}
+.cms-drawer [data-drawer-tunes]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;margin:0}
+.cms-drawer [data-drawer-tunes]>*{grid-column:1/-1}
 .cms-drawer [data-drawer-tunes]>.f--half{grid-column:auto}
+.cms-drawer [data-drawer-tunes]>[hidden]{display:none}
+.cms-dtabs{display:flex;gap:2px;margin:-4px 0 16px;padding:3px;border-radius:11px;background:var(--adm-fill,#F1F2F4);position:sticky;top:57px;z-index:2}
+.cms-dtab{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:1 1 0;min-height:36px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--adm-t2,#3D4643);font:600 14px/1.2 var(--adm-font);cursor:pointer;white-space:nowrap}
+.cms-dtab:hover{color:var(--adm-ink)}
+.cms-dtab svg{width:17px;height:17px;flex:none;opacity:.8}
+.cms-dtab[aria-selected="true"] svg{opacity:1;color:var(--adm-a-ink)}
+@container drawer (max-width:380px){.cms-dtab svg{display:none}}
+.cms-dtab[aria-selected="true"]{background:var(--adm-card,#fff);color:var(--adm-ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--adm-line)}
+.cms-dtab:focus-visible{outline:2px solid var(--adm-a);outline-offset:1px}
+.cms-dtab[hidden]{display:none}
+/* Gruppen im Reiter „Abschnitt“ */
+.cms-dgroup{margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--adm-line);font:700 12px/1.3 var(--adm-font);letter-spacing:.04em;text-transform:uppercase;color:var(--adm-t3)}
+.cms-drawer [data-drawer-tunes]>.cms-dgroup:first-child,.cms-drawer [data-drawer-tunes]>.cms-designnote+.cms-dgroup{margin-top:0;padding-top:0;border-top:0}
+/* Variante im Reiter Inhalt */
+.cms-varchip{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px;margin:0 0 10px;font-size:13px;color:var(--adm-t3)}
+.cms-varchip b{color:var(--adm-ink);font-weight:600}
+.cms-varchip__go{margin-left:auto;border:0;background:none;padding:2px 4px;color:var(--adm-a-ink);font:600 13px/1.3 var(--adm-font);cursor:pointer;border-radius:4px}
+.cms-varchip__go:hover{text-decoration:underline}
+.cms-varchip__go:focus-visible{outline:2px solid var(--adm-a);outline-offset:1px}
+/* Ruhe ohne Verschieben: Hilfetexte hinter (?) an der Beschriftung (resources/js/_fhelp.js), für Screenreader weiter lesbar;
+   Zeichenzähler liegt rechts unten im Feld und erscheint nur beim Tippen bzw. bei Überlänge */
+.cms-drawer .f{position:relative}
+.cms-tab .f.has-help>.f-help,.cms-drawer [data-drawer-tunes] .f.has-help>.f-help{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.cms-tab .f.has-help.is-help>.f-help,.cms-drawer [data-drawer-tunes] .f.has-help.is-help>.f-help{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;margin:6px 0 2px;padding:8px 10px;border-radius:8px;background:var(--adm-info-bg,#EEF1F8);font-size:12.5px;color:var(--adm-ink)}
+.cms-drawer .f.has-help>:is(label,.f-label,legend){display:inline-block;width:auto}
+.f-helpbtn{display:inline-grid;place-items:center;width:18px;height:18px;margin:0 0 0 6px;padding:0;border:1px solid var(--adm-line-strong,#B9C0BD);border-radius:50%;background:none;color:var(--adm-t3);font:700 11px/1 var(--adm-font);vertical-align:1px;cursor:pointer}
+.f-helpbtn:hover,.f-helpbtn[aria-expanded="true"]{border-color:var(--adm-a);color:var(--adm-a-ink);background:var(--adm-info-bg,#EEF1F8)}
+.f-helpbtn:focus-visible{outline:2px solid var(--adm-a);outline-offset:1px}
+.cms-tab .f-count{position:absolute;right:10px;margin:0;padding:0 4px;border-radius:4px;background:var(--adm-ctl-bg,#fff);font-size:11px;line-height:16px;pointer-events:none;visibility:hidden;transform:translateY(-120%)}
+.cms-tab .f:focus-within .f-count,.cms-tab .f-count.is-over{visibility:visible}
+/* Button-/Link-Zeilen (Core\Fields::renderLinkRows, resources/js/_lrows.js) */
+.f-lrows{display:grid;gap:8px;margin:6px 0 10px}
+.f-lrows__title{font-weight:600;font-size:13px}
+.f-lrow{border:1px solid var(--adm-line);border-radius:10px;background:var(--adm-fill,#F7F8F9);padding:8px 12px 4px}
+.f-lrow[hidden]{display:none}
+.f-lrow__head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 2px}
+.f-lrow__name{font:700 12px/1.3 var(--adm-font);letter-spacing:.04em;text-transform:uppercase;color:var(--adm-t3)}
+.f-lrow__del{display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--adm-t3);cursor:pointer}
+.f-lrow__del:hover{background:var(--adm-hover,rgba(0,0,0,.06));color:var(--adm-ink)}
+.f-lrow__del:focus-visible,.f-lrows__add:focus-visible{outline:2px solid var(--adm-a);outline-offset:1px}
+.f-lrow__del svg{width:16px;height:16px}
+.f-lrow__fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:0 12px}
+.f-lrow__fields>*{grid-column:auto}
+.f-lrows__add{justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 12px;border:1px dashed var(--adm-line-strong,#B9C0BD);border-radius:8px;background:none;color:var(--adm-a-ink);font:600 13.5px/1.2 var(--adm-font);cursor:pointer}
+.f-lrows__add:hover{background:var(--adm-hover,rgba(0,0,0,.04));border-style:solid}
+.f-lrows__add[hidden]{display:none}
+.f-lrows__add svg{width:15px;height:15px}
+/* Aufklappbare Abschnitte in der Seitenleiste: deutlich als Karte mit Pfeil rechts */
+.cms-drawer .f-sec{margin:8px 0 10px;border-radius:12px;background:var(--adm-card,#fff);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.cms-drawer .f-sec>.f-sec__sum{padding:12px 44px 12px 16px;background:var(--adm-fill,#F7F8F9);border-radius:12px}
+.cms-drawer .f-sec[open]>.f-sec__sum{border-radius:12px 12px 0 0}
+.cms-drawer .f-sec>.f-sec__sum::before{left:auto;right:18px;top:50%;width:8px;height:8px;margin-top:-6px;border:0;border-right:2px solid var(--adm-t2,#3D4643);border-bottom:2px solid var(--adm-t2,#3D4643);transform:rotate(45deg);transform-origin:center}
+.cms-drawer .f-sec[open]>.f-sec__sum::before{transform:rotate(-135deg);margin-top:-2px}
+.cms-drawer .f-sec>.f-sec__sum:hover{background:var(--adm-hover,#EEF0F2)}
+.cms-drawer .f-sec__body{padding:6px 16px 14px}
 .cms-drawer label{font-size:13px}
 .cms-drawer a{color:var(--adm-a-ink)}
-@media (max-width:600px){.cms-drawer{padding:0 16px 60px}.cms-drawer__head{margin:0 -16px 14px;padding:12px 16px}.cms-drawer__form,.cms-drawer [data-drawer-tunes]{grid-template-columns:minmax(0,1fr)}.cms-drawer__form>.f--half,.cms-drawer__form>.f-vis>.f--half,.cms-drawer [data-drawer-tunes]>.f--half{grid-column:1/-1}}
+@media (max-width:600px){.cms-drawer{padding:0 16px 60px}.cms-drawer__head{margin:0 -16px 14px;padding:12px 16px}.cms-tab,.cms-drawer [data-drawer-tunes],.f-lrow__fields{grid-template-columns:minmax(0,1fr)}.cms-tab>.f--half,.cms-tab>.f-vis>.f--half,.cms-drawer [data-drawer-tunes]>.f--half,.f-lrow__fields>*{grid-column:1/-1}}
 
 /* Auswahl der Blocktypen für „+ Block einfügen“ (resources/js/_blockpicker.js) – Ansichten data-view: list | tiles | split */
 .cms-addpop{position:fixed;z-index:2;display:flex;flex-direction:column;gap:8px;width:min(340px,calc(100vw - 16px));max-height:min(440px,calc(100vh - 16px));padding:10px;border-radius:14px;background:var(--adm-card,#fff);color:var(--adm-ink,#16201E);box-shadow:0 0 0 1px var(--adm-line,#E6E6E9),0 18px 44px -12px rgba(0,0,0,.35);font:400 14px/1.35 var(--adm-font,Lato,"Segoe UI",system-ui,sans-serif);--pv-bg:color-mix(in srgb,var(--adm-ink,#16201E) 4%,var(--adm-card,#fff))}
@@ -795,8 +855,8 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:none}
 @media (max-width:600px){.cms-drawer__grip{display:none}}
 /* Felder passen sich der Breite der Leiste an: schmal = untereinander statt zwei gequetschte Spalten */
 @container drawer (max-width:500px){
-  .cms-drawer__form,.cms-drawer [data-drawer-tunes],.cms-drawer .adm-fields,.cms-drawer .rep-fields,.cms-drawer .f-sec__body{grid-template-columns:minmax(0,1fr)}
-  .cms-drawer__form>.f--half,.cms-drawer__form>.f-vis>.f--half,.cms-drawer [data-drawer-tunes]>.f--half,.cms-drawer .adm-fields>.f--half,.cms-drawer .rep-fields>.f--half,.cms-drawer .rep-fields>.f-vis>.f--half,.cms-drawer .f-sec__body>.f--half,.cms-drawer .f-sec__body>.f-vis>.f--half{grid-column:1/-1}
+  .cms-tab,.f-lrow__fields,.cms-drawer [data-drawer-tunes],.cms-drawer .adm-fields,.cms-drawer .rep-fields,.cms-drawer .f-sec__body{grid-template-columns:minmax(0,1fr)}
+  .cms-tab>.f--half,.cms-tab>.f-vis>.f--half,.f-lrow__fields>*,.cms-drawer [data-drawer-tunes]>.f--half,.cms-drawer .adm-fields>.f--half,.cms-drawer .rep-fields>.f--half,.cms-drawer .rep-fields>.f-vis>.f--half,.cms-drawer .f-sec__body>.f--half,.cms-drawer .f-sec__body>.f-vis>.f--half{grid-column:1/-1}
 }
 /* Bildfeld: Karte wie in der Verwaltung (admin.css .media-field) – Vorschau links, Name und Knöpfe daneben */
 .cms-drawer .media-field-preview>small{display:none}

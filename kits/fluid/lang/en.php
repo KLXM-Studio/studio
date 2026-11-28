@@ -652,4 +652,5 @@ return [
     'Button (dezent)' => 'Button (subtle)',
     'Auffälliger Knopf in Akzentfarbe' => 'Prominent button in the accent colour',
     'Knopf mit Rahmen' => 'Outlined button',
+    'Hochformat 9:16 (Story)' => 'Portrait 9:16 (story)',
 ];

@@ -290,7 +290,7 @@ html.menu-open{overflow:hidden}
 .media picture{display:contents}
 .media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:filter .5s,scale .6s cubic-bezier(.2,.7,.2,1)}
 .media--free img{position:static;height:auto}
-.r-3-2{aspect-ratio:3/2}.r-4-3{aspect-ratio:4/3}.r-16-9{aspect-ratio:16/9}.r-16-10{aspect-ratio:16/10}.r-21-9{aspect-ratio:21/9}.r-1-1{aspect-ratio:1}.r-4-5{aspect-ratio:4/5}.r-3-4{aspect-ratio:3/4}
+.r-3-2{aspect-ratio:3/2}.r-4-3{aspect-ratio:4/3}.r-16-9{aspect-ratio:16/9}.r-16-10{aspect-ratio:16/10}.r-21-9{aspect-ratio:21/9}.r-1-1{aspect-ratio:1}.r-4-5{aspect-ratio:4/5}.r-3-4{aspect-ratio:3/4}.r-9-16{aspect-ratio:9/16}
 .media--empty{display:grid;place-items:center;border:1px dashed var(--e-line-strong);background:var(--e-surface);color:var(--e-muted);font-size:.875rem}
 .img-gray .media img{filter:grayscale(1) contrast(1.06)}
 .img-gray :is(a,.tz,.feat,figure):hover .media img{filter:none}

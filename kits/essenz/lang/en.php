@@ -359,4 +359,5 @@ return [
     // Kurzbeschreibungen der Blöcke (Blockauswahl)
     'Leistungen oder Vorteile mit Symbol – als Bedienfeld, Karten oder Liste.' => 'Services or benefits with icons – as control panel, cards or list.',
     'Produkte oder Leistungen als Karten – mit Bild auf einer Fläche oder mit Symbol.' => 'Products or services as cards – with an image on a surface or with an icon.',
+    'Hochformat 9:16 (Story)' => 'Portrait 9:16 (story)',
 ];

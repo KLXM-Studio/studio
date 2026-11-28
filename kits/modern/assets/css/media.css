@@ -14,7 +14,7 @@
 :is(.cms-gallery__link,.cms-stack__media).r-3-2{aspect-ratio:3/2}
 :is(.cms-gallery__link,.cms-stack__media).r-4-3{aspect-ratio:4/3}
 :is(.cms-gallery__link,.cms-stack__media).r-1-1{aspect-ratio:1}
-:is(.cms-gallery__link,.cms-stack__media).r-3-4{aspect-ratio:3/4}
+:is(.cms-gallery__link,.cms-stack__media).r-3-4{aspect-ratio:3/4}:is(.cms-gallery__link,.cms-stack__media).r-9-16{aspect-ratio:9/16}
 
 /* ---------------------------------------------------------------- Galerie */
 .cms-gallery{--_gap:var(--m-s-m);--_min:16rem;margin:0;padding:0;list-style:none}

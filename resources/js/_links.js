@@ -816,19 +816,24 @@ export async function pickLink() {
 
 // ------------------------------------------------------------------ Feldtyp „link“ (Core\Fields::renderLink)
 function chipHtml(x) {
-  return `<span class="f-link__type">${esc(x.type || t(KIND[x.kind] || 'Adresse'))}</span> <span class="f-link__label">${esc(x.label)}</span>`
+  return `<span class="f-link__type">${esc(x.type || t(KIND[x.kind] || 'Adresse'))}</span> <span class="f-link__label" data-link-pick>${esc(x.label)}</span>`
     + (x.href && x.href !== x.label && x.kind !== 'url' ? ` <span class="f-link__href">${esc(x.href)}</span>` : '')
     + (x.missing ? ` <span class="f-link__warn">${esc(t('Ziel nicht gefunden – bitte neu wählen'))}</span>` : '')
-    + ` <button type="button" class="f-link__clear" data-link-clear aria-label="${esc(t('Link entfernen'))}" title="${esc(t('Link entfernen'))}">×</button>`;
+    + ` <button type="button" class="f-link__edit" data-link-pick aria-haspopup="dialog">${esc(t('Ändern'))}</button>`
+    + `<button type="button" class="f-link__clear" data-link-clear aria-label="${esc(t('Link entfernen'))}" title="${esc(t('Link entfernen'))}">×</button>`;
 }
-function setChip(box, x) {
+/** Lesbare Anzeige des Ziels setzen; kompakt (nur diese Zeile, ohne Eingabe) außer beim Tippen – dann erst nach dem Verlassen */
+function setChip(box, x, typing = false) {
   const chip = box.querySelector('[data-link-chip]');
   if (!chip) return;
-  if (!x) { chip.hidden = true; chip.innerHTML = ''; return; }
+  box.classList.toggle('is-set', !!x && !typing);
+  if (!x) { chip.hidden = true; chip.innerHTML = ''; chip.removeAttribute('title'); return; }
   chip.hidden = false;
   chip.classList.toggle('is-missing', !!x.missing);
   chip.dataset.kind = x.kind || '';
   chip.innerHTML = chipHtml(x);
+  // Tooltip mit dem ganzen Ziel (gekürzt in schmalen Spalten)
+  chip.title = `${x.type || t(KIND[x.kind] || 'Adresse')}: ${x.label}${x.href && x.href !== x.label ? ' – ' + x.href : ''}`;
 }
 
 export function initLinkFields(scope = d) {
@@ -840,13 +845,14 @@ export function initLinkFields(scope = d) {
     box.addEventListener('click', async e => {
       if (e.target.closest('[data-link-pick]')) {
         const r = await openLinkPicker({ mode: 'field', value: input.value.trim() });
-        input.focus();
-        if (!r) return;
-        if (r.remove) { input.value = ''; setChip(box, null); fire(); return; }
-        if (r.keep) return;
+        const refocus = () => (box.classList.contains('is-set') ? box.querySelector('.f-link__edit') : input)?.focus();
+        if (!r) { refocus(); return; }
+        if (r.remove) { input.value = ''; setChip(box, null); fire(); input.focus(); return; }
+        if (r.keep) { refocus(); return; }
         input.value = r.value;
         setChip(box, { kind: r.kind, type: /:viewer$/.test(r.value) ? t('PDF im Viewer') : t(KIND[r.kind] || 'Adresse'), label: r.label, href: r.href });
         fire();
+        refocus();
       } else if (e.target.closest('[data-link-clear]')) {
         input.value = ''; setChip(box, null); fire(); input.focus();
       }
@@ -854,7 +860,9 @@ export function initLinkFields(scope = d) {
     input.addEventListener('input', e => {
       if (!e.isTrusted) return;   // von uns ausgelöst: Anzeige ist aktuell
       clearTimeout(timer);
-      timer = setTimeout(async () => { const v = input.value.trim(); setChip(box, v ? await describe(v) : null); }, 400);
+      timer = setTimeout(async () => { const v = input.value.trim(); setChip(box, v ? await describe(v) : null, true); }, 400);
     });
+    // Von Hand eingegeben: nach dem Verlassen des Feldes kompakt anzeigen
+    input.addEventListener('blur', () => { setTimeout(() => { if (!box.contains(document.activeElement) && input.value.trim() !== '' && !box.querySelector('[data-link-chip]')?.hidden) box.classList.add('is-set'); }, 450); });
   });
 }

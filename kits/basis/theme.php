@@ -27,7 +27,7 @@ $buttons = [
     ['name' => 'button2_link', 'label' => 'Button 2 – Link', 'type' => 'link', 'width' => 'half'],
 ];
 
-$ratios = ['4:3' => 'Querformat 4:3', '3:2' => 'Querformat 3:2', '16:9' => 'Breitbild 16:9', '1:1' => 'Quadrat 1:1', '3:4' => 'Hochformat 3:4'];
+$ratios = ['4:3' => 'Querformat 4:3', '3:2' => 'Querformat 3:2', '16:9' => 'Breitbild 16:9', '1:1' => 'Quadrat 1:1', '3:4' => 'Hochformat 3:4', '9:16' => 'Hochformat 9:16 (Story)'];
 $columns = ['2' => '2 Spalten', '3' => '3 Spalten', '4' => '4 Spalten'];
 $days = ['1' => 'Montag', '2' => 'Dienstag', '3' => 'Mittwoch', '4' => 'Donnerstag', '5' => 'Freitag', '6' => 'Samstag', '0' => 'Sonntag'];
 
@@ -93,7 +93,7 @@ return [
         'info' => 'basis_app_info',
     ],
     'image_ratios' => [
-        '16:9' => 'Breitbild 16:9', '3:2' => 'Querformat 3:2', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '3:4' => 'Hochformat 3:4',
+        '16:9' => 'Breitbild 16:9', '3:2' => 'Querformat 3:2', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '3:4' => 'Hochformat 3:4', '9:16' => 'Hochformat 9:16 (Story)',
     ],
 
     // Selten genutzte Blöcke: eigenes Stylesheet, nur auf Seiten mit diesen Blöcken

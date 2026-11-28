@@ -59,11 +59,16 @@ if ($content) {
   </div>
   <div class="cms-drawer__vis" data-drawer-vis></div>
   <p class="cms-drawer__central" data-drawer-central hidden></p>
+  <?php /* Reiter: Inhalt + Darstellung kommen vom Server (EditorController::form, Core\Fields::drawerSplit), Abschnitt baut editor.js */ ?>
+  <div class="cms-dtabs" role="tablist" aria-label="<?= e(__('Einstellungen des Blocks')) ?>" data-drawer-tabs>
+    <button type="button" role="tab" class="cms-dtab" id="cms-dt-content" aria-controls="cms-tab-content" aria-selected="true" data-tab="content"><?= icon('text-aa') ?><span><?= e(__('Inhalt')) ?></span></button>
+    <button type="button" role="tab" class="cms-dtab" id="cms-dt-design" aria-controls="cms-tab-design" aria-selected="false" tabindex="-1" data-tab="design"><?= icon('palette') ?><span><?= e(__('Darstellung')) ?></span></button>
+    <button type="button" role="tab" class="cms-dtab" id="cms-dt-section" aria-controls="cms-tab-section" aria-selected="false" tabindex="-1" data-tab="section" data-tab-section-label="<?= e(__('Abschnitt')) ?>" data-tab-child-label="<?= e(__('In der Spalte')) ?>"><?= icon('layout') ?><span data-tab-text><?= e(__('Abschnitt')) ?></span></button>
+  </div>
   <form class="cms-drawer__form adm-fields" data-drawer-form novalidate></form>
-  <details class="cms-drawer__section" open>
-    <summary><?= e(__('Abschnitt & Navigation')) ?></summary>
+  <div class="cms-drawer__section cms-tab" id="cms-tab-section" role="tabpanel" aria-labelledby="cms-dt-section" data-tab-panel="section" hidden>
     <form data-drawer-tunes novalidate></form>
-  </details>
+  </div>
 </aside>
 <input type="hidden" id="adm-csrf" value="<?= e(\Core\Csrf::token()) ?>">
 <datalist id="cms-links" data-endpoint="<?= e(url('/admin/api/links')) ?>"<?= \Core\VideoLinks::on() ? ' data-video-lb' : '' /* Linkauswahl: Option „Video ohne Lightbox“ */ ?>></datalist>

@@ -781,4 +781,5 @@ and by appointment',
     'Werke mit Angaben, Verfügbarkeit und Preis – Raster, Mauerwerk, Salon oder Viewing Room.' => 'Works with details, availability and price – grid, masonry, salon or viewing room.',
     'Detailseite eines Werks mit großem Bild, Werkangaben und Anfrage.' => 'Detail page of a work with large image, details and enquiry.',
     'Öffnungszeiten, Orte mit Adresse, Eintritt und Termine nach Vereinbarung.' => 'Opening hours, locations with address, admission and appointments.',
+    'Hochformat 9:16 (Story)' => 'Portrait 9:16 (story)',
 ];

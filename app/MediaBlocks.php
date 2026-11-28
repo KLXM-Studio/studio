@@ -11,7 +11,7 @@ namespace Core;
 final class MediaBlocks
 {
     /** Bildformate der Blöcke (Zuschnitte je Format aus der Mediathek) */
-    public const RATIOS = ['16:9' => 'Breitbild 16:9', '3:2' => 'Querformat 3:2', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '3:4' => 'Hochformat 3:4'];
+    public const RATIOS = ['16:9' => 'Breitbild 16:9', '3:2' => 'Querformat 3:2', '4:3' => 'Querformat 4:3', '1:1' => 'Quadrat 1:1', '3:4' => 'Hochformat 3:4', '9:16' => 'Hochformat 9:16 (Story)'];
 
     private static bool $script = false;
     private static bool $lightbox = false;

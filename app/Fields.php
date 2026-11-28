@@ -501,7 +501,23 @@ final class Fields
             $open = null;
         };
         $fields = array_values($fields);
+        // Seitenleiste: aufeinanderfolgende Link-Paare (Beschriftung + Link) zu Zeilen zusammenfassen – Platzhalter-Feld '_lrows'
+        if (self::$drawer && $path === '') {
+            $out = [];
+            for ($i = 0, $c = count($fields); $i < $c; $i++) {
+                $rows = [];
+                while ($i < $c && ($p = self::linkPair($fields[$i], $fields[$i + 1] ?? null)) !== null) { $rows[] = [$p, $fields[$i], $fields[$i + 1]]; $i += 2; }
+                if ($rows) { $out[] = ['type' => '_lrows', 'rows' => $rows]; $i--; continue; }
+                $out[] = $fields[$i];
+            }
+            $fields = $out;
+        }
         foreach ($fields as $fi => $f) {
+            if (($f['type'] ?? '') === '_lrows') {
+                $one = self::renderLinkRows($f['rows'], $values, $errors, $prefix);
+                if ($open !== null) $open[1] .= $one; else $html .= $one;
+                continue;
+            }
             // Hinweis ohne Überschrift (z. B. Freitext einer Datentabelle) bleibt im laufenden Abschnitt
             if (($f['type'] ?? '') === 'heading' && (trim((string) ($f['label'] ?? '')) !== '' || !empty($f['collapse']) || $open === null)) {
                 $close();
@@ -616,6 +632,112 @@ final class Fields
 
     /** Bindungs-Kontext im Editor für Detailseiten-Vorlagen: ['table' => array, 'bound' => [feld => quelle]] */
     public static ?array $binding = null;
+
+    /** Seitenleiste des Editors: Link-Paare (Beschriftung + Link) als Zeilen mit „+ Weiterer …“ (renderForm), Hilfe beim Fokus */
+    public static bool $drawer = false;
+
+    /**
+     * Gestaltungsfelder der Blöcke: landen in der Seitenleiste im Reiter „Darstellung“ statt „Inhalt“ (drawerSplit). Ein Feld
+     * entscheidet selbst mit 'tab' => 'design'|'content'; ohne Angabe zählen diese Namen und Ja/Nein-/Auswahlfelder „show_…“.
+     */
+    public const DESIGN_FIELDS = ['ratio', 'size', 'cols', 'columns', 'layout', 'style', 'height', 'width', 'valign', 'align', 'split', 'measure',
+        'dropcap', 'reveal', 'scrollspy', 'overlay', 'video_toggle', 'bleed_height', 'bleed_motion', 'card_pos', 'marker', 'colors', 'motion',
+        'title_lines', 'text_lines', 'image_fit', 'form_width', 'form_align', 'zoom', 'transition', 'stacked', 'stack', 'single_size', 'tile',
+        'reverse', 'lightbox', 'captions', 'caption_credit', 'card_link', 'view', 'table_view', 'theme', 'tone', 'density', 'shape', 'corners'];
+
+    public static function isDesignField(array $f): bool
+    {
+        if (isset($f['tab'])) return $f['tab'] === 'design';
+        $n = (string) ($f['name'] ?? '');
+        if (in_array($n, self::DESIGN_FIELDS, true)) return true;
+        return str_starts_with($n, 'show_') && in_array($f['type'] ?? '', ['bool', 'select'], true);
+    }
+
+    /**
+     * Felder eines Blocks für die Reiter der Seitenleiste: [Inhalt, Darstellung]. Aufklappbare Abschnitte (Überschrift mit
+     * 'collapse') bleiben zusammen und gehen mit dem 'tab' ihrer Überschrift (Standard Inhalt). Im Inhalt stehen Bilder vor den
+     * Texten (Reihenfolge der Ausgabe: zuerst sieht man das Bild) – nur Bildfelder außerhalb der Abschnitte, Bilder volle Breite.
+     */
+    public static function drawerSplit(array $fields): array
+    {
+        $content = $design = [];
+        $sec = null;   // laufender Abschnitt: 'content'|'design'
+        foreach (array_values($fields) as $f) {
+            if (($f['type'] ?? '') === 'heading') {
+                $sec = ($f['tab'] ?? 'content') === 'design' ? 'design' : 'content';
+                if ($sec === 'design') $design[] = $f; else $content[] = $f;
+                continue;
+            }
+            if ($sec !== null) { if ($sec === 'design') $design[] = $f; else $content[] = $f; continue; }
+            if (self::isDesignField($f)) $design[] = $f; else $content[] = $f;
+        }
+        // Bilder nach vorn: vor das erste Textfeld (Dachzeile, Überschrift …), solange kein Abschnitt dazwischen liegt
+        $firstText = null;
+        foreach ($content as $i => $f) {
+            $t = $f['type'] ?? '';
+            if ($t === 'heading') break;
+            if ($firstText === null && in_array($t, ['text', 'textarea', 'richtext', 'inline'], true)) $firstText = $i;
+        }
+        if ($firstText !== null) {
+            $media = [];
+            foreach ($content as $i => $f) {
+                if (($f['type'] ?? '') === 'heading') break;
+                if ($i > $firstText && ($f['type'] ?? '') === 'media') $media[$i] = $f;
+            }
+            if ($media) {
+                $rest = array_values(array_diff_key($content, $media));
+                $media = array_map(function (array $f) { unset($f['width']); return $f; }, array_values($media));
+                array_splice($rest, $firstText, 0, $media);
+                $content = $rest;
+            }
+        }
+        return [$content, $design];
+    }
+
+    /** Beschriftung + Link als Paar? ('x_label' gefolgt von Link 'x_link' oder 'x'; ohne Bedingungen) – nur Seitenleiste */
+    private static function linkPair(array $a, ?array $b): ?string
+    {
+        if (!is_array($b) || ($a['type'] ?? '') !== 'text' || ($b['type'] ?? '') !== 'link') return null;
+        $n = (string) ($a['name'] ?? '');
+        if (!str_ends_with($n, '_label')) return null;
+        $p = substr($n, 0, -6);
+        if (!in_array((string) ($b['name'] ?? ''), [$p . '_link', $p], true)) return null;
+        foreach ([$a, $b] as $f) if (!empty($f['show_if']) || !empty($f['variants']) || !empty($f['expose'])) return null;
+        return $p;
+    }
+
+    /**
+     * Link-Paare als Zeilen: „Button 1“, „Button 2“ … – weitere leere Zeilen stecken hinter „+ Weiterer Button“ (resources/js/_lrows.js).
+     * Gespeichert wird wie bisher in den einzelnen Feldern (button_label, button_link, button2_label …).
+     * @param list<array{0:string,1:array,2:array}> $rows [Präfix, Beschriftungsfeld, Linkfeld]
+     */
+    private static function renderLinkRows(array $rows, array $values, array $errors, string $prefix): string
+    {
+        $buttons = !array_filter($rows, fn($r) => !preg_match('/^button\d*$/', $r[0]));
+        $clean = fn(string $l) => trim(preg_replace('/\s*(–\s*Beschriftung|\(optional\))\s*/u', ' ', $l) ?? $l);
+        $title = $buttons ? (count($rows) > 1 ? __('Buttons') : __('Button')) : $clean((string) ($rows[0][1]['label'] ?? __('Link')));
+        $filled = [];
+        foreach ($rows as $i => $r) {
+            $filled[$i] = trim((string) ($values[$r[1]['name']] ?? '')) !== '' || trim((string) ($values[$r[2]['name']] ?? '')) !== '';
+        }
+        $lastFilled = $filled ? max(array_keys(array_filter($filled)) ?: [0]) : 0;
+        $multi = count($rows) > 1;
+        $h = '<div class="f f-lrows" role="group" aria-label="' . e($title) . '" data-lrows><span class="f-label f-lrows__title">' . e($title) . '</span>';
+        foreach ($rows as $i => [$p, $lf, $kf]) {
+            $n = $i + 1;
+            $name = $buttons ? __('Button {n}', ['n' => $n]) : ($multi ? $title . ' ' . $n : $title);
+            $lf['label'] = __('Beschriftung'); $lf['width'] = 'half'; unset($lf['help']);
+            $kf['label'] = __('Ziel'); $kf['width'] = 'half'; unset($kf['help']);
+            $hide = $i > 0 && $i > $lastFilled;
+            $h .= '<div class="f-lrow" data-lrow' . ($hide ? ' hidden' : '') . '>'
+                . ($multi ? '<div class="f-lrow__head"><span class="f-lrow__name">' . e($name) . '</span>'
+                    . '<button type="button" class="f-lrow__del" data-lrow-clear title="' . e(__('{name} leeren', ['name' => $name])) . '" aria-label="' . e(__('{name} leeren', ['name' => $name])) . '">' . icon('x') . '</button></div>' : '')
+                . '<div class="f-lrow__fields">' . self::renderField($lf, $values[$lf['name']] ?? '', $errors, $prefix) . self::renderField($kf, $values[$kf['name']] ?? '', $errors, $prefix) . '</div></div>';
+        }
+        if ($multi) $h .= '<button type="button" class="f-lrows__add" data-lrow-add' . ($lastFilled >= count($rows) - 1 ? ' hidden' : '') . '>' . icon('plus') . ' '
+            . e($buttons ? __('Weiterer Button') : __('Weiterer Link')) . '</button>';
+        return $h . '</div>';
+    }
 
     public static function renderField(array $f, mixed $value, array $errors, string $prefix, string $path = ''): string
     {
@@ -878,7 +1000,8 @@ final class Fields
      */
     public static function renderLink(string $id, string $name, string $v, string $attrs = ''): string
     {
-        return '<div class="f-link" data-link-field><div class="f-link__row">'
+        // Ziel gewählt: nur die lesbare Zeile (Art, Titel, Pfad, „Ändern“, ×) – Eingabe und „Auswählen …“ erst ohne Ziel (resources/js/_links.js)
+        return '<div class="f-link' . (trim($v) !== '' ? ' is-set' : '') . '" data-link-field><div class="f-link__row">'
             . '<input type="text" id="' . $id . '" name="' . $name . '" value="' . e($v) . '" list="cms-links" autocomplete="off" spellcheck="false"' . $attrs . '>'
             . '<button type="button" class="btn btn--small" data-link-pick aria-haspopup="dialog">' . e(__('Auswählen …')) . '</button></div>'
             . self::linkChip($v) . '</div>';
@@ -907,11 +1030,14 @@ final class Fields
         } catch (\Throwable) {
             $d = ['type' => __('Adresse'), 'label' => $v, 'href' => $v, 'missing' => false, 'kind' => 'url'];
         }
-        return '<p class="f-link__chip' . ($d['missing'] ? ' is-missing' : '') . '" data-link-chip data-kind="' . e($d['kind']) . '">'
-            . '<span class="f-link__type">' . e($d['type']) . '</span> <span class="f-link__label">' . e($d['label']) . '</span>'
+        // Tooltip mit dem ganzen Ziel – in schmalen Spalten werden Titel und Pfad gekürzt
+        $tip = $d['type'] . ': ' . $d['label'] . ($d['href'] !== '' && $d['href'] !== $d['label'] ? ' – ' . $d['href'] : '');
+        return '<p class="f-link__chip' . ($d['missing'] ? ' is-missing' : '') . '" data-link-chip data-kind="' . e($d['kind']) . '" title="' . e($tip) . '">'
+            . '<span class="f-link__type">' . e($d['type']) . '</span> <span class="f-link__label" data-link-pick>' . e($d['label']) . '</span>'
             . ($d['href'] !== '' && $d['href'] !== $d['label'] && $d['kind'] !== 'url' ? ' <span class="f-link__href">' . e($d['href']) . '</span>' : '')
             . ($d['missing'] ? ' <span class="f-link__warn">' . e(__('Ziel nicht gefunden – bitte neu wählen')) . '</span>' : '')
-            . ' <button type="button" class="f-link__clear" data-link-clear aria-label="' . e(__('Link entfernen')) . '" title="' . e(__('Link entfernen')) . '">×</button></p>';
+            . ' <button type="button" class="f-link__edit" data-link-pick aria-haspopup="dialog">' . e(__('Ändern')) . '</button>'
+            . '<button type="button" class="f-link__clear" data-link-clear aria-label="' . e(__('Link entfernen')) . '" title="' . e(__('Link entfernen')) . '">×</button></p>';
     }
 
     /** Ort: Koordinaten + Adresssuche + Karte zum Klicken (MapLibre über den eigenen Proxy) */
