@@ -2521,12 +2521,13 @@ html.adm-ui[data-theme=dark] .rte-area mark{background:#6B5A12;color:#FFF7D6}
 @media (max-width:480px){.f-link__row .btn{flex:1 1 100%;justify-content:center}}
 /* Ziel gewählt: eine Zeile wie ein Eingabefeld (Art · Titel · Pfad · Ändern · ×) – Rohwert page:12 nur ohne Ziel bzw. beim Tippen */
 .f-link.is-set>.f-link__row{display:none}
-.f-link.is-set>.f-link__chip{flex-wrap:nowrap;box-sizing:border-box;height:var(--adm-ctl-h,42px);padding:0 3px 0 10px;border:1px solid var(--adm-line);border-radius:var(--adm-ctl-r,6px);background:var(--adm-ctl-bg,#fff);gap:8px;overflow:hidden}
+.f-link.is-set>.f-link__chip{flex-wrap:nowrap;box-sizing:border-box;height:var(--adm-ctl-h,42px);padding:0 3px 0 10px;border:1px solid var(--adm-ctl-bd);border-radius:var(--adm-ctl-r,6px);background:var(--adm-ctl-bg,#fff);gap:8px;overflow:hidden}
 .f-link.is-set .f-link__type{flex:none;padding:1px 7px;border-radius:999px;background:var(--adm-info-bg,#EEF1F8);font-size:11.5px;font-weight:700;letter-spacing:.01em}
 .f-link.is-set .f-link__label{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;cursor:pointer}
 .f-link.is-set .f-link__href{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
 .f-link.is-set .f-link__warn{flex:none;font-size:12px}
 .f-link.is-set .f-link__clear{margin-left:0;min-height:26px}
+.f-link.is-set>.f-link__chip:focus-within{border-color:var(--adm-a);box-shadow:var(--adm-ring)}
 .f-link.is-set>.f-link__chip.is-missing{border-color:var(--adm-err)}
 .f-link__edit{flex:none;margin-left:auto;min-height:26px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--adm-a-ink);font:600 12.5px/1 var(--adm-font);cursor:pointer}
 .f-link:not(.is-set) .f-link__edit{display:none}
