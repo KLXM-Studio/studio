@@ -10,6 +10,9 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Highlights: großer Teaser auf Tablets
+- Im großen Teaser (Highlights, Variante „Teaser“) bleibt das Bild in seiner Spalte: Auf Tablets und iPad wurde es breiter als die Spalte und lag über dem Titel, sobald der Text höher war als das Bild.
+
 ### Daten: Navigation mit Auswahllisten und „Einrichten“
 - Alle Tabellen gleichrangig in der Bereichsnavigation; Auswahllisten (Kategorien, Themen) im eigenen Abschnitt „Auswahllisten“ mit „für News, Termine“ – eine Liste kann mehreren Tabellen gehören. An der geöffneten Tabelle zeigt „Verknüpft“ ihre Listen, die Listen tragen einen Punkt.
 - Unterpunkte der geöffneten Tabelle: oben die Ansichten zum Pflegen, darunter abgesetzt „Einrichten“ (Felder & Einstellungen, Einsetzen, Detailseite gestalten, Detailseiten-Vorlagen, Listen-Vorlagen, Einstellungsseiten zur Tabelle).

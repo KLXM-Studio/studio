@@ -6,8 +6,10 @@
 /* Ein Rest (1 + 1): Teaser und Karte 50/50 nebeneinander (Raster mit 2 Spalten, gesetzt über dl-cols-2) */
 :where(.hl--teaser.hl--rest-1) .hl-lead{grid-column:auto}
 :where(.hl--teaser) .hl-lead:has(.dl-img){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--hl-lead-min,22rem)),1fr));align-items:stretch}
-:where(.hl--teaser) .hl-lead .dl-img{aspect-ratio:4/3;min-height:100%}
-:where(.hl--teaser) .hl-lead .dl-body{align-content:center;padding:clamp(20px,3vw,40px)}
+/* width:100% + min-width:0 – sonst rechnet der Browser die Breite aus aspect-ratio und der Zeilenhöhe (min-height): ist der Text höher als
+   das Bild, wird das Bild breiter als seine Spalte und liegt über dem Text (Tablets, iPad) */
+:where(.hl--teaser) .hl-lead .dl-img{aspect-ratio:4/3;width:100%;min-width:0;min-height:100%}
+:where(.hl--teaser) .hl-lead .dl-body{min-width:0;align-content:center;padding:clamp(20px,3vw,40px)}
 :where(.hl--teaser) .hl-lead .dl-name{font-size:var(--hl-lead-title,clamp(1.5rem,1.1rem + 1.6vw,2.25rem))}
 
 /* Seite je Schlagwort (app/Views/tag.php) */
