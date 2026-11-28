@@ -17,11 +17,11 @@
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@fontsource/lato": "^5.3.0",
     "@phosphor-icons/core": "^2.1.1",
-    "@tabler/icons": "^3.52.0",
+    "@tabler/icons": "^3.53.0",
     "echarts": "^6.1.0",
     "editorjs-drag-drop": "^1.1.16",
     "esbuild": "^0.28.2",
-    "lucide-static": "^1.75.0",
+    "lucide-static": "^1.80.0",
     "maplibre-gl": "^6.19.0",
     "pdfjs-dist": "^6.5.438",
     "playwright": "1.65.1"
