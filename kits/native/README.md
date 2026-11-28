@@ -17,7 +17,6 @@ Schatten aus Verwaltung → Design. Gegenstück zum Kit „NativeCSS“ von flui
 | Text + Bild, Video | Darstellung „Morphing beim Scrollen“ (`block_extend`, `.ncss-morph`, nur CSS) |
 | Karten | `.ncss-card`: ganze Karte klickbar, „Hervorheben“ mit Etikett, Filter nach Kategorie (sobald fluid die Felder hat); „Gestapelt beim Scrollen“ (`.ncss-stack-section`, Anzahl/Position als Klassen `.nv-sc-n`/`.nv-si-i`, `js/scroll-stack-fallback.js` nur ohne Scroll-Zeitleisten) und „Querlauf beim Scrollen“ (`.ncss-scroll-horizontal`) in `blocks/_cards-story.php` – beim Bearbeiten als Raster |
 | Zitat „Aufdecken“ | `.ncss-text-reveal` (Wort für Wort, nur der erste Eintrag; beim Bearbeiten ohne Effekt) |
-| Hintergrund „Fließend“ | `backgrounds` → `fluid`, `css/nv-bg-fluid.css` über das Merkmal `'@bg-fluid'` (meldet der Kern für jeden Abschnitts-Hintergrund): Wellen am unteren Rand, Tropfen im Einstieg; still ohne `has-motion`/bei reduzierter Bewegung |
 | Kennzahlen | zählen beim Hereinscrollen hoch (`.ncss-count-up`) – nicht Jahreszahlen, „24/7“ oder „3,5“ |
 | Logos | Laufband `.ncss-marquee` mit Schaltfläche „Laufband anhalten“ |
 | Scrollytelling, Zeitleiste, Zitat, Pakete | `<ncss-scrolly>`, `.ncss-timeline` (Linie wächst), `.ncss-testimonial`, `.ncss-pricing` und Preisliste `.ncss-leaders` |

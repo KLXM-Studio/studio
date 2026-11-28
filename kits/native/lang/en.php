@@ -5,7 +5,6 @@ return [
     'Video mit Morphing beim Scrollen' => 'Video with morph on scroll',
     'Das Bild startet groß und rückt beim Scrollen zur Seite, der Text erscheint daneben. Bei „Bewegung reduzieren“ stehen Bild und Text einfach nebeneinander. Beim Bearbeiten wie „Bild rechts“.' => 'The image starts large and moves aside while scrolling; the text appears next to it. With “reduce motion”, image and text simply sit side by side. While editing it looks like “Image right”.',
     'Eigene Videodatei, stumm in Schleife (wie ein Hintergrundvideo, mit Pause-Schalter): startet groß und rückt beim Scrollen zur Seite, der Text daneben erscheint. Bei „Bewegung reduzieren“ nur das Standbild neben dem Text. Beim Bearbeiten wie „Mit Text daneben“.' => 'Your own video file, muted and looping (like a background video, with a pause button): starts large and moves aside while scrolling; the text appears next to it. With “reduce motion”, only the still image next to the text. While editing it looks like “With text beside”.',
-    'Fließend' => 'Flowing',
     'Gestapelt beim Scrollen' => 'Stacked on scroll',
     'Querlauf beim Scrollen' => 'Sideways on scroll',
     'Aufdecken beim Scrollen' => 'Revealed on scroll',

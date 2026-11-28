@@ -16,8 +16,6 @@
     <li><b>Zitat „Aufdecken beim Scrollen“</b>: Ein großer Satz wird Wort für Wort sichtbar. Es zählt nur der erste Eintrag – ein kurzer, starker Satz wirkt am besten.</li>
   </ul>
   <p>Beim Bearbeiten stehen die Karten als Raster und der Satz ohne Effekt da, damit Sie alles direkt ändern können. Besucher mit „Bewegung reduzieren“ sehen Karten untereinander bzw. den Satz sofort.</p>
-  <h3>Hintergrund „Fließend“</h3>
-  <p>Unter <b>Abschnitt → Fläche → Hintergrund</b> gibt es zusätzlich <b>Fließend</b>: Am unteren Rand treiben zwei Wellen in der Akzentfarbe langsam gegeneinander, im Einstieg (nicht „Vollflächig“) schwebt dazu ein großer Tropfen hinter dem Text. Fläche und Schrift bleiben wie „Standard“. Ohne „Dezente Animationen“ oder bei „Bewegung reduzieren“ steht alles still. Abschnittstrennungen (Welle, Bogen …) greifen auch nach einem fließenden Abschnitt.</p>
   <h3>Bewegte Bausteine</h3>
   <ul>
     <li><b>Kennzahlen</b> zählen hoch, wenn sie in den Blick kommen. Die echte Zahl steht immer im Text – auch für Screenreader.</li>
