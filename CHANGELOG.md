@@ -10,6 +10,12 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Kit NativeCSS: Erzählen beim Scrollen, Hintergrund „Fließend“, NativeCSS 1.5.0
+- NativeCSS 1.5.0: In der Navigation ist immer nur ein Untermenü offen, Klick daneben und Escape schließen es (Fokus zurück auf den Menüpunkt).
+- Karten mit den neuen Varianten **„Gestapelt beim Scrollen“** (Karten gleiten übereinander, höchstens zwölf) und **„Querlauf beim Scrollen“** (die Reihe läuft seitwärts); Zitat **„Aufdecken beim Scrollen“** (ein großer Satz, Wort für Wort). Weitere Darstellungen bestehender Blöcke, keine neuen Blöcke; beim Bearbeiten als Raster bzw. ohne Effekt, bei „Bewegung reduzieren“ ohne Bewegung.
+- Abschnitts-Hintergrund **„Fließend“**: Wellen in der Akzentfarbe am unteren Rand, im Einstieg ein Tropfen hinter dem Text. Abschnittstrennungen (Kit fluid und Ableger) greifen auch danach.
+- Kern: Jeder Abschnitts-Hintergrund meldet das Merkmal `'@bg-{Schlüssel}'` (`Theme::markUsed`) – Kits laden CSS eines Hintergrunds nur auf Seiten, die ihn zeigen.
+
 ### Editor: Seitenleiste mit Reitern, Buttons als Zeilen, kompakte Links
 - Die Felder eines Blocks stehen in drei Reitern mit Symbol: **Inhalt** (Bild zuerst, dann Texte und Buttons in der Reihenfolge der Ausgabe, oben die Variante mit „Ändern“), **Darstellung** (Variante, Formate, Gestaltung) und **Abschnitt** (gruppiert: Fläche, Abstände und Größe, Sprungmarke und Navigation, weitere Einstellungen). Tastatur: Pfeiltasten wechseln die Reiter (`Core\Fields::drawerSplit`, Feldschlüssel `'tab'`, `Fields::DESIGN_FIELDS`).
 - Buttons und Links als Zeilen „Button 1“, „Button 2“ mit Beschriftung und Ziel; weitere erst über „+ Weiterer Button“, × leert eine Zeile. Gespeichert wird wie bisher (`button_label`, `button2_link` …), Inhalte brauchen keine Umstellung.

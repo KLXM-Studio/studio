@@ -108,7 +108,24 @@ return [
         'curtain' => ['label' => 'Vorhang', 'class' => 'ncss-reveal ncss-reveal--split ncss-reveal--once', 'attr' => 'data-ncss-reveal'],
     ],
 
+    // Abschnitts-Hintergrund „Fließend“ (zusätzlich zu denen von fluid): Wellen in Akzentfarbe treiben am unteren Rand gegeneinander,
+    // im Einstieg dazu ein Tropfen hinter dem Text – Fläche und Schrift wie „Standard“. Lädt css/nv-bg-fluid.css ('@bg-fluid').
+    'backgrounds' => ['fluid' => 'Fließend'],
+
     'block_extend' => [
+        // Erzählen beim Scrollen (blocks/cards.php, NativeCSS scroll-stack bzw. scroll-horizontal) – beim Bearbeiten als Raster
+        'cards' => [
+            'variants' => ['stack' => 'Gestapelt beim Scrollen', 'scroll' => 'Querlauf beim Scrollen'],
+            'variant_help' => [
+                'stack' => 'Die Karten gleiten beim Scrollen übereinander und bilden einen Stapel (höchstens 12). Bei „Bewegung reduzieren“ stehen sie untereinander. Beim Bearbeiten als Raster.',
+                'scroll' => 'Die Reihe läuft beim Scrollen seitwärts durch. Bei „Bewegung reduzieren“ eine wischbare Reihe. Beim Bearbeiten als Raster.',
+            ],
+        ],
+        // Ein großer Satz, Wort für Wort beim Scrollen sichtbar (blocks/quote.php, NativeCSS text-reveal)
+        'quote' => [
+            'variants' => ['reveal' => 'Aufdecken beim Scrollen'],
+            'variant_help' => ['reveal' => 'Ein großer Satz, der beim Scrollen Wort für Wort sichtbar wird. Es zählt nur der erste Eintrag. Bei „Bewegung reduzieren“ sofort lesbar.'],
+        ],
         'media_text' => [
             'variants' => ['morph' => 'Morphing beim Scrollen'],
             'variant_help' => ['morph' => $morphHelp],
@@ -172,6 +189,12 @@ return [
         'css/ncss-timeline.css' => ['steps:@timeline'],
         'css/ncss-testimonial.css' => ['quote:@testimonial'],
         'css/ncss-pricing.css' => ['pricing:@plans'],
+        // Erzählen beim Scrollen (NativeCSS ab 1.5.0): Karten „Gestapelt“ (Skript nur für Browser ohne Scroll-Zeitleisten),
+        // Karten „Querlauf“, Zitat „Aufdecken“; Hintergrund „Fließend“ (Block::sectionClass meldet '@bg-{Schlüssel}')
+        'css/ncss-scroll-stack.css' => ['cards:@stack'], 'js/ncss-scroll-stack.js' => ['cards:@stack'],
+        'css/ncss-scroll-horizontal.css' => ['cards:@scroll'], 'js/ncss-scroll-horizontal.js' => ['cards:@scroll'],
+        'css/ncss-text-reveal.css' => ['quote:@reveal'], 'js/ncss-text-reveal.js' => ['quote:@reveal'],
+        'css/nv-bg-fluid.css' => ['@bg-fluid'],
         'css/ncss-leaders.css' => ['pricing:@leaders'],
         // „Filter nach Kategorie“ (Karten): css/filter.css und js/filter.js dieses Kits (Komponente filter von NativeCSS) ersetzen die
         // gleichnamigen Dateien von fluid – Merkmal '@filter' aus fluid_filter(), nichts doppelt.

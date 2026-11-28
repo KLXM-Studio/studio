@@ -1,0 +1,20 @@
+/* NativeCSS components/scroll-stack.css – Karten „Gestapelt beim Scrollen“ (theme.php → conditional_css 'cards:@stack'). Datei unverändert in vendor/ncss/. */
+@layer tokens, reset, base, fluid, helpers, components, native;
+@import "../../vendor/ncss/components/scroll-stack.css" layer(components);
+@layer native {
+  /* Erzählkarte (blocks/_cards-story.php): Bild und Text ab 40rem nebeneinander, Farben der Seite (auch in farbigen Abschnitten) */
+  .nv-story-card { display: grid; gap: var(--f-s-m); align-content: center; container-type: inline-size;
+    background: var(--f-surface); color: var(--f0-text, var(--f-text)); border: 1px solid var(--f-line); border-radius: var(--f-radius); }
+  .nv-story-card__media { overflow: hidden; border-radius: calc(var(--f-radius) * .75); }
+  .nv-story-card__media img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .nv-story-card__title { margin: 0; color: var(--f0-ink, var(--f-ink)); font-family: var(--f-font-head); font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem); font-weight: var(--f-hw, 800); line-height: 1.08; letter-spacing: -.015em; }
+  .nv-story-card__text { margin: var(--f-s-xs) 0 0; color: var(--f0-text, var(--f-text)); }
+  .nv-story-card__more { margin: var(--f-s-m) 0 0; }
+  /* Bühne und Kartengröße; Anzahl und Position je Karte als Klassen statt style-Attribut (CSP) */
+  .nv-stack { --ncss-stack-card-width: min(92vw, 64rem); --ncss-stack-card-height: min(70lvh, 34rem); --ncss-stack-fan: 1.25rem; }
+  .nv-stack .ncss-stack-card { align-items: stretch; padding: var(--f-s-l); }
+  @container (min-width: 40rem) { .nv-stack .nv-story-card { grid-template-columns: 1.1fr 1fr; align-items: center; }
+    .nv-stack .nv-story-card__media { block-size: 100%; } }
+  .nv-sc-1 { --ncss-stack-count: 1; } .nv-sc-2 { --ncss-stack-count: 2; } .nv-sc-3 { --ncss-stack-count: 3; } .nv-sc-4 { --ncss-stack-count: 4; } .nv-sc-5 { --ncss-stack-count: 5; } .nv-sc-6 { --ncss-stack-count: 6; } .nv-sc-7 { --ncss-stack-count: 7; } .nv-sc-8 { --ncss-stack-count: 8; } .nv-sc-9 { --ncss-stack-count: 9; } .nv-sc-10 { --ncss-stack-count: 10; } .nv-sc-11 { --ncss-stack-count: 11; } .nv-sc-12 { --ncss-stack-count: 12; } 
+  .nv-si-0 { --ncss-stack-index: 0; } .nv-si-1 { --ncss-stack-index: 1; } .nv-si-2 { --ncss-stack-index: 2; } .nv-si-3 { --ncss-stack-index: 3; } .nv-si-4 { --ncss-stack-index: 4; } .nv-si-5 { --ncss-stack-index: 5; } .nv-si-6 { --ncss-stack-index: 6; } .nv-si-7 { --ncss-stack-index: 7; } .nv-si-8 { --ncss-stack-index: 8; } .nv-si-9 { --ncss-stack-index: 9; } .nv-si-10 { --ncss-stack-index: 10; } .nv-si-11 { --ncss-stack-index: 11; } 
+}

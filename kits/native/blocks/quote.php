@@ -2,10 +2,23 @@
 /**
  * Zitat / Stimmen im Kit „NativeCSS“: „Groß“ als hervorgehobene Kundenstimme (.ncss-testimonial--featured), „Raster“ als Raster
  * gleich hoher Karten mit bündiger Personenzeile (.ncss-testimonial-grid) – figure/blockquote/figcaption, der Name als Text
- * (nicht <cite>). „Wischbares Band“ und „Laufband“ kommen aus dem Kit fluid.
+ * (nicht <cite>). „Aufdecken beim Scrollen“: ein großer Satz, Wort für Wort sichtbar (components/text-reveal.css + js/text-reveal.js,
+ * nur der erste Eintrag; beim Bearbeiten ohne Effekt). „Wischbares Band“ und „Laufband“ kommen aus dem Kit fluid.
  * @var \Core\Block $b  @var array $d
  */
 $v = $b->variant() ?: 'single';
+if ($v === 'reveal') {
+    $edit = is_editing();
+    $it = array_values(array_filter((array) ($d['items'] ?? []), fn($i) => trim((string) ($i['text'] ?? '')) !== '' || $edit))[0] ?? null;
+    if ($it === null) return;
+    if (!$edit) native_mark('quote:@reveal');
+    $by = implode(', ', array_filter([trim((string) ($it['name'] ?? '')), trim((string) ($it['role'] ?? ''))]));
+    echo '<div class="wrap nv-statement">' . fluid_head($b, 'sec-head--center')
+        . '<blockquote class="nv-statement__quote"><p class="nv-statement__text' . ($edit ? '' : ' ncss-text-reveal') . '"' . ($edit ? $b->edit('items.0.text') : ' data-ncss-text-reveal') . '>'
+        . nl2br(e((string) ($it['text'] ?? '')), false) . '</p></blockquote>'
+        . ($by !== '' ? '<p class="nv-statement__by">' . e($by) . '</p>' : '') . '</div>';
+    return;
+}
 if (!in_array($v, ['single', 'grid'], true)) {
     require native_parent_view('quote');
     return;

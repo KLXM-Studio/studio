@@ -140,6 +140,8 @@ final class Block
     public function sectionClass(): string
     {
         $c = ['sec', 'sec--' . str_replace('_', '-', $this->type), 'bg-' . $this->bg()];
+        // Merkmal '@bg-{Schlüssel}': ein Kit lädt CSS eines Hintergrunds nur auf Seiten, die ihn zeigen (conditional_css)
+        app()->theme->markUsed('@bg-' . $this->bg());
         if ($this->tunes['spaceTop'] !== 'normal') $c[] = 'pt-' . $this->tunes['spaceTop'];
         if ($this->tunes['spaceBottom'] !== 'normal') $c[] = 'pb-' . $this->tunes['spaceBottom'];
         if (($this->tunes['width'] ?? 'normal') !== 'normal') $c[] = 'sw-' . $this->tunes['width'];

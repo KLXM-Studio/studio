@@ -410,7 +410,8 @@ final class Theme
 
     /**
      * Beim Rendern melden, dass die Seite etwas braucht, das sich nicht am Blocktyp ablesen lässt – z. B. '@table' (eine Tabelle),
-     * '@reveal' (ein Einblend-Effekt) oder 'video:@player' (eigene Videodatei statt YouTube). Dateien in conditional_css mit
+     * '@reveal' (ein Einblend-Effekt), '@bg-{Schlüssel}' (Abschnitts-Hintergrund, meldet der Kern) oder 'video:@player' (eigene
+     * Videodatei statt YouTube). Dateien in conditional_css mit
      * diesem Schlüssel laden dann mit (Inhalt wird vor den Stylesheets und Skripten gerendert).
      */
     public function markUsed(string ...$keys): void
@@ -618,7 +619,7 @@ final class Theme
                 $cls[] = 'sec-row__cell--lead';
             } else {
                 // Karte: eigener Hintergrund; „sec“ dazu, weil viele Kits Fläche/Schriftfarbe nur an .sec.bg-* setzen (Variablen)
-                if ($b->bg() !== $lead->bg()) array_push($cls, 'sec', 'sec-row__cell--card', 'bg-' . $b->bg());
+                if ($b->bg() !== $lead->bg()) { array_push($cls, 'sec', 'sec-row__cell--card', 'bg-' . $b->bg()); $this->markUsed('@bg-' . $b->bg()); }
                 if (!$b->tunes['visible']) $cls[] = 'is-hidden-block';
                 if ($b->tunes['anchor'] !== '') $id = ' id="' . e($b->domId()) . '"';
             }

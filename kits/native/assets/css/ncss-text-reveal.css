@@ -1,0 +1,10 @@
+/* NativeCSS components/text-reveal.css – Zitat „Aufdecken beim Scrollen“ (theme.php → conditional_css 'quote:@reveal'). Datei unverändert in vendor/ncss/. */
+@layer tokens, reset, base, fluid, helpers, components, native;
+@import "../../vendor/ncss/components/text-reveal.css" layer(components);
+@layer native {
+  .nv-statement { text-align: center; }
+  .nv-statement__quote { margin: 0 auto; padding: 0; border: 0; }
+  .nv-statement__text { margin: 0 auto; max-inline-size: 13em; color: var(--f-ink); font-family: var(--f-font-head); font-size: clamp(2rem, 1.2rem + 4vw, 4.5rem);
+    font-weight: var(--f-hw, 800); line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; --ncss-text-reveal-color: var(--f-ink); }
+  .nv-statement__by { margin: var(--f-s-l) 0 0; color: var(--f-muted); font-family: var(--f-font-mono); font-size: .875rem; letter-spacing: .04em; }
+}

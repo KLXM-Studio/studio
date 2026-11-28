@@ -221,7 +221,7 @@ final class Layout
         $cls = ['lay-item', 'sec--' . str_replace('_', '-', $child->type)];
         if ($child->variant()) $cls[] = 'v-' . $child->variant();
         // Karte: eigener Hintergrund; „sec“ dazu, weil viele Kits Fläche/Schriftfarbe nur an .sec.bg-* setzen (Variablen)
-        if ($card) array_push($cls, 'sec', 'lay-item--card', 'bg-' . $own);
+        if ($card) { array_push($cls, 'sec', 'lay-item--card', 'bg-' . $own); $theme->markUsed('@bg-' . $own); }
         if (!$t['visible']) $cls[] = 'is-hidden-block';
         $attrs = $t['anchor'] !== '' ? ' id="' . e($child->domId()) . '"' : '';
         if ($editing) {

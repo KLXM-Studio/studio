@@ -4,6 +4,9 @@
  *   image       Bild oben
  *   overlay     Text auf dem Bild
  *   horizontal  quer, sobald die Karte breit genug ist (.ncss-card--horizontal im .ncss-card-container)
+ *   stack       „Gestapelt beim Scrollen“: die Karten gleiten übereinander (blocks/_cards-story.php, .ncss-stack-section)
+ *   scroll      „Querlauf beim Scrollen“: die Reihe läuft seitwärts (blocks/_cards-story.php, .ncss-scroll-horizontal)
+ *               – beide nur für Besucher; beim Bearbeiten als Raster wie „Bild oben“, damit jede Karte erreichbar ist
  * „reel“ (wischbares Band) kommt aus dem Kit fluid.
  * Felder wie in fluid: „Hervorheben“ je Karte (featured, Etikett badge, Standard „Empfohlen“) und „Filter nach Kategorie“
  * (Feld filter am Block, category je Karte): fluid_filter() von fluid liefert <ncss-filter> samt Texten, Leiste und Kategorie-
@@ -11,6 +14,13 @@
  * @var \Core\Block $b  @var array $d
  */
 $v = $b->variant() ?: 'image';
+if (in_array($v, ['stack', 'scroll'], true)) {
+    if (!is_editing()) {
+        require __DIR__ . '/_cards-story.php';
+        return;
+    }
+    $v = 'image';
+}
 if (!in_array($v, ['image', 'overlay', 'horizontal'], true)) {
     require native_parent_view('cards');
     return;

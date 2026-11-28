@@ -8,6 +8,16 @@
   </ul>
   <h3>Morphing beim Scrollen</h3>
   <p>Bei <b>Text + Bild</b> und <b>Video</b> gibt es die Darstellung „Morphing beim Scrollen“: Das Bild (bzw. eine kurze, stumme Videoschleife) startet groß und rückt beim Scrollen zur Seite, der Text erscheint daneben. Die Scroll-Strecke ist lang – der Block eignet sich als Höhepunkt einer Seite, nicht für jede zweite Stelle. Beim Bearbeiten erscheint er wie „Bild rechts“ bzw. „Mit Text daneben“.</p>
+  <h3>Erzählen beim Scrollen</h3>
+  <p>Drei Darstellungen bestehender Blöcke erzählen beim Scrollen – wählen Sie sie im Reiter <b>Darstellung</b> unter „Variante“:</p>
+  <ul>
+    <li><b>Karten „Gestapelt beim Scrollen“</b>: Die Karten gleiten übereinander und bilden einen Stapel – gut für drei bis sechs Schritte oder Angebote mit Bild. Höchstens zwölf Karten.</li>
+    <li><b>Karten „Querlauf beim Scrollen“</b>: Die Reihe läuft beim Scrollen seitwärts durch, ohne Bewegung ist sie eine wischbare Reihe.</li>
+    <li><b>Zitat „Aufdecken beim Scrollen“</b>: Ein großer Satz wird Wort für Wort sichtbar. Es zählt nur der erste Eintrag – ein kurzer, starker Satz wirkt am besten.</li>
+  </ul>
+  <p>Beim Bearbeiten stehen die Karten als Raster und der Satz ohne Effekt da, damit Sie alles direkt ändern können. Besucher mit „Bewegung reduzieren“ sehen Karten untereinander bzw. den Satz sofort.</p>
+  <h3>Hintergrund „Fließend“</h3>
+  <p>Unter <b>Abschnitt → Fläche → Hintergrund</b> gibt es zusätzlich <b>Fließend</b>: Am unteren Rand treiben zwei Wellen in der Akzentfarbe langsam gegeneinander, im Einstieg (nicht „Vollflächig“) schwebt dazu ein großer Tropfen hinter dem Text. Fläche und Schrift bleiben wie „Standard“. Ohne „Dezente Animationen“ oder bei „Bewegung reduzieren“ steht alles still. Abschnittstrennungen (Welle, Bogen …) greifen auch nach einem fließenden Abschnitt.</p>
   <h3>Bewegte Bausteine</h3>
   <ul>
     <li><b>Kennzahlen</b> zählen hoch, wenn sie in den Blick kommen. Die echte Zahl steht immer im Text – auch für Screenreader.</li>
