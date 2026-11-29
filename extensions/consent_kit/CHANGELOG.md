@@ -1,5 +1,19 @@
 # Changelog – Erweiterung „consent_kit“
 
+## 2.0.0 (2026-11-29)
+
+- **Gemeinsamer Kern:** Die Erweiterung baut auf [klxm/consent_kit_base](https://github.com/KLXM/consent_kit_base) auf, den auch
+  REDAXO 6 nutzt. Vorlagen, Web Component, Compiler, Design, Protokoll, Selbsttest und die öffentlichen Endpunkte kommen von
+  dort (`vendor/consent_kit_base/`, aktualisiert mit `tools/base-update.php`); Studio liefert Verwaltung, Block und die
+  Anbindung über sieben Schnittstellen (`src/Host/`).
+- **Keine Datenmigration:** Tabellen, Einstellungen, Epoche und Cookie bleiben gleich – Dienste, Einwilligungen und Protokolle
+  gelten weiter.
+- **Hinweis in den Farben des Bereichs:** Auf Seiten mit eigenem Stil (Core\DesignAreas) nutzt der Hinweis die Design-Werte
+  des Bereichs.
+- Behoben (aus dem Kern): Attribute ohne Wert (z. B. `async`) im Code eines Dienstes lösten Warnungen aus.
+- Entfallen: `Klxm\Consent\{Consent, Compiler, Design, Log, Presets, Events, SelfTest}` – jetzt `Klxm\ConsentKitBase\…`;
+  `Repository` bleibt als Fassade.
+
 ## 1.5.0 (2026-11-21)
 
 - **Neu: „Hinweis nur, wenn nötig“** (Einstellungen → Darstellung, `only_needed`). Sind nur Dienste aktiv, die ausschließlich

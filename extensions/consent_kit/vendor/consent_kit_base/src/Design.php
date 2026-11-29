@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: MIT
 declare(strict_types=1);
 
-namespace Klxm\Consent;
-
-use Core\Design as SiteDesign;
+namespace Klxm\ConsentKitBase;
 
 /**
  * Gestaltung des Hinweises: CSS Custom Properties (--ck-*), deren Standardwerte aus den Design-Tokens der Website
@@ -50,14 +48,14 @@ final class Design
         foreach (self::COLORS as $k => [, $l, $d]) { $out[$k] = $l; $out[$k . '@dark'] = $d; }
         foreach (self::SIZES as $k => $def) $out[$k] = $def[5];
         try {
-            if (!SiteDesign::enabled()) return $out;
-            $tokens = SiteDesign::tokens();
-            $values = SiteDesign::values();
-            $hasDark = !empty(SiteDesign::def()['dark']);
-            $pick = function (array $names) use ($tokens, $values, $hasDark): ?array {
+            $theme = Ports::theme();
+            if (!$theme->available()) return $out;
+            // design tokens of the website by name (colours as hex, optional „name@dark“; numbers e.g. radius)
+            $values = $theme->values();
+            $pick = function (array $names) use ($values): ?array {
                 foreach ($names as $n) {
-                    if (isset($tokens[$n]) && ($tokens[$n]['type'] ?? 'color') === 'color' && isset($values[$n])) {
-                        return [$values[$n], $hasDark ? ($values[$n . '@dark'] ?? null) : null];
+                    if (($c = Color::hex($values[$n] ?? null)) !== null) {
+                        return [$c, Color::hex($values[$n . '@dark'] ?? null)];
                     }
                 }
                 return null;
@@ -80,18 +78,16 @@ final class Design
             foreach (['', '@dark'] as $m) {
                 $out['button_bg' . $m] = $out['accent' . $m];
                 $out['button_border' . $m] = $out['accent' . $m];
-                if (!$pick($map['button_text']) || SiteDesign::contrast($out['button_text' . $m], $out['button_bg' . $m]) < 4.5) {
-                    $out['button_text' . $m] = SiteDesign::contrast('#FFFFFF', $out['button_bg' . $m]) >= SiteDesign::contrast('#111111', $out['button_bg' . $m]) ? '#FFFFFF' : '#111111';
+                if (!$pick($map['button_text']) || Color::contrast($out['button_text' . $m], $out['button_bg' . $m]) < 4.5) {
+                    $out['button_text' . $m] = Color::contrast('#FFFFFF', $out['button_bg' . $m]) >= Color::contrast('#111111', $out['button_bg' . $m]) ? '#FFFFFF' : '#111111';
                 }
                 // Rahmen/Schalter: Nebentext (erreicht 3:1 sicher), wenn der Standard zu schwach ist
-                if (SiteDesign::contrast($out['border' . $m], $out['bg' . $m]) < 3) $out['border' . $m] = $out['muted' . $m];
+                if (Color::contrast($out['border' . $m], $out['bg' . $m]) < 3) $out['border' . $m] = $out['muted' . $m];
             }
-            foreach ($tokens as $n => $t) {
-                if (($t['type'] ?? '') === 'range' && $n === 'radius' && is_numeric($values[$n] ?? null)) {
-                    $r = (float) $values[$n];
-                    $out['button_radius'] = $r;
-                    $out['radius'] = min(32, $r + 6);
-                }
+            if (is_numeric($values['radius'] ?? null)) {
+                $r = (float) $values['radius'];
+                $out['button_radius'] = $r;
+                $out['radius'] = min(32, $r + 6);
             }
         } catch (\Throwable) {
         }
@@ -101,7 +97,7 @@ final class Design
     /** Gespeicherte Abweichungen (nur gültige Werte) */
     public static function overrides(): array
     {
-        return self::clean((array) app()->settings->get('consent.design', []));
+        return array_replace(self::clean((array) Ports::store()->get('design', [])), self::clean(Config::fixedDesign()));
     }
 
     public static function clean(array $in): array
@@ -109,7 +105,7 @@ final class Design
         $out = [];
         foreach (self::COLORS as $k => $_) {
             foreach (['', '@dark'] as $m) {
-                $c = SiteDesign::color($in[$k . $m] ?? null);
+                $c = Color::hex($in[$k . $m] ?? null);
                 if ($c) $out[$k . $m] = $c;
             }
         }
@@ -150,19 +146,19 @@ final class Design
         foreach ([self::builtCss(), dirname(__DIR__) . '/assets/css/consent.css'] as $f) {
             if (is_file($f)) { $base = (string) file_get_contents($f); break; }
         }
-        return "/* KLXM Studio Consent-Kit – Basis + Variablen dieser Website */\n" . self::varsCss($values) . $base;
+        return "/* consent kit – base + variables of this website */\n" . self::varsCss($values) . $base;
     }
 
-    /** Gebautes Basis-CSS: public/assets/ext/consent_kit/css/consent.css (Core\PublicPaths) */
+    /** Base CSS of the component (assets/css/consent.css of the core) */
     private static function builtCss(): string
     {
-        return \Core\PublicPaths::dir('ext', 'consent_kit') . '/css/consent.css';
+        return dirname(__DIR__) . '/assets/css/consent.css';
     }
 
     public static function version(): string
     {
         $f = self::builtCss();
-        return substr(sha1(self::varsCss() . (is_file($f) ? (string) filemtime($f) : '0') . app()->theme->name), 0, 10);
+        return substr(sha1(self::varsCss() . (is_file($f) ? (string) filemtime($f) : '0') . Ports::theme()->version()), 0, 10);
     }
 
     /** @return list<array{label: string, mode: string, fg: string, bg: string, ratio: float, min: float, ok: bool}> */
@@ -172,7 +168,7 @@ final class Design
         $out = [];
         foreach (['light' => '', 'dark' => '@dark'] as $mode => $m) {
             foreach (self::CHECKS as [$fg, $bg, $min, $label]) {
-                $r = SiteDesign::contrast($v[$fg . $m], $v[$bg . $m]);
+                $r = Color::contrast($v[$fg . $m], $v[$bg . $m]);
                 $out[] = ['label' => $label, 'mode' => $mode, 'fg' => $v[$fg . $m], 'bg' => $v[$bg . $m], 'ratio' => $r, 'min' => $min, 'ok' => $r >= $min];
             }
         }

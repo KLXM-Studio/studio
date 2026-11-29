@@ -161,6 +161,25 @@ Texte auf der Website: Deutsch, Englisch, Niederländisch, Italienisch, Französ
 `storage/…/consent/presets/*.json` (Verwaltung → Eigene Vorlagen: Import/Export). Zusätzliches Feld `csp`
 (`{script, connect, img, frame}`) für CSP-Hosts.
 
+## Gemeinsamer Kern (klxm/consent_kit_base)
+
+Seit 2.0.0 ist diese Erweiterung eine Hülle um den gemeinsamen Kern [klxm/consent_kit_base](https://github.com/KLXM/consent_kit_base)
+(MIT), den auch das REDAXO-6-AddOn consent_kit nutzt: Vorlagen, Web Component, Compiler, Design, Protokoll, Selbsttest und die
+öffentlichen Endpunkte (`Klxm\ConsentKitBase\Http`) stehen dort einmal für beide Systeme.
+
+- **Ablage:** unverändert unter `vendor/consent_kit_base/` (src, lang, presets, assets); die Website-Dateien zusätzlich unter
+  `assets/` (werden mit der Erweiterung veröffentlicht). Aktualisieren:
+  `php extensions/consent_kit/tools/base-update.php --from=/pfad/zu/consent_kit_base [--ref=main]`, dann bauen und
+  `php bin/console consent:selftest`.
+- **Hülle (Studio):** Verwaltung (`AdminController`, `views/`), Endpunkte mit Ratenbegrenzung und CSP (`PublicController`),
+  Block „Externer Inhalt“ (`Block`), Fassade `Repository` und die Anbindung über sieben Schnittstellen (`src/Host/`):
+  Store (Tabellen `consent_services`, `consent_revisions`, `consent_log`, Einstellungen `consent.*`), Texts (`Core\Lang`),
+  Links (Rechtliches, Seiten-Verweise), Context (Hauptdomain und Landingpages, Rechte, Adressen), Theme (`Core\Design`, auf
+  Seiten mit eigenem Stil die Werte des Bereichs), Sanitizer und Embeds (`Core\Sanitizer`, `Core\Embeds`).
+- **Daten:** Tabellen, Spalten, Epoche (ab 0) und Cookie `cms_consent` sind gleich geblieben – vorhandene Einwilligungen,
+  Dienste und Protokolle gelten nach dem Update weiter, eine Datenmigration ist nicht nötig. Neue Felder des Kerns kommen
+  additiv (`Host\Store::addColumn`).
+
 ## Übernommen / nicht übernommen
 
 Übernommen (Stand FriendsOfREDAXO/consent_kit 1.5.0): Dienste/Gruppen, 41 Vorlagen (DE/EN/NL/IT/FR/ES), iOS-Fix für den mittigen Dialog, „Hinweis beim Seitenaufruf“, Varianten, Domain-Matrix, Fingerabdrücke + Stände, Consent Mode v2, GPC,
@@ -175,5 +194,5 @@ Farben und Form aus dem Kit), Gruppen-Reparatur aus 1.4.0 (Gruppen sind in Studi
 
 ## Lizenz
 
-MIT wie KLXM Studio; portierte Teile ebenfalls MIT (© Friends Of REDAXO, KLXM Crossmedia GmbH) – siehe `LICENSE`
-und `THIRD-PARTY-NOTICES.md`.
+MIT wie KLXM Studio; portierte Teile ebenfalls MIT (© Friends Of REDAXO, KLXM Crossmedia GmbH), der gemeinsame Kern
+klxm/consent_kit_base MIT (`vendor/consent_kit_base/LICENSE`) – siehe `LICENSE` und `THIRD-PARTY-NOTICES.md`.

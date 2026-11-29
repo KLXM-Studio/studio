@@ -3,11 +3,8 @@
 // Portions ported from FriendsOfREDAXO/consent_kit (MIT, © KLXM Crossmedia GmbH): Consent, Frontend
 declare(strict_types=1);
 
-namespace Klxm\Consent;
+namespace Klxm\ConsentKitBase;
 
-use Core\Extensions;
-use Core\Features;
-use Core\Links;
 
 /**
  * Einstieg der Erweiterung für Website, CSP und Kits.
@@ -27,7 +24,37 @@ final class Consent
 
     public static function enabled(): bool
     {
-        return Extensions::isActive('consent_kit') && Features::on('consent', false) && Repository::ready();
+        return Ports::registered() && Ports::context()->enabled() && Ports::store()->ready();
+    }
+
+    /** Settings merged with the defaults */
+    public static function settings(): array
+    {
+        return array_replace(Schema::settings(Ports::store()->settings()), Config::fixedSettings());
+    }
+
+    /** Epoch: raised by „ask everybody again“ – older decisions are void (starts at 0 like the Studio extension) */
+    public static function epoch(): int
+    {
+        return (int) Ports::store()->get('epoch', 0);
+    }
+
+    public static function bumpEpoch(): void
+    {
+        Ports::store()->set('epoch', self::epoch() + 1);
+        self::flush();
+    }
+
+    /** Append a query string to an address that may already have one */
+    public static function withQuery(string $url, string $query): string
+    {
+        return $url . (str_contains($url, '?') ? '&' : '?') . $query;
+    }
+
+    /** HTML escaping (attributes and text) */
+    public static function e(string $s): string
+    {
+        return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
     }
 
     public static function flush(): void
@@ -63,7 +90,7 @@ final class Consent
     /** „Hinweis nur, wenn nötig“ greift für diese Auslieferung: Einstellung an, Dienste aktiv, alle nur über Platzhalter */
     public static function bannerless(array $b, ?array $settings = null): bool
     {
-        return self::needed($b) && self::bannerOff($b, $settings ?? Repository::settings());
+        return self::needed($b) && self::bannerOff($b, $settings ?? self::settings());
     }
 
     /** Entscheidung ohne Datenbank (Selbsttest): Einstellung an, mindestens ein optionaler Dienst, keiner braucht den Hinweis */
@@ -92,11 +119,11 @@ final class Consent
     public static function health(): array
     {
         try {
-            if (!self::enabled() || !empty(Repository::settings()['only_needed']) || !self::bannerAvoidable()) return [];
+            if (!self::enabled() || !empty(self::settings()['only_needed']) || !self::bannerAvoidable()) return [];
         } catch (\Throwable) {
             return [];
         }
-        return [__('Cookie-Einwilligung: Der Hinweis beim Seitenaufruf wäre nicht nötig (nur Einbettungen mit Platzhalter aktiv) – Einstellung „Hinweis nur, wenn nötig“') => null];
+        return [I18n::admin('Cookie-Einwilligung: Der Hinweis beim Seitenaufruf wäre nicht nötig (nur Einbettungen mit Platzhalter aktiv) – Einstellung „Hinweis nur, wenn nötig“') => null];
     }
 
     // ------------------------------------------------------------------ Website
@@ -109,12 +136,12 @@ final class Consent
         if (!self::needed($b)) return $html;
         $cfg = self::config($b, $ctx['page'] ?? null);
         // Nur für Angemeldete (deren Seiten nie im Cache landen): Platzhalter nennen Dienste, die fehlen oder inaktiv sind
-        if (!empty($ctx['loggedIn']) && can('consent.manage')) {
+        if (!empty($ctx['loggedIn']) && Ports::context()->canManage()) {
             $cfg['editorHint'] = Compiler::t('Nur für Redaktion sichtbar: Der Dienst „{0}“ ist nicht angelegt oder auf dieser Domain inaktiv. Anlegen bzw. aktivieren unter Verwaltung → Cookie-Einwilligung.', $b['lang']);
         }
         $tags = '<script type="application/json" id="cms-consent-config">'
             . json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . "</script>\n"
-            . '<script src="' . e(self::asset('js/consent.js')) . '" defer></script>' . "\n";
+            . '<script src="' . self::e(self::asset('js/consent.js')) . '" defer></script>' . "\n";
         // Vor dem ersten Skript bzw. Stylesheet im <head>: läuft damit vor den (ebenfalls verzögerten) Kit-Skripten
         $head = strpos($html, '</head>');
         $first = null;
@@ -129,13 +156,13 @@ final class Consent
     /** Frontend-Konfiguration (steht im gecachten HTML – nichts Besucherspezifisches) */
     public static function config(array $b, ?array $page = null): array
     {
-        $s = Repository::settings();
+        $s = self::settings();
         $lang = $b['lang'];
         $t = fn(string $x, array $p = []) => Compiler::t($x, $lang, $p);
         $links = [];
         $quiet = false;
         foreach (['privacy' => 'Datenschutzerklärung', 'imprint' => 'Impressum'] as $k => $label) {
-            [$href, $pageId] = self::legal($k);
+            [$href, $pageId] = self::legal($k, $lang);
             if ($href) $links[] = ['key' => $k, 'label' => $t($label), 'url' => $href];
             if ($pageId && $page && (int) ($page['id'] ?? 0) === $pageId) $quiet = true;
         }
@@ -143,14 +170,13 @@ final class Consent
             $g['services'] = array_map(fn($c) => array_diff_key($c, array_flip(['_chunks', '_accept', '_revoke', '_eo', 'default', 'grp'])), $g['services']);
             return $g;
         }, $b['groups']);
-        $dark = (array) (\Core\Design::def()['dark'] ?? []);
         return [
-            'v' => substr($b['hash'], 0, 10), 'rev' => Compiler::revision($b), 'epoch' => Repository::epoch(),
+            'v' => substr($b['hash'], 0, 10), 'rev' => Compiler::revision($b), 'epoch' => self::epoch(),
             'cookie' => self::COOKIE, 'dismissKey' => self::DISMISSED, 'days' => max(1, min(400, (int) $s['days'])), 'lang' => $lang,
-            'endpoint' => url('/consent/save'), 'code' => url('/consent/js/'),
-            'ui' => self::asset('js/consent-ui.mjs'), 'css' => url('/consent/style.css') . '?v=' . Design::version(),
+            'endpoint' => Ports::context()->url('/consent/save'), 'code' => Ports::context()->url('/consent/js/'),
+            'ui' => self::asset('js/consent-ui.mjs'), 'css' => self::withQuery(Ports::context()->url('/consent/style.css'), 'v=' . Design::version()),
             'layout' => (string) $s['layout'], 'position' => (string) $s['position'],
-            'theme' => (string) $s['theme'], 'darkScope' => $s['theme'] === 'site' ? (string) ($dark['scope'] ?? '') : '',
+            'theme' => (string) $s['theme'], 'darkScope' => $s['theme'] === 'site' ? Ports::theme()->darkScope() : '',
             'dismiss' => (bool) $s['dismiss'], 'trigger' => (bool) $s['trigger'], 'reload' => (bool) $s['reload'],
             // Wann der Hinweis von selbst erscheint – unbekannte Werte fallen auf die sichere Seite (always)
             'openMode' => in_array($s['open_mode'] ?? 'always', ['always', 'on_demand', 'never'], true) ? (string) $s['open_mode'] : 'always',
@@ -165,25 +191,11 @@ final class Consent
         ];
     }
 
-    /** Datenschutz-/Impressum-Link: Einstellung (Linkauswahl) → Seite aus den Website-Angaben des Kits. @return array{0: ?string, 1: ?int} */
-    public static function legal(string $which): array
+    /** Privacy policy / imprint link in $lang: setting (link picker of the host) or the host's own legal pages. @return array{0: ?string, 1: ?int} */
+    public static function legal(string $which, ?string $lang = null): array
     {
-        $v = trim((string) (Repository::settings()[$which] ?? ''));
-        if ($v === '') {
-            $keys = $which === 'privacy' ? ['privacy_page', 'datenschutz_seite'] : ['imprint_page', 'impressum_seite'];
-            foreach ($keys as $k) if ((int) setting($k)) { $v = 'page:' . (int) setting($k); break; }
-        }
-        if ($v === '') return [null, null];
-        if (preg_match('~^page:(\d+)$~', $v, $m) && ($p = \Core\Pages::find((int) $m[1]))) {
-            // Übersetzung der Seite in der Sprache der Anfrage (wie die Rechtliches-Links der Kits)
-            if (\Core\Lang::multi()) $p = \Core\Pages::translations($p)[\Core\Lang::current()] ?? $p;
-            return [\Core\Pages::url($p), (int) $p['id']];
-        }
-        if (Links::isRef($v)) {
-            $page = preg_match('~^page:(\d+)~', $v, $m) ? (int) $m[1] : null;
-            return [Links::href($v), $page];
-        }
-        return [\Core\Sanitizer::safeHref($v), null];
+        $v = trim((string) (self::settings()[$which] ?? ''));
+        return Ports::links()->legal($which, $v, $lang ?? Ports::texts()->currentLanguage());
     }
 
     public static function texts(string $lang): array
@@ -212,12 +224,10 @@ final class Consent
         ];
     }
 
-    /** Öffentliche Adresse einer Datei der Erweiterung (public/assets/ext/consent_kit, nach pnpm build) */
+    /** Public address of a file of the core (assets/…) */
     public static function asset(string $path): string
     {
-        $x = Extensions::active()['consent_kit'] ?? null;
-        if ($x) return $x->asset($path);
-        return \Core\PublicPaths::url('ext', 'consent_kit', $path);
+        return Ports::context()->asset($path);
     }
 
     // ------------------------------------------------------------------ Einwilligung (Cookie dieser Anfrage)
@@ -231,7 +241,7 @@ final class Consent
         $raw = $_COOKIE[self::COOKIE] ?? null;
         if (!is_string($raw) || strlen($raw) > 4000) return null;
         $d = json_decode($raw, true);
-        if (!is_array($d) || !is_string($d['id'] ?? null) || (int) ($d['e'] ?? -1) !== Repository::epoch()) return null;
+        if (!is_array($d) || !is_string($d['id'] ?? null) || (int) ($d['e'] ?? -1) !== self::epoch()) return null;
         return self::$state = ['id' => $d['id'], 'e' => (int) $d['e'], 'rev' => (int) ($d['rev'] ?? 0), 'ts' => (int) ($d['ts'] ?? 0),
             'a' => array_map('strval', (array) ($d['a'] ?? [])), 'r' => array_map('strval', (array) ($d['r'] ?? []))];
     }
@@ -253,7 +263,7 @@ final class Consent
      */
     public static function cspSources(): array
     {
-        if (!self::enabled() || app()->request?->isAdminPath()) return [];
+        if (!self::enabled() || Ports::context()->isAdmin()) return [];
         $out = [];
         $st = self::state();
         foreach (Compiler::languages() as $lang) {
@@ -279,14 +289,14 @@ final class Consent
 
     public static function footerLinks(): array
     {
-        if (!self::enabled() || !Repository::settings()['footer_link'] || !self::needed()) return [];
-        return [['label' => lt('Datenschutz-Einstellungen'), 'href' => '#cookie-einstellungen']];
+        if (!self::enabled() || !self::settings()['footer_link'] || !self::needed()) return [];
+        return [['label' => I18n::site('Datenschutz-Einstellungen'), 'href' => '#cookie-einstellungen']];
     }
 
     public static function settingsLink(string $label = '', string $class = ''): string
     {
         if (!self::needed()) return '';
-        return '<a href="#cookie-einstellungen" data-consent-open' . ($class !== '' ? ' class="' . e($class) . '"' : '') . '>' . e($label !== '' ? $label : lt('Datenschutz-Einstellungen')) . '</a>';
+        return '<a href="#cookie-einstellungen" data-consent-open' . ($class !== '' ? ' class="' . self::e($class) . '"' : '') . '>' . self::e($label !== '' ? $label : I18n::site('Datenschutz-Einstellungen')) . '</a>';
     }
 
     /** Markup in <consent-embed> verpacken: erst nach Einwilligung (oder „einmal laden“) gelangt es in die Seite */
@@ -296,7 +306,7 @@ final class Consent
         $b = Compiler::build();
         $c = $b['services'][$service] ?? null;
         // Nicht angelegt oder inaktiv: Platzhalter „nicht verfügbar“ ohne Inhalt – Name aus der gleichnamigen Vorlage
-        if (!$c) return '<consent-embed service="' . e($service) . '"' . (($p = Presets::get($service)) ? ' name="' . e((string) $p['name']) . '"' : '') . '></consent-embed>';
+        if (!$c) return '<consent-embed service="' . self::e($service) . '"' . (($p = Presets::get($service)) ? ' name="' . self::e((string) $p['name']) . '"' : '') . '></consent-embed>';
         return self::embedMarkup($service, (string) $c['name'], $html, $o);
     }
 
@@ -311,42 +321,29 @@ final class Consent
         $ratio = preg_match('~^\d{1,2}\s*/\s*\d{1,2}$~', (string) ($o['ratio'] ?? '')) ? (string) $o['ratio'] : '16/9';
         $link = trim((string) ($o['link'] ?? ''));
         if ($link === '' && preg_match('~<iframe\b[^>]*\ssrc\s*=\s*(["\'])(https://[^"\']+)\1~i', $html, $m)) $link = html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5);
-        if ($link !== '' && ($v = \Core\Embeds::parse($link))) $link = \Core\Embeds::watchUrl($v);
-        $safe = $link !== '' ? (string) \Core\Sanitizer::safeHref($link) : '';
+        if ($link !== '' && ($w = Ports::embeds()->watchUrl($link))) $link = $w;
+        $safe = $link !== '' ? Ports::sanitizer()->safeHref($link) : '';
         $noscript = '';
         if ($safe !== '' && str_starts_with(strtolower($safe), 'https://')) {
-            $noscript = '<noscript><p class="consent-embed-noscript">' . e(lt('Externer Inhalt von {name}', ['name' => $name])) . ': '
-                . '<a href="' . e($safe) . '" rel="noopener" target="_blank">' . e(lt('{title} bei {name} öffnen', ['title' => $title !== '' ? $title : lt('Inhalt'), 'name' => $name]))
-                . ' ' . e(lt('(öffnet in neuem Tab)')) . '</a></p></noscript>';
+            $noscript = '<noscript><p class="consent-embed-noscript">' . self::e(I18n::site('Externer Inhalt von {name}', null, ['name' => $name])) . ': '
+                . '<a href="' . self::e($safe) . '" rel="noopener" target="_blank">' . self::e(I18n::site('{title} bei {name} öffnen', null, ['title' => $title !== '' ? $title : I18n::site('Inhalt'), 'name' => $name]))
+                . ' ' . self::e(I18n::site('(öffnet in neuem Tab)')) . '</a></p></noscript>';
         }
-        return '<consent-embed service="' . e($service) . '"' . ($title !== '' ? ' label="' . e($title) . '"' : '') . ' ratio="' . e($ratio) . '">'
+        return '<consent-embed service="' . self::e($service) . '"' . ($title !== '' ? ' label="' . self::e($title) . '"' : '') . ' ratio="' . self::e($ratio) . '">'
             . '<template>' . $html . '</template>' . $noscript . '</consent-embed>';
     }
 
-    /** Block „Externer Inhalt (mit Einwilligung)“ */
-    public static function blockDefinition(): array
+    /** Services that can be embedded with a placeholder (for blocks/elements of the host): key => name */
+    public static function embeddableServices(): array
     {
-        $opts = [];
+        $out = [];
         try {
-            foreach (Repository::services(true) as $s) {
-                if ($s['embed_hosts'] && $s['grp'] !== 'necessary') $opts[$s['skey']] = $s['name'];
+            foreach (Config::services(true) as $s) {
+                if ($s['embed_hosts'] && $s['grp'] !== 'necessary') $out[$s['skey']] = $s['name'];
             }
         } catch (\Throwable) {
         }
-        return [
-            'label' => 'Externer Inhalt (mit Einwilligung)', 'icon' => 'cookie', 'group' => 'Medien',
-            'help' => 'Karte, Beitrag, Podcast oder Terminbuchung eines Anbieters als iframe – erst nach Einwilligung bzw. Klick („2-Klick-Lösung“). Anbieter anlegen unter Verwaltung → Cookie-Einwilligung (Dienst mit „Domains eingebetteter Inhalte“). YouTube/Vimeo: Block „Video“.',
-            'fields' => [
-                ['name' => 'title', 'label' => 'Überschrift (optional)', 'type' => 'text', 'width' => 'half'],
-                ['name' => 'service', 'label' => 'Dienst', 'type' => 'select', 'required' => true, 'width' => 'half', 'options' => $opts ?: ['' => '– zuerst einen Dienst anlegen –']],
-                ['name' => 'url', 'label' => 'Adresse zum Einbetten (https://…)', 'type' => 'url',
-                    'help' => 'Die Embed-Adresse des Anbieters (z. B. „Karte teilen → Karte einbetten“ bei Google Maps). Der Host muss beim Dienst unter „Domains eingebetteter Inhalte“ stehen.'],
-                ['name' => 'label', 'label' => 'Beschreibung für Screenreader (Titel des iframes)', 'type' => 'text', 'required' => true, 'width' => 'half'],
-                ['name' => 'ratio', 'label' => 'Format', 'type' => 'select', 'default' => '16/9', 'width' => 'half', 'required' => true,
-                    'options' => ['16/9' => '16:9', '4/3' => '4:3', '1/1' => '1:1', '3/4' => '3:4 (hoch)', '9/16' => '9:16 (Kurzvideo)']],
-                ['name' => 'caption', 'label' => 'Bildunterschrift (optional)', 'type' => 'text', 'max' => 200],
-            ],
-        ];
+        return $out;
     }
 
     /** Passt der Host der URL zu den Einbettungs-Domains des Dienstes? (Subdomains zählen mit) */
@@ -365,7 +362,7 @@ final class Consent
 
     public static function statusLines(): array
     {
-        $out = ['Website: ' . site()->key . ' · Erweiterung ' . (Extensions::isActive('consent_kit') ? 'aktiv' : 'aus') . ' · Funktion „consent“ ' . (Features::on('consent', false) ? 'an' : 'aus')];
+        $out = ['Website: ' . Ports::context()->siteKey() . ' · consent ' . (Ports::context()->enabled() ? 'on' : 'off')];
         if (!self::enabled()) return $out;
         foreach (Compiler::domains() as $d => $label) {
             $b = Compiler::build($d);
@@ -377,7 +374,7 @@ final class Consent
                 $out[] = sprintf('  %-22s %-12s fp=%s  %s  CSP nach Einwilligung: %s', $k, $c['grp'], $c['h'], ($c['_eo'] ?? ['?']) === [] ? 'Platzhalter' : 'Hinweis   ', $hosts ? implode(' ', $hosts) : "nur 'self'");
             }
         }
-        $out[] = 'Protokoll: ' . Log::count() . ' Einträge, Aufbewahrung ' . ((int) Repository::settings()['retention'] ?: '∞') . ' Tage';
+        $out[] = 'Protokoll: ' . Log::count() . ' Einträge, Aufbewahrung ' . ((int) self::settings()['retention'] ?: '∞') . ' Tage';
         return $out;
     }
 }

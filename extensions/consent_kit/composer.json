@@ -3,12 +3,30 @@
     "description": "KLXM Studio – Consent-Kit: Einwilligungsverwaltung (Cookie-Hinweis) mit geprüften Vorlagen, barrierefreier Web Component, 2-Klick-Platzhaltern, Google Consent Mode v2, GPC und Protokoll ohne IP-Adresse",
     "type": "klxm-studio-extension",
     "license": "MIT",
-    "keywords": ["klxm-studio", "klxm-studio-extension", "consent", "cookie", "gdpr", "dsgvo", "consent-mode"],
+    "keywords": [
+        "klxm-studio",
+        "klxm-studio-extension",
+        "consent",
+        "cookie",
+        "gdpr",
+        "dsgvo",
+        "consent-mode"
+    ],
     "homepage": "https://studio.klxm.de",
-    "authors": [{ "name": "KLXM Crossmedia GmbH and contributors" }],
+    "authors": [
+        {
+            "name": "KLXM Crossmedia GmbH and contributors"
+        }
+    ],
     "require": {
         "php": ">=8.4.1",
         "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Klxm\\Consent\\": "src/",
+            "Klxm\\ConsentKitBase\\": "vendor/consent_kit_base/src/"
+        }
     },
     "extra": {
         "klxm-studio": {

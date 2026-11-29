@@ -498,17 +498,7 @@ parameters:
 			count: 5
 			path: bin/console
 
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 1
-			path: extensions/consent_kit/src/Compiler.php
 
-		-
-			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
-			identifier: notIdentical.alwaysFalse
-			count: 1
-			path: extensions/consent_kit/src/Compiler.php
 
 		-
 			message: '#^Access to an undefined property Sabre\\VObject\\Component\\VCard\:\:\$N\.$#'

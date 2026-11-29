@@ -3,10 +3,8 @@
 // Portions ported from FriendsOfREDAXO/consent_kit (MIT, © KLXM Crossmedia GmbH): Cache::build/applyVariants/resolveParams/serviceHash, Events::build
 declare(strict_types=1);
 
-namespace Klxm\Consent;
+namespace Klxm\ConsentKitBase;
 
-use Core\Landings;
-use Core\Lang;
 
 /**
  * Baut aus den Diensten die Auslieferung für eine Domain und Sprache:
@@ -14,7 +12,7 @@ use Core\Lang;
  *  - Code-Felder → CSP-taugliche Schritte: externe <script src> bleiben extern, Inline-Code wird als Datei von der
  *    eigenen Domain ausgeliefert (/consent/js/{dienst}.{teil}.js) – nie als Inline-Script
  *  - CSP-Hosts je Dienst (aus Code, URL-Angaben, Vorlage und „Erweitert“), Fingerabdruck, Stand (Revision)
- * Domains: 'main' (Hauptdomain der Website) und 'landing:{id}' (Landingpages mit eigener Domain, Core\Landings).
+ * Domains: 'main' (main domain of the website) and ids of further domains of the host ({@see Port\Context::domains()}).
  */
 final class Compiler
 {
@@ -25,40 +23,29 @@ final class Compiler
         self::$memo = [];
     }
 
-    /** Domain der aktuellen Anfrage */
+    /** Domain id of the current request */
     public static function domainId(): string
     {
-        $l = Landings::current();
-        return $l ? 'landing:' . $l->id : 'main';
+        return Ports::context()->domainId();
     }
 
-    /** Domains der Website für die Matrix: [id => Bezeichnung] */
+    /** Domains of the website: [id => label] */
     public static function domains(): array
     {
-        $out = ['main' => __('Hauptdomain') . ' (' . (parse_url(Landings::mainOrigin(), PHP_URL_HOST) ?: site()->key) . ')'];
-        if (Landings::enabled()) {
-            foreach (Landings::all() as $l) {
-                if ($l->active && $l->hosts) $out['landing:' . $l->id] = $l->label . ' (' . $l->hosts[0] . ')';
-            }
-        }
-        return $out;
+        return Ports::context()->domains();
     }
 
-    /** Host der Domain (für {{domain}}, ohne Port) */
+    /** Host of the domain (for {{domain}}, without port) */
     public static function hostOf(string $domain): string
     {
-        if (str_starts_with($domain, 'landing:') && ($l = Landings::find((int) substr($domain, 8))) && $l->hosts) {
-            return (string) preg_replace('~:\d+$~', '', $l->hosts[0]);
-        }
-        $h = parse_url(Landings::mainOrigin(), PHP_URL_HOST) ?: (app()->request?->host() ?? '');
-        return (string) preg_replace(['~:\d+$~', '~^www\.~'], '', (string) $h);
+        return Ports::context()->hostOf($domain);
     }
 
     /** Sprachen der Website (Codes) */
     public static function languages(): array
     {
-        $all = array_keys((array) Lang::all());
-        return $all ?: [Lang::default()];
+        $t = Ports::texts();
+        return $t->languages() ?: [$t->defaultLanguage()];
     }
 
     /** Dienst gilt auf der Domain? (leer = alle) */
@@ -74,14 +61,15 @@ final class Compiler
     public static function build(?string $domain = null, ?string $lang = null): array
     {
         $domain ??= self::domainId();
-        $lang = Lang::norm($lang ?? Lang::current()) ?: Lang::default();
+        $t = Ports::texts();
+        $lang = $t->normalize($lang ?? $t->currentLanguage()) ?? $t->defaultLanguage();
         $mk = "$domain|$lang";
         if (isset(self::$memo[$mk])) return self::$memo[$mk];
 
         $services = [];
         $defaults = [];
         $gcm = [];
-        foreach (Repository::services(true) as $s) {
+        foreach (Config::services(true) as $s) {
             if (!self::onDomain($s, $domain)) continue;
             $c = self::compile($s, $domain, $lang);
             if ($c === null) continue;   // unvollständig: nie ausliefern
@@ -91,7 +79,7 @@ final class Compiler
         }
         // Gruppen (nur mit Diensten); „Notwendig“ enthält immer den eigenen Eintrag (Cookie/Speicher des Hinweises)
         $groups = [];
-        foreach (Repository::GROUPS as $gk => [$gname, $gdesc, $required]) {
+        foreach (Schema::GROUPS as $gk => [$gname, $gdesc, $required]) {
             $list = array_values(array_filter($services, fn($c) => $c['grp'] === $gk));
             if ($gk === 'necessary') array_unshift($list, self::own($lang));
             if (!$list) continue;
@@ -100,7 +88,7 @@ final class Compiler
         $hashes = [];
         foreach ($services as $k => $c) $hashes[$k] = $c['h'];
         ksort($hashes);
-        $hash = sha1((string) json_encode([$hashes, Repository::epoch()]));
+        $hash = sha1((string) json_encode([$hashes, Consent::epoch()]));
 
         $embeds = [];
         foreach ($services as $k => $c) {
@@ -118,13 +106,13 @@ final class Compiler
         // Schnappschuss ohne Code: was stand zur Auswahl (Nachweis im Protokoll)
         $snapshot = array_map(fn($g) => ['key' => $g['key'], 'name' => $g['name'], 'required' => $g['required'],
             'services' => array_map(fn($c) => array_intersect_key($c, array_flip(['key', 'name', 'provider', 'privacyUrl', 'description', 'items', 'h'])), $g['services'])], $b['groups']);
-        return Repository::revision($b['domain'], $b['hash'], ['lang' => $b['lang'], 'epoch' => Repository::epoch(), 'groups' => $snapshot]);
+        return Ports::store()->revision($b['domain'], $b['hash'], ['lang' => $b['lang'], 'epoch' => Consent::epoch(), 'groups' => $snapshot]);
     }
 
     /** Eigener Eintrag in „Notwendig“: Cookie und Sitzungsspeicher des Hinweises */
     private static function own(string $lang): array
     {
-        $days = (int) Repository::settings()['days'];
+        $days = (int) Consent::settings()['days'];
         return ['key' => '_consent', 'grp' => 'necessary', 'h' => '', 'name' => self::t('Cookie-Einwilligung', $lang), 'provider' => '', 'privacyUrl' => '',
             'description' => self::t('Speichert Ihre Auswahl zu Diensten und Cookies – erst nachdem Sie eine Auswahl getroffen haben.', $lang),
             'items' => [
@@ -160,10 +148,10 @@ final class Compiler
 
         $items = [];
         foreach ($s['items'] as $i) {
-            $items[] = ['type' => $i['type'], 'typeLabel' => self::t(Repository::ITEM_TYPES[$i['type']] ?? $i['type'], $lang), 'name' => $i['name'], 'host' => $i['host'],
+            $items[] = ['type' => $i['type'], 'typeLabel' => self::t(Schema::ITEM_TYPES[$i['type']] ?? $i['type'], $lang), 'name' => $i['name'], 'host' => $i['host'],
                 'duration' => self::duration((int) $i['value'], (string) $i['unit'], $lang), 'purpose' => self::pick(['de' => $i['purpose_de'] ?? '', 'en' => $i['purpose_en'] ?? ''], $lang)];
         }
-        $h = substr(sha1((string) json_encode([$s['grp'], Repository::GROUPS[$s['grp']][2] ?? false, $s['skey'], $s['provider'],
+        $h = substr(sha1((string) json_encode([$s['grp'], Schema::GROUPS[$s['grp']][2] ?? false, $s['skey'], $s['provider'],
             array_map(fn($i) => [$i['type'], $i['name'], $i['host']], $s['items'])])), 0, 6);
         $v = substr(sha1((string) json_encode([$code, $chunks, $head['steps'], $body['steps']])), 0, 10);
 
@@ -192,13 +180,13 @@ final class Compiler
     public static function embedOnlyIssues(array $s, array $codeHosts, string $jsDefault = '', bool $events = false): array
     {
         $out = [];
-        if (empty($s['embed_only'])) $out['flag'] = __('nicht als „Nur Einbettung mit Platzhalter“ gekennzeichnet');
-        if (in_array($s['grp'] ?? '', ['statistics', 'marketing'], true)) $out['group'] = __('Gruppe Statistik bzw. Marketing');
+        if (empty($s['embed_only'])) $out['flag'] = I18n::admin('nicht als „Nur Einbettung mit Platzhalter“ gekennzeichnet');
+        if (in_array($s['grp'] ?? '', ['statistics', 'marketing'], true)) $out['group'] = I18n::admin('Gruppe Statistik bzw. Marketing');
         $embed = array_values(array_filter(array_map(fn($h) => strtolower(trim((string) $h)), (array) ($s['embed_hosts'] ?? []))));
-        if (!$embed) $out['embed'] = __('keine Domains eingebetteter Inhalte (kein Platzhalter möglich)');
-        if (!empty($s['gcm'])) $out['gcm'] = __('Google Consent Mode');
-        if ($events || !empty($s['events'])) $out['events'] = __('Conversion-Ereignisse');
-        if (trim($jsDefault) !== '') $out['default'] = __('Code vor der Einwilligung (JavaScript „Standard“)');
+        if (!$embed) $out['embed'] = I18n::admin('keine Domains eingebetteter Inhalte (kein Platzhalter möglich)');
+        if (!empty($s['gcm'])) $out['gcm'] = I18n::admin('Google Consent Mode');
+        if ($events || !empty($s['events'])) $out['events'] = I18n::admin('Conversion-Ereignisse');
+        if (trim($jsDefault) !== '') $out['default'] = I18n::admin('Code vor der Einwilligung (JavaScript „Standard“)');
         $foreign = [];
         foreach ($codeHosts as $h) {
             $h = strtolower((string) preg_replace('~^https?://~i', '', (string) $h));
@@ -209,7 +197,7 @@ final class Compiler
             }
             if (!$own) $foreign[] = $h;
         }
-        if ($foreign) $out['code'] = __('Code lädt von {hosts} – nicht vom Anbieter der Einbettung', ['hosts' => implode(', ', array_unique($foreign))]);
+        if ($foreign) $out['code'] = I18n::admin('Code lädt von {hosts} – nicht vom Anbieter der Einbettung', ['hosts' => implode(', ', array_unique($foreign))]);
         return $out;
     }
 
@@ -227,7 +215,7 @@ final class Compiler
         usort($matches, fn($a, $b) => $a[0] <=> $b[0]);
         foreach ($matches as [, $v]) {
             $s['params'] = array_merge($s['params'], array_filter((array) ($v['params'] ?? []), fn($x) => trim((string) $x) !== ''));
-            foreach (Repository::CODE_FIELDS as $f) {
+            foreach (Schema::CODE_FIELDS as $f) {
                 if (trim((string) ($v[$f] ?? '')) !== '') $s[$f] = (string) $v[$f];
             }
         }
@@ -243,7 +231,7 @@ final class Compiler
             if (is_scalar($v) && trim((string) $v) !== '') $replace['{{' . $k . '}}'] = trim((string) $v);
         }
         $out = [];
-        foreach ([...Repository::CODE_FIELDS, 'js_events'] as $f) {
+        foreach ([...Schema::CODE_FIELDS, 'js_events'] as $f) {
             $val = strtr($f === 'js_events' ? $events : (string) ($s[$f] ?? ''), $replace);
             if (preg_match('~\{\{[a-z0-9_]+\}\}~i', $val)) return null;
             $out[$f] = $val;
@@ -314,7 +302,7 @@ final class Compiler
     {
         $out = [];
         preg_match_all('~([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+)))?~', $s, $m, PREG_SET_ORDER);
-        foreach ($m as $a) $out[strtolower($a[1])] = $a[2] !== '' ? $a[2] : (($a[3] ?? '') !== '' ? $a[3] : ($a[4] ?? ''));
+        foreach ($m as $a) $out[strtolower($a[1])] = ($a[2] ?? '') !== '' ? $a[2] : (($a[3] ?? '') !== '' ? $a[3] : ($a[4] ?? ''));
         return $out;
     }
 
@@ -322,7 +310,7 @@ final class Compiler
     public static function hostsIn(string $code): array
     {
         preg_match_all('~(?:https?:)?//([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)(:\d+)?~i', $code, $m, PREG_SET_ORDER);
-        $own = array_map(fn($h) => strtolower((string) preg_replace('~:\d+$~', '', $h)), array_merge(site()->hosts(), site()->landingHosts()));
+        $own = array_map(fn($h) => strtolower((string) preg_replace('~:\d+$~', '', $h)), Ports::context()->ownHosts());
         $out = [];
         foreach ($m as $x) {
             $h = strtolower($x[1]);
@@ -334,16 +322,10 @@ final class Compiler
 
     // ------------------------------------------------------------------ Texte
 
-    /** Fester Text in der Sprache $lang (lt() liest die Sprache der Anfrage) */
+    /** Fixed text of the website in $lang */
     public static function t(string $text, string $lang, array $params = []): string
     {
-        $prev = app()->lang;
-        app()->lang = $lang === Lang::default() ? null : $lang;
-        try {
-            return lt($text, $params);
-        } finally {
-            app()->lang = $prev;
-        }
+        return I18n::site($text, $lang, $params);
     }
 
     /**

@@ -10,6 +10,10 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Erweiterung Consent-Kit 2.0: gemeinsamer Kern mit REDAXO 6
+- consent_kit baut jetzt auf dem gemeinsamen Kern klxm/consent_kit_base auf (Vorlagen, Hinweis, Compiler, Design, Protokoll, Selbsttest); Studio liefert Verwaltung, Block und die Anbindung über sieben Schnittstellen. Daten, Einstellungen und Cookie bleiben gleich – keine Migration nötig.
+- phpstan: mitgelieferte Pakete unter `extensions/*/vendor` sind bekannt (`scanDirectories`), werden aber nicht analysiert.
+
 ### Kit NativeCSS: Kopf- und Fuß-Varianten
 - Design → **Kopf & Fuß** jetzt auch im Kit NativeCSS: Kopf als Leiste, Zentriert, Geteilt, Schwebend, Minimal oder Seitenleiste; Hintergrund (getönt, Akzent, Zweitfarbe, dunkel, Verlauf – Logo auf Farbe weiß), Menüpunkte, Höhe; neu **„Beim Runterscrollen ausblenden, beim Hochscrollen zeigen“** (`.ncss-hide-on-scroll` von NativeCSS 1.5.0, Ersatzskript für Browser ohne scroll-state). Infoleiste über dem Kopf; Fuß Schlicht, Zentriert oder Großer Schriftzug, Hintergrund und Linie.
 - Das CSS jeder Option lädt nur, wenn sie gewählt ist (`css/nv-*.css` über `design → option_css`); die Startseiten-CSS wächst um 0,6 KB. Zusammen mit „Stil je Bereich“ bekommt ein Bereich auch eigenen Kopf und Fuß.

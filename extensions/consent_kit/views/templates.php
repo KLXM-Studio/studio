@@ -1,6 +1,6 @@
 <?php
 /** Vorlagen zur Auswahl (Suche + Gruppenfilter, ohne JavaScript: vollständige Liste). @var array $presets  @var array $existing */
-use Klxm\Consent\Compiler;
+use Klxm\ConsentKitBase\Compiler;
 use Klxm\Consent\I18nLang;
 use Klxm\Consent\Repository;
 

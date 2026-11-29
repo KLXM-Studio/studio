@@ -69,7 +69,7 @@
   };
 
   // ---------------------------------------------------------------- Laden
-  const codeUrl = (k, part) => cfg.code + k + '.' + part + '.js?l=' + encodeURIComponent(cfg.lang) + '&v=' + ((services.get(k) || {}).v || cfg.v);
+  const codeUrl = (k, part) => cfg.code + k + '.' + part + '.js' + (cfg.code.includes('?') ? '&' : '?') + 'l=' + encodeURIComponent(cfg.lang) + '&v=' + ((services.get(k) || {}).v || cfg.v);
   /** Script einfügen; wartet auf onload, außer bei async (Reihenfolge wie im Code des Anbieters) */
   const script = (src, attrs = {}, where = 'head') => new Promise(res => {
     const s = d.createElement('script');

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 declare(strict_types=1);
 
-namespace Klxm\Consent;
+namespace Klxm\ConsentKitBase;
 
 /**
  * php bin/console consent:selftest – ohne Datenbankänderung: Merkmal „nur Einbettung mit Platzhalter“ der Vorlagen, Gründe
@@ -24,6 +24,10 @@ final class SelfTest
         $t->compiled();
         $t->banner();
         $t->markup();
+        if (Ports::registered() && Ports::store() instanceof Testing\MemoryPorts) {
+            $t->http(Ports::store());
+            $t->config();
+        }
         echo "\nconsent:selftest: {$t->ok} ok, {$t->fail} Fehler\n";
         return $t->fail ? 1 : 0;
     }
@@ -107,7 +111,7 @@ final class SelfTest
         $this->check(!Consent::bannerOff($only, $off), 'nur YouTube, Einstellung aus → Hinweis wie bisher');
         $this->check(!Consent::bannerOff($nothing, $on), 'nur notwendige Dienste → nichts zu entscheiden');
         $this->check(!Consent::bannerOff(['services' => ['x' => ['grp' => 'media', 'name' => 'x']]], $on), 'Dienst ohne Prüfergebnis → Hinweis (sichere Seite)');
-        $this->check(Consent::bannerOff($only, Repository::SETTING_DEFAULTS), 'Standard der Einstellung: an (nur YouTube → kein Hinweis)');
+        $this->check(Consent::bannerOff($only, Schema::SETTING_DEFAULTS), 'Standard der Einstellung: an (nur YouTube → kein Hinweis)');
     }
 
     private function markup(): void
@@ -124,5 +128,57 @@ final class SelfTest
         $this->check(str_contains($map, 'href="https://www.google.com/maps/embed?pb=1&amp;x=2"'), 'Karte: Link aus der iframe-Adresse (korrekt maskiert)');
         $bad = Consent::embedMarkup('x', 'X', '<iframe src="javascript:alert(1)"></iframe>', ['link' => 'javascript:alert(1)']);
         $this->check(!str_contains($bad, '<noscript>'), 'unsichere Adresse: kein Link');
+    }
+
+    /** Endpoints with the ports in memory: save (origin, log, cookie), code of a service, stylesheet */
+    private function http(Testing\MemoryPorts $p): void
+    {
+        echo "Endpunkte (Http) mit MemoryPorts\n";
+        foreach (['matomo', 'youtube'] as $k) {
+            $s = Presets::toService($k);
+            foreach ($s['param_defs'] as $d) $s['params'][(string) $d['key']] = (string) (($d['placeholder'] ?? '') ?: 'test123');
+            $s['active'] = true;
+            $p->saveService(0, $s);
+        }
+        Consent::flush();
+        $same = ['HTTP_SEC_FETCH_SITE' => 'same-origin'];
+        [$st, $h, $body] = Http::save(['action' => 'custom', 'accepted' => ['matomo', 'unknown'], 'lang' => 'de'], $same, 'example.org', true);
+        $d = json_decode($body, true);
+        $this->check($st === 200 && ($d['ok'] ?? false) === true, 'Speichern von der eigenen Seite → 200');
+        $this->check(array_keys((array) ($d['state']['a'] ?? [])) === ['matomo'], 'nur aktive optionale Dienste werden übernommen');
+        $this->check(str_contains($h['Set-Cookie'] ?? '', Consent::COOKIE . '=') && str_contains($h['Set-Cookie'], 'Secure'), 'Cookie per Set-Cookie (Secure)');
+        $this->check($p->logCount() === 1 && $p->log[0]['accepted'] === ['matomo'] && !isset($p->log[0]['ip']), 'Protokoll ohne IP-Adresse');
+        [$st] = Http::save(['action' => 'custom'], ['HTTP_SEC_FETCH_SITE' => 'cross-site'], 'example.org', true);
+        $this->check($st === 403, 'fremde Seite → 403');
+        [$st] = Http::save(['action' => 'custom'], ['HTTP_ORIGIN' => 'https://evil.example'], 'example.org', true);
+        $this->check($st === 403, 'fremder Origin (ältere Browser) → 403');
+        [$st, , $body] = Http::save(['action' => 'withdraw'], $same, 'example.org', false);
+        $this->check($st === 200 && json_decode($body, true)['state'] === null, 'Widerruf → kein Zustand');
+        $b = Compiler::build('main', 'de');
+        [$st, $h, $js] = Http::code('matomo.0.js', ['v' => 'x']);
+        $this->check($st === 200 && $js === $b['services']['matomo']['_chunks'][0] . "\n" && str_contains($h['Cache-Control'], 'immutable') && isset($h['ETag']), 'Inline-Code eines Dienstes als eigene Datei');
+        [$st] = Http::code('matomo.9.js', []);
+        $this->check($st === 404, 'nicht vorhandener Teil → 404');
+        [$st] = Http::code('../etc.a.js', []);
+        $this->check($st === 404, 'ungültiger Dateiname → 404');
+        [$st, $h, $css] = Http::style([]);
+        $this->check($st === 200 && str_contains($css, '--_bg') && str_starts_with($h['Content-Type'], 'text/css'), 'Stylesheet mit Variablen');
+    }
+
+    /** Configuration in code: wins over the database, own services, fixed settings */
+    private function config(): void
+    {
+        echo "Konfiguration im Code (Config)\n";
+        Config::service('matomo', ['params' => ['matomo_url' => 'https://code.example.net/', 'site_id' => '9']]);
+        Config::service('own_chat', ['name' => 'Chat', 'group' => 'functional', 'html_head' => '<script src="https://chat.example.net/w.js"></script>']);
+        Config::settings(['layout' => 'bar', 'unknown' => 'x']);
+        $b = Compiler::build('main', 'de');
+        $this->check(in_array('https://code.example.net', $b['services']['matomo']['hosts']['script'] ?? [], true), 'Dienst aus dem Code schlägt die Datenbank (gleicher Schlüssel)');
+        $this->check(isset($b['services']['own_chat']) && $b['services']['own_chat']['grp'] === 'functional', 'eigener Dienst aus dem Code ist aktiv');
+        $this->check(Consent::settings()['layout'] === 'bar' && !isset(Consent::settings()['unknown']), 'Einstellung aus dem Code gilt, unbekannte Schlüssel entfallen');
+        Config::service('own_chat', ['name' => 'Chat', 'group' => 'functional', 'active' => false]);
+        $this->check(!isset(Compiler::build('main', 'de')['services']['own_chat']), 'Dienst aus dem Code mit active: false wird nicht ausgeliefert');
+        Config::reset();
+        $this->check(Consent::settings()['layout'] === Schema::SETTING_DEFAULTS['layout'], 'ohne Code wieder die gespeicherten Werte');
     }
 }

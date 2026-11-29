@@ -3,7 +3,7 @@
  * Dienste: Status, Tabelle mit Gruppen als Zwischenzeilen, Schalter, Domain-Matrix (ab zwei Domains), Reihenfolge.
  * @var array $services  @var array $domains  @var array $status
  */
-use Klxm\Consent\Compiler;
+use Klxm\ConsentKitBase\Compiler;
 use Klxm\Consent\Repository;
 
 $multi = count($domains) > 1;

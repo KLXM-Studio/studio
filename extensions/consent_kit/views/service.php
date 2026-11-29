@@ -5,7 +5,7 @@
  */
 use Core\Fields;
 use Klxm\Consent\AdminController;
-use Klxm\Consent\Compiler;
+use Klxm\ConsentKitBase\Compiler;
 use Klxm\Consent\I18nLang;
 use Klxm\Consent\Repository;
 
@@ -22,7 +22,7 @@ $tabs = [
     'variants' => [__('Varianten'), ['variants']],
     'advanced' => [__('Erweitert'), ['csp_']],
 ];
-$p = $s['preset'] ? \Klxm\Consent\Presets::get($s['preset']) : null;
+$p = $s['preset'] ? \Klxm\ConsentKitBase\Presets::get($s['preset']) : null;
 ?>
 <p><a class="adm-link" href="<?= e(url('/admin/consent')) ?>">← <?= e(__('Alle Dienste')) ?></a></p>
 <?php if ($errors): ?><div class="adm-flash adm-flash--error" role="alert"><?= e(__('Bitte die markierten Angaben prüfen.')) ?><?php if (isset($errors['params'])): ?> <?= e($errors['params']) ?><?php endif; ?></div><?php endif; ?>

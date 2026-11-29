@@ -12,12 +12,17 @@ parameters:
         - extensions/dav
         - extensions/video_tools
     excludePaths:
-        - app/Admin/views/*
-        - app/Views/*
-        - app/Blocks/*.php   # Block-Vorlagen (Variablen aus dem Einbinden)
-        - extensions/*/views/*
-        - extensions/*/docs/*
-        - extensions/*/vendor/*
+        analyseAndScan:
+            - app/Admin/views/*
+            - app/Views/*
+            - app/Blocks/*.php   # Block-Vorlagen (Variablen aus dem Einbinden)
+            - extensions/*/views/*
+            - extensions/*/docs/*
+        analyse:
+            - extensions/*/vendor/*   # mitgelieferte Pakete: Klassen bekannt (scanDirectories), aber nicht analysiert
+    # mitgelieferter Kern klxm/consent_kit_base (unverändert, nicht analysiert, aber seine Klassen bekannt)
+    scanDirectories:
+        - extensions/consent_kit/vendor/consent_kit_base/src
     bootstrapFiles:
         - tools/phpstan/bootstrap.php
     tmpDir: storage/cache/phpstan

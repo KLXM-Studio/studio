@@ -11,10 +11,15 @@
  */
 declare(strict_types=1);
 
+// Eigene Klassen (Hülle: Verwaltung, Endpunkte, Ports für Studio) und der gemeinsame Kern klxm/consent_kit_base
+// (unverändert unter vendor/consent_kit_base, aktualisiert mit tools/base-update.php)
 spl_autoload_register(function (string $class): void {
-    if (str_starts_with($class, 'Klxm\\Consent\\')) {
-        $file = __DIR__ . '/src/' . substr($class, strlen('Klxm\\Consent\\')) . '.php';
-        if (is_file($file)) require $file;
+    foreach (['Klxm\\ConsentKitBase\\' => '/vendor/consent_kit_base/src/', 'Klxm\\Consent\\' => '/src/'] as $ns => $dir) {
+        if (str_starts_with($class, $ns)) {
+            $file = __DIR__ . $dir . str_replace('\\', '/', substr($class, strlen($ns))) . '.php';
+            if (is_file($file)) require $file;
+            return;
+        }
     }
 });
 
@@ -25,7 +30,7 @@ if (!function_exists('consent_settings_link')) {
      */
     function consent_settings_link(string $label = '', string $class = ''): string
     {
-        return class_exists(\Klxm\Consent\Consent::class) ? \Klxm\Consent\Consent::settingsLink($label, $class) : '';
+        return class_exists(\Klxm\ConsentKitBase\Consent::class) ? \Klxm\ConsentKitBase\Consent::settingsLink($label, $class) : '';
     }
 }
 
@@ -36,7 +41,7 @@ if (!function_exists('consent_embed')) {
      */
     function consent_embed(string $service, string $html, array $options = []): string
     {
-        return class_exists(\Klxm\Consent\Consent::class) ? \Klxm\Consent\Consent::embed($service, $html, $options) : '';
+        return class_exists(\Klxm\ConsentKitBase\Consent::class) ? \Klxm\ConsentKitBase\Consent::embed($service, $html, $options) : '';
     }
 }
 
@@ -44,14 +49,14 @@ if (!function_exists('consent_has')) {
     /** Serverseitig: Einwilligung in den Dienst liegt im Cookie dieser Anfrage vor (nicht hinter dem Seiten-Cache verwenden). */
     function consent_has(string $service): bool
     {
-        return class_exists(\Klxm\Consent\Consent::class) && \Klxm\Consent\Consent::has($service);
+        return class_exists(\Klxm\ConsentKitBase\Consent::class) && \Klxm\ConsentKitBase\Consent::has($service);
     }
 }
 
 return [
     'name' => 'consent_kit',
     'label' => 'Consent-Kit (Cookie-Einwilligung)',
-    'version' => '1.5.0',
+    'version' => '2.0.0',
     'requires' => '>=1.0.0',
     'description' => 'Einwilligungsverwaltung: Dienste aus geprüften Vorlagen, barrierefreier Hinweis im Design der Website, 2-Klick-Platzhalter, Google Consent Mode v2, GPC, Protokoll ohne IP-Adresse. Port des REDAXO-AddOns consent_kit (MIT).',
     'author' => 'KLXM Crossmedia GmbH and contributors',
@@ -65,23 +70,26 @@ return [
     'boot' => function (Core\Extension $x): void {
         $x->feature('consent', 'Cookie-Einwilligung (Consent-Kit): Dienste, Hinweis, Protokoll', ['consent.manage']);
         $x->permissions('Cookie-Einwilligung', ['consent.manage' => 'Dienste, Design, Einstellungen und Protokoll der Cookie-Einwilligung verwalten']);
-        $x->migration(1, fn(Core\Database $db) => Klxm\Consent\Repository::migrate($db));
-        $x->migration(2, fn(Core\Database $db) => Klxm\Consent\Repository::migrateEmbedOnly($db));
+        // Kern klxm/consent_kit_base an Studio anbinden (Speicher, Sprachen, Links, Anfrage, Design, Sanitizer, Einbettungen)
+        Klxm\ConsentKitBase\Ports::register(new Klxm\Consent\Host\Store(), new Klxm\Consent\Host\Texts(), new Klxm\Consent\Host\Links(),
+            new Klxm\Consent\Host\Context(), new Klxm\Consent\Host\Theme(), new Klxm\Consent\Host\Sanitizer(), new Klxm\Consent\Host\Embeds());
+        $x->migration(1, fn(Core\Database $db) => Klxm\Consent\Host\Store::migrate($db));
+        $x->migration(2, fn(Core\Database $db) => Klxm\Consent\Host\Store::migrateEmbedOnly($db));
         // Ruhiger Hinweis (Einrichtung): Banner wäre nicht nötig, „Hinweis nur, wenn nötig“ ist aber aus
-        $x->health(fn() => Klxm\Consent\Consent::health(), 'setup');
+        $x->health(fn() => Klxm\ConsentKitBase\Consent::health(), 'setup');
         // Reine Konfiguration → Sammelseite Administration → Einstellungen → Einstellungen der Funktionen (Core\AdminPages)
         $x->adminPage(['href' => '/admin/consent', 'label' => 'Cookie-Einwilligung', 'kind' => 'settings', 'icon' => 'cookie',
             'perm' => 'consent.manage', 'feature' => 'consent', 'description' => 'Dienste, Texte und Darstellung des Cookie-Hinweises, Protokoll']);
 
         // Website: Konfiguration + Skript nur auf Websites mit aktivem, einwilligungspflichtigem Dienst
-        $x->htmlFilter(fn(string $html, array $ctx) => Klxm\Consent\Consent::filterHtml($html, $ctx));
+        $x->htmlFilter(fn(string $html, array $ctx) => Klxm\ConsentKitBase\Consent::filterHtml($html, $ctx));
         // CSP: Hosts eines Dienstes erst nach Einwilligung (Cookie dieser Anfrage); iframe-Hosts aktiver Dienste für den Platzhalter
-        $x->csp(fn() => Klxm\Consent\Consent::cspSources());
+        $x->csp(fn() => Klxm\ConsentKitBase\Consent::cspSources());
         // „Datenschutz-Einstellungen“ in der Rechtliches-Zeile der Fußbereiche der Kits (footer_links())
-        $x->footerLinks(fn() => Klxm\Consent\Consent::footerLinks());
+        $x->footerLinks(fn() => Klxm\ConsentKitBase\Consent::footerLinks());
 
         // Block „Externer Inhalt (mit Einwilligung)“: Karten-, Social-Media- und Audio-Einbettungen als 2-Klick-Platzhalter
-        $x->blocks(['consent_embed' => Klxm\Consent\Consent::blockDefinition()]);
+        $x->blocks(['consent_embed' => Klxm\Consent\Block::definition()]);
 
         $x->routes(function (Core\Http\Router $r): void {
             // Website (ohne Sitzung, ohne Cookies bis zur Entscheidung)
@@ -121,13 +129,13 @@ return [
         $x->command('consent:purge', 'Consent-Kit: Protokoll nach Aufbewahrungsfrist bereinigen [--days=N] (Standard: Einstellung, 1095 Tage; 0 = nie)', function (array $args): int {
             $days = null;
             foreach ($args as $a) if (preg_match('~^--days=(\d+)$~', (string) $a, $m)) $days = (int) $m[1];
-            $n = Klxm\Consent\Log::purge($days);
+            $n = Klxm\ConsentKitBase\Log::purge($days);
             echo 'Consent-Kit (' . site()->key . '): ' . $n . " Protokolleinträge gelöscht.\n";
             return 0;
         });
-        $x->command('consent:selftest', 'Consent-Kit: Selbsttest „Hinweis nur, wenn nötig“ (Einordnung der Vorlagen, Hinweis ja/nein je Konstellation, Platzhalter ohne fremde Adressen)', fn(array $args): int => Klxm\Consent\SelfTest::run());
+        $x->command('consent:selftest', 'Consent-Kit: Selbsttest „Hinweis nur, wenn nötig“ (Einordnung der Vorlagen, Hinweis ja/nein je Konstellation, Platzhalter ohne fremde Adressen)', fn(array $args): int => Klxm\ConsentKitBase\SelfTest::run());
         $x->command('consent:status', 'Consent-Kit: aktive Dienste, Hosts in der CSP und Protokoll-Umfang dieser Website', function (array $args): int {
-            foreach (Klxm\Consent\Consent::statusLines() as $line) echo $line, "\n";
+            foreach (Klxm\ConsentKitBase\Consent::statusLines() as $line) echo $line, "\n";
             return 0;
         });
     },

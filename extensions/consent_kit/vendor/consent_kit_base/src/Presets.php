@@ -3,7 +3,7 @@
 // Portions ported from FriendsOfREDAXO/consent_kit (MIT, © KLXM Crossmedia GmbH): PresetRepository, PresetIo
 declare(strict_types=1);
 
-namespace Klxm\Consent;
+namespace Klxm\ConsentKitBase;
 
 /**
  * Vorlagen (Format: presets/FORMAT.md – kompatibel mit dem REDAXO-AddOn consent_kit, Export/Import in beide Richtungen).
@@ -19,7 +19,7 @@ final class Presets
 
     public static function ownDir(): string
     {
-        return site()->storage('consent/presets');
+        return Ports::context()->presetsDir();
     }
 
     /** @return array<string, array> key => Vorlage (mit 'origin' = bundled|own) */
@@ -66,18 +66,18 @@ final class Presets
             && trim((string) ($p['js_default'] ?? '')) === '';
     }
 
-    /** Vorlage → Daten für Repository::save() (inaktiv, IDs leer) */
+    /** Preset → data for Store::saveService() (inactive, no ids) */
     public static function toService(string $key): ?array
     {
         $p = self::get($key);
         if (!$p) return null;
         return [
-            'skey' => $p['key'], 'grp' => isset(Repository::GROUPS[$p['group'] ?? '']) ? $p['group'] : 'statistics',
+            'skey' => $p['key'], 'grp' => isset(Schema::GROUPS[$p['group'] ?? '']) ? $p['group'] : 'statistics',
             'name' => (string) $p['name'], 'provider' => (string) ($p['provider'] ?? ''), 'privacy_url' => (string) ($p['privacy_url'] ?? ''),
             'description' => (array) ($p['description'] ?? []), 'params' => [], 'param_defs' => array_values((array) ($p['params'] ?? [])),
             'html_head' => (string) ($p['html_head'] ?? ''), 'html_body' => (string) ($p['html_body'] ?? ''),
             'js_default' => (string) ($p['js_default'] ?? ''), 'js_accept' => (string) ($p['js_accept'] ?? ''), 'js_revoke' => (string) ($p['js_revoke'] ?? ''),
-            'gcm' => array_values(array_intersect((array) ($p['gcm_signals'] ?? []), Repository::GCM_SIGNALS)),
+            'gcm' => array_values(array_intersect((array) ($p['gcm_signals'] ?? []), Schema::GCM_SIGNALS)),
             'embed_hosts' => array_values((array) ($p['embed_hosts'] ?? [])), 'embed_only' => self::embedOnly($p),
             'csp' => self::cspOf($p),
             'items' => self::items((array) ($p['items'] ?? [])),
@@ -103,11 +103,11 @@ final class Presets
             if (!is_array($i) || trim((string) ($i['name'] ?? '')) === '') continue;
             $d = (array) ($i['duration'] ?? []);
             $out[] = [
-                'type' => isset(Repository::ITEM_TYPES[$i['type'] ?? '']) ? $i['type'] : 'cookie',
+                'type' => isset(Schema::ITEM_TYPES[$i['type'] ?? '']) ? $i['type'] : 'cookie',
                 'name' => trim((string) $i['name']),
                 'host' => trim((string) ($i['host'] ?? '')),
                 'value' => (int) ($d['value'] ?? $i['value'] ?? 0),
-                'unit' => isset(Repository::UNITS[$d['unit'] ?? $i['unit'] ?? '']) ? ($d['unit'] ?? $i['unit']) : 'session',
+                'unit' => isset(Schema::UNITS[$d['unit'] ?? $i['unit'] ?? '']) ? ($d['unit'] ?? $i['unit']) : 'session',
                 'purpose_de' => (string) ($i['purpose']['de'] ?? $i['purpose_de'] ?? ''),
                 'purpose_en' => (string) ($i['purpose']['en'] ?? $i['purpose_en'] ?? ''),
             ];
@@ -129,7 +129,7 @@ final class Presets
         $defs = $s['param_defs'];
         if (!$defs) {
             // Ohne Ursprungsvorlage: Platzhalter aus dem Code lesen
-            preg_match_all('~\{\{([a-z0-9_]+)\}\}~', implode("\n", array_map(fn($k) => $s[$k], Repository::CODE_FIELDS)), $m);
+            preg_match_all('~\{\{([a-z0-9_]+)\}\}~', implode("\n", array_map(fn($k) => $s[$k], Schema::CODE_FIELDS)), $m);
             foreach (array_unique(array_diff($m[1], ['lang', 'domain', 'label'])) as $k) $defs[] = ['key' => $k, 'label' => ['de' => $k, 'en' => $k], 'placeholder' => '', 'pattern' => ''];
         }
         $origin = $s['preset'] ? self::get($s['preset']) : null;
@@ -156,7 +156,7 @@ final class Presets
     {
         $data = json_decode($json, true);
         if (!is_array($data) || !is_array($data['services'] ?? null)) {
-            throw new \InvalidArgumentException(__('Die Datei ist keine Vorlagen-Datei (erwartet: JSON mit „services“).'));
+            throw new \InvalidArgumentException(I18n::admin('Die Datei ist keine Vorlagen-Datei (erwartet: JSON mit „services“).'));
         }
         $ok = [];
         $skipped = [];
@@ -181,17 +181,17 @@ final class Presets
 
     public static function validate(mixed $p): ?string
     {
-        if (!is_array($p)) return __('kein Objekt');
-        foreach (self::REQUIRED as $k) if (trim((string) ($p[$k] ?? '')) === '') return __('„{field}“ fehlt', ['field' => $k]);
-        if (!preg_match('~^[a-z0-9_]{1,60}$~', (string) $p['key'])) return __('Schlüssel nur a–z, 0–9, _');
-        if (!isset(Repository::GROUPS[(string) $p['group']])) return __('unbekannte Gruppe „{group}“', ['group' => (string) $p['group']]);
+        if (!is_array($p)) return I18n::admin('kein Objekt');
+        foreach (self::REQUIRED as $k) if (trim((string) ($p[$k] ?? '')) === '') return I18n::admin('„{field}“ fehlt', ['field' => $k]);
+        if (!preg_match('~^[a-z0-9_]{1,60}$~', (string) $p['key'])) return I18n::admin('Schlüssel nur a–z, 0–9, _');
+        if (!isset(Schema::GROUPS[(string) $p['group']])) return I18n::admin('unbekannte Gruppe „{group}“', ['group' => (string) $p['group']]);
         foreach ((array) ($p['items'] ?? []) as $item) {
-            if (!is_array($item) || trim((string) ($item['name'] ?? '')) === '') return __('Eintrag unter „items“ ohne Namen');
-            if (!isset(Repository::ITEM_TYPES[$item['type'] ?? ''])) return __('unbekannte Art „{type}“', ['type' => (string) ($item['type'] ?? '')]);
-            if (!isset(Repository::UNITS[$item['duration']['unit'] ?? ''])) return __('unbekannte Laufzeit-Einheit');
+            if (!is_array($item) || trim((string) ($item['name'] ?? '')) === '') return I18n::admin('Eintrag unter „items“ ohne Namen');
+            if (!isset(Schema::ITEM_TYPES[$item['type'] ?? ''])) return I18n::admin('unbekannte Art „{type}“', ['type' => (string) ($item['type'] ?? '')]);
+            if (!isset(Schema::UNITS[$item['duration']['unit'] ?? ''])) return I18n::admin('unbekannte Laufzeit-Einheit');
         }
-        if (array_diff((array) ($p['gcm_signals'] ?? []), Repository::GCM_SIGNALS)) return __('ungültiges Consent-Mode-Signal');
-        foreach ((array) ($p['params'] ?? []) as $d) if (!preg_match('~^[a-z0-9_]+$~', (string) ($d['key'] ?? ''))) return __('ungültiger Platzhalter-Schlüssel');
+        if (array_diff((array) ($p['gcm_signals'] ?? []), Schema::GCM_SIGNALS)) return I18n::admin('ungültiges Consent-Mode-Signal');
+        foreach ((array) ($p['params'] ?? []) as $d) if (!preg_match('~^[a-z0-9_]+$~', (string) ($d['key'] ?? ''))) return I18n::admin('ungültiger Platzhalter-Schlüssel');
         return null;
     }
 

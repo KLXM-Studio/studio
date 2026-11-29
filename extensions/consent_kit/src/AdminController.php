@@ -10,6 +10,12 @@ use Core\Http\HttpException;
 use Core\Http\Request;
 use Core\Http\Response;
 use Core\Theme;
+use Klxm\ConsentKitBase\Compiler;
+use Klxm\ConsentKitBase\Consent;
+use Klxm\ConsentKitBase\Design;
+use Klxm\ConsentKitBase\Events;
+use Klxm\ConsentKitBase\Log;
+use Klxm\ConsentKitBase\Presets;
 
 /** Verwaltung → Cookie-Einwilligung (Recht consent.manage): Dienste, Vorlagen, Einstellungen, Design, Protokoll, Import/Export. */
 final class AdminController extends \Core\Http\Controllers\Admin\AdminController
@@ -408,13 +414,13 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
     {
         $this->guard($r);
         if ($r->str('reset') === '1') {
-            app()->settings->set('consent.design', []);
+            \Klxm\ConsentKitBase\Ports::store()->set('design', []);
         } else {
             $derived = Design::derived();
             $in = Design::clean((array) ($r->post['v'] ?? []));
             // Nur Abweichungen vom abgeleiteten Standard speichern
             $save = array_filter($in, fn($v, $k) => (string) $v !== (string) ($derived[$k] ?? ''), ARRAY_FILTER_USE_BOTH);
-            app()->settings->set('consent.design', $save);
+            \Klxm\ConsentKitBase\Ports::store()->set('design', $save);
         }
         Repository::changed();
         $fails = array_filter(Design::checks(), fn($c) => !$c['ok']);
