@@ -76,4 +76,5 @@ return [
     'Ein Widerruf wirkt für die Zukunft; die bis dahin erfolgte Verarbeitung bleibt davon unberührt.' => 'La retirada surte efecto para el futuro; el tratamiento realizado hasta entonces no se ve afectado.',
     'Auswahl gespeichert am {date}' => 'Selección guardada el {date}',
     'Verarbeitung außerhalb der EU/des EWR' => 'Tratamiento fuera de la UE/EEE',
+    'Beispieldienst' => 'Servicio de ejemplo',
 ];

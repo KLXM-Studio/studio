@@ -177,7 +177,7 @@
     const q = JSON.parse(localStorage.getItem(cfg.pendingKey) || '[]');
     if (!q.length) return;
     localStorage.removeItem(cfg.pendingKey);
-    for (const body of q) fetch(cfg.endpoint, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+    for (const body of q) fetch(cfg.endpoint, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, replay: true }) }).catch(() => {});
   });
 
   // Einstellungen öffnen: Link im Fußbereich (#cookie-einstellungen), data-consent-open, Klassen des AddOns

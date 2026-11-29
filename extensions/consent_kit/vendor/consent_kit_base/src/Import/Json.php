@@ -20,6 +20,9 @@ use Klxm\ConsentKitBase\Schema;
  */
 final class Json
 {
+    /** fields taken from the matching preset when the export lacks them */
+    private const array FROM_PRESET = ['csp', 'third_country', 'embed_hosts', 'items', 'sources', 'verified'];
+
     /**
      * @param array<int, string> $clangCodes only for consent_manager exports (clang_id => code)
      * @param list<string>|null $existing keys of services already on the website (null: ask the Store port)
@@ -41,7 +44,7 @@ final class Json
         $existing ??= Services::existing();
         $out = $imported = $skipped = $notes = [];
         foreach (array_values($data['services']) as $i => $p) {
-            $label = '#' . ($i + 1) . (is_array($p) ? ' ' . (string) ($p['key'] ?? '') : '');
+            $label = rtrim('#' . ($i + 1) . ' ' . (is_array($p) ? (string) ($p['key'] ?? '') : ''));
             if (!is_array($p)) {
                 $skipped[] = $label . ': ' . I18n::admin('kein Objekt');
                 continue;
@@ -63,9 +66,14 @@ final class Json
                 $skipped[] = I18n::admin('{key}: Schlüssel existiert bereits, übersprungen.', ['key' => $p['key']]);
                 continue;
             }
-            // the CSP hosts of the bundled preset when the export has none (R5 has no CSP field)
-            if (empty($p['csp']) && null !== $known) {
-                $p['csp'] = $known['csp'] ?? [];
+            // fields the export does not carry come from the bundled preset: CSP (R5 has no field), third country
+            // (new in R5 1.7), embed hosts, browser storage and sources – values in the export always win
+            if (null !== $known) {
+                foreach (self::FROM_PRESET as $f) {
+                    if ((!array_key_exists($f, $p) || [] === $p[$f] || ('csp' === $f && empty($p[$f]))) && isset($known[$f])) {
+                        $p[$f] = $known[$f];
+                    }
+                }
             }
             $svc = Presets::serviceFrom($p);
             $svc['preset'] = null !== $known ? $p['key'] : '';

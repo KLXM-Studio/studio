@@ -94,13 +94,16 @@ final class Http
         $rev = Compiler::revision($b);
         Log::add($id, $action, array_keys($a), array_keys($rj), $rev, $b['domain'], $gpc, $lang);
 
-        $days = max(1, min(400, (int) Consent::settings()['days']));
+        $days = [] === $a ? Consent::rejectDays() : max(1, min(400, (int) Consent::settings()['days']));
         $state = ['id' => $withId ? $id : '', 'e' => Consent::epoch(), 'rev' => $rev, 'ts' => time(), 'a' => (object) $a, 'r' => (object) $rj];
         $withdraw = 'withdraw' === $action;
         $cookie = Consent::cookieName() . '=' . ($withdraw ? '' : rawurlencode((string) json_encode($state, JSON_UNESCAPED_SLASHES)))
             . '; Max-Age=' . ($withdraw ? 0 : $days * 86400) . '; Path=' . ('' !== $path ? $path : '/') . '; SameSite=Lax' . ($secure ? '; Secure' : '');
         $reply = self::json(200, ['ok' => true, 'state' => $withdraw ? null : $state]);
-        $reply[1]['Set-Cookie'] = $cookie;
+        // a decision sent again from the queue (replay) is only logged – the cookie of the browser is newer
+        if (empty($post['replay'])) {
+            $reply[1]['Set-Cookie'] = $cookie;
+        }
 
         return $reply;
     }

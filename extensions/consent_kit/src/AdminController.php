@@ -344,6 +344,8 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
             ['name' => 'imprint', 'label' => __('Impressum'), 'type' => 'link', 'width' => 'half'],
             ['type' => 'heading', 'label' => __('Einwilligung und Protokoll')],
             ['name' => 'days', 'label' => __('Gültigkeit der Entscheidung (Tage, höchstens 400)'), 'type' => 'number', 'width' => 'half', 'step' => 1],
+            ['name' => 'reject_days', 'label' => __('Gültigkeit einer Ablehnung (Tage, 0 = wie die Entscheidung)'), 'type' => 'number', 'width' => 'half', 'step' => 1,
+                'help' => __('Gilt, wenn ein Besucher nur Notwendiges zulässt. Vorbereitet für den „Digital Omnibus“ der EU (Entwurf, noch kein geltendes Recht): Danach soll nach einer Ablehnung für eine Sperrfrist nicht erneut gefragt werden – Kommission 6 Monate, Rat laut Berichten 4 Monate.')],
             ['name' => 'retention', 'label' => __('Aufbewahrung des Protokolls (Tage, 0 = nie löschen)'), 'type' => 'number', 'width' => 'half', 'step' => 1],
             ['name' => 'reload', 'label' => __('Seite nach Widerruf neu laden (bereits geladene Skripte lassen sich nur so sicher stoppen)'), 'type' => 'bool'],
             ['name' => 'consent_id', 'label' => __('Kennung im Cookie speichern (verknüpft die Einträge eines Besuchers im Protokoll)'), 'type' => 'bool',
@@ -387,6 +389,7 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
         $this->guard($r);
         [$v, $errors] = Fields::sanitize(self::settingsFields(), (array) ($r->post['f'] ?? []));
         $v['days'] = max(1, min(400, (int) ($v['days'] ?? 365)));
+        $v['reject_days'] = max(0, min(400, (int) ($v['reject_days'] ?? 0)));
         $v['retention'] = max(0, (int) ($v['retention'] ?? 1095));
         $v['gcm_wait'] = max(0, min(10000, (int) ($v['gcm_wait'] ?? 500)));
         if ($errors) return $this->page('settings', ['title' => __('Einstellungen · Cookie-Einwilligung'), 'values' => $v + Repository::settings(), 'errors' => $errors], 422);

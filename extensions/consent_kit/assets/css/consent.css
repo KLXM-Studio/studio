@@ -185,6 +185,7 @@ input:focus-visible + .track { outline: 3px solid var(--_accent); outline-offset
 .placeholder h3 { font-size: 1.05em; }
 .placeholder p { margin: 0; font-size: .925em; color: var(--_muted); }
 .placeholder .notice { border-style: dashed; }
+.placeholder .facts { font-size: .85em; }
 :host([loaded]) .placeholder { display: none; }
 :host(consent-embed) { display: block; }
 /* Geladener Inhalt (light DOM): iframe im Format des Platzhalters */

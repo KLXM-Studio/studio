@@ -30,6 +30,8 @@ return [
     'Auf die Vorlage zurückgesetzt.' => 'Reset to the template.',
     'Auf die Vorlage zurücksetzen? Code, Cookies und Texte werden ersetzt; Schlüssel, Gruppe, Status, Domains, eingetragene Werte, Ereignisse und Varianten bleiben.' => 'Reset to the template? Code, cookies and texts are replaced; key, group, status, domains, entered values, events and variants are kept.',
     'Aufbewahrung' => 'Retention',
+    'Gültigkeit einer Ablehnung (Tage, 0 = wie die Entscheidung)' => 'Validity of a rejection (days, 0 = same as the decision)',
+    'Gilt, wenn ein Besucher nur Notwendiges zulässt. Vorbereitet für den „Digital Omnibus“ der EU (Entwurf, noch kein geltendes Recht): Danach soll nach einer Ablehnung für eine Sperrfrist nicht erneut gefragt werden – Kommission 6 Monate, Rat laut Berichten 4 Monate.' => 'Applies when a visitor allows only what is necessary. Prepared for the EU “Digital Omnibus” (draft, not yet law): after a rejection, visitors are not to be asked again for a blocking period – Commission 6 months, Council reportedly 4 months.',
     'Aufbewahrung des Protokolls (Tage, 0 = nie löschen)' => 'Log retention (days, 0 = never delete)',
     'Aufruf der Seite' => 'Page view of',
     'Aus Vorlage „{name}“' => 'From template “{name}”',

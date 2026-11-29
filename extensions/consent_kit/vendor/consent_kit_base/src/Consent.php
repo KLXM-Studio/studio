@@ -237,7 +237,7 @@ final class Consent
         }, $b['groups']);
         return [
             'v' => substr($b['hash'], 0, 10), 'rev' => Compiler::revision($b), 'epoch' => self::epoch(),
-            'cookie' => self::cookieName(), 'dismissKey' => self::DISMISSED, 'days' => max(1, min(400, (int) $s['days'])), 'lang' => $lang,
+            'cookie' => self::cookieName(), 'dismissKey' => self::DISMISSED, 'days' => max(1, min(400, (int) $s['days'])), 'rejectDays' => self::rejectDays($s), 'lang' => $lang,
             'endpoint' => Ports::context()->url('/consent/save'), 'code' => Ports::context()->url('/consent/js/'),
             'ui' => self::asset('js/consent-ui.mjs'), 'css' => self::withQuery(Ports::context()->url('/consent/style.css'), 'v=' . Design::version()),
             'layout' => (string) $s['layout'], 'position' => (string) $s['position'],
@@ -256,6 +256,28 @@ final class Consent
             'links' => $links, 'embeds' => (object) $b['embeds'],
             'texts' => self::texts($lang), 'groups' => $groups,
         ];
+    }
+
+    /**
+     * Configuration for a preview of the banner in the admin (<consent-kit preview>): real services, texts and settings,
+     * but no cookie, no log, no Consent Mode, no default code, no floating button. Without an optional service an example
+     * group is added, so that switches and buttons can be judged. $lang: language of the admin (falls back to the start language).
+     */
+    public static function previewConfig(?string $lang = null, ?string $domain = null): array
+    {
+        $b = Compiler::build($domain, $lang ?? Ports::texts()->adminLanguage());
+        $cfg = Config::applyFilters(self::config($b), $b);
+        $cfg = array_replace($cfg, ['preview' => true, 'trigger' => false, 'gcm' => null, 'def' => false, 'quiet' => false,
+            'openMode' => 'always', 'embedOnly' => false, 'reload' => false, 'withId' => false]);
+        if (!array_filter($cfg['groups'], static fn(array $g): bool => !$g['required'])) {
+            [$name, $desc] = Schema::GROUPS['statistics'];
+            $t = fn(string $x) => Compiler::t($x, $b['lang']);
+            $cfg['groups'][] = ['key' => 'statistics', 'name' => $t($name), 'description' => $t($desc), 'required' => false, 'services' => [[
+                'key' => '_example', 'h' => 'x', 'name' => $t('Beispieldienst'), 'provider' => '', 'privacyUrl' => '', 'description' => '', 'items' => [],
+                'gcm' => [], 'embed' => [], 'x' => false, 'head' => [], 'body' => [], 'acc' => false, 'rev' => false, 'events' => false, 'v' => '', 'hosts' => [],
+            ]]];
+        }
+        return $cfg;
     }
 
     /** Privacy policy / imprint link in $lang: setting (link picker of the host) or the host's own legal pages. @return array{0: ?string, 1: ?int} */
@@ -324,6 +346,14 @@ final class Consent
         ];
     }
 
+    /** Days a decision without any optional service stays valid (setting reject_days, 0 = like days) */
+    public static function rejectDays(?array $s = null): int
+    {
+        $s ??= self::settings();
+        $r = (int) ($s['reject_days'] ?? 0);
+        return max(1, min(400, $r > 0 ? $r : (int) $s['days']));
+    }
+
     /** Public address of a file of the core (assets/…) */
     public static function asset(string $path): string
     {
@@ -383,6 +413,29 @@ final class Consent
             }
         }
         return array_map(fn($l) => array_values(array_unique($l)), $out);
+    }
+
+    /**
+     * Adds the sources of {@see cspSources()} to a Content-Security-Policy of the website (for projects that send their
+     * own header): directives that exist get the sources, missing fetch directives start with the sources of
+     * `default-src`. Without consent the policy stays as it is.
+     */
+    public static function cspMerge(string $policy, ?array $sources = null): string
+    {
+        $sources ??= self::cspSources();
+        $dirs = [];
+        foreach (array_filter(array_map('trim', explode(';', $policy))) as $part) {
+            $tokens = preg_split('/\s+/', $part) ?: [];
+            $dirs[strtolower((string) array_shift($tokens))] = $tokens;
+        }
+        foreach ($sources as $dir => $list) {
+            if (!isset($dirs[$dir])) {
+                $dirs[$dir] = $dirs['default-src'] ?? ["'self'"];
+            }
+            if ($dirs[$dir] === ["'none'"]) $dirs[$dir] = [];
+            $dirs[$dir] = array_values(array_unique([...$dirs[$dir], ...$list]));
+        }
+        return implode('; ', array_map(fn($d, $l) => trim($d . ' ' . implode(' ', $l)), array_keys($dirs), $dirs));
     }
 
     // ------------------------------------------------------------------ Kits

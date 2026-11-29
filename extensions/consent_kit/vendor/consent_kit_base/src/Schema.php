@@ -33,6 +33,7 @@ final class Schema
         'footer_link' => true,        // „Datenschutz-Einstellungen“ automatisch in der Rechtliches-Zeile der Kits
         'banner_groups' => false,     // Gruppen im Hinweis (nur Dialog/Off-Canvas)
         'days' => 365,                // Gültigkeit der Entscheidung
+        'reject_days' => 0,           // Gültigkeit einer reinen Ablehnung (nichts Optionales erlaubt), 0 = wie 'days'; Digital Omnibus (Entwurf): Sperrfrist nach Ablehnung, Kommission 6, Rat 4 Monate
         'reload' => true,             // nach Widerruf neu laden
         'gpc' => 'reject',            // reject | ask | ignore
         'gcm_redaction' => true,

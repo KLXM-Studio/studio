@@ -76,4 +76,5 @@ return [
     'Ein Widerruf wirkt für die Zukunft; die bis dahin erfolgte Verarbeitung bleibt davon unberührt.' => 'La revoca vale per il futuro; il trattamento effettuato prima resta valido.',
     'Auswahl gespeichert am {date}' => 'Scelta salvata il {date}',
     'Verarbeitung außerhalb der EU/des EWR' => 'Trattamento al di fuori dell’UE/SEE',
+    'Beispieldienst' => 'Servizio di esempio',
 ];

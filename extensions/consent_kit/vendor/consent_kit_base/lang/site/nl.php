@@ -76,4 +76,5 @@ return [
     'Ein Widerruf wirkt für die Zukunft; die bis dahin erfolgte Verarbeitung bleibt davon unberührt.' => 'Intrekking geldt voor de toekomst; de verwerking tot dat moment blijft rechtmatig.',
     'Auswahl gespeichert am {date}' => 'Keuze opgeslagen op {date}',
     'Verarbeitung außerhalb der EU/des EWR' => 'Verwerking buiten de EU/EER',
+    'Beispieldienst' => 'Voorbeelddienst',
 ];

@@ -1,5 +1,13 @@
 # Changelog – Erweiterung „consent_kit“
 
+## 2.3.0 (2026-11-29)
+
+- **Kern 2.0.0-beta.4** (cde5668): Der Platzhalter nennt unter dem Text das Drittland (falls eingetragen) und verlinkt die
+  Datenschutzerklärung des Anbieters. Übernommene Dienste ergänzen fehlende Angaben (Drittland, Einbettungs-Hosts,
+  Speichereinträge, CSP, Quellen) aus der gleichnamigen Vorlage.
+- Neue Einstellung „Gültigkeit einer Ablehnung“ (Tage, 0 = wie die Entscheidung): eigene Laufzeit des Cookies, wenn nur
+  Notwendiges erlaubt wird – vorbereitet für die Sperrfrist des „Digital Omnibus“ (Entwurf, noch kein geltendes Recht).
+
 ## 2.2.0 (2026-11-29)
 
 - **Werkzeuge** (Kern 8f28960): Seite „Texte“ (eigene Texte je Sprache inkl. Gruppen), Seite „Scanner“ mit Open Cookie Database

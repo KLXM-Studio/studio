@@ -76,4 +76,5 @@ return [
     'Ein Widerruf wirkt für die Zukunft; die bis dahin erfolgte Verarbeitung bleibt davon unberührt.' => 'Withdrawal applies to the future; processing carried out before remains unaffected.',
     'Auswahl gespeichert am {date}' => 'Choice saved on {date}',
     'Verarbeitung außerhalb der EU/des EWR' => 'Processing outside the EU/EEA',
+    'Beispieldienst' => 'Example service',
 ];
