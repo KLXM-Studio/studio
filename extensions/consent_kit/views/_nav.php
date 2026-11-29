@@ -3,9 +3,11 @@
 $items = [
     'services' => ['/admin/consent', __('Dienste')],
     'settings' => ['/admin/consent/settings', __('Einstellungen')],
+    'texts' => ['/admin/consent/texts', __('Texte')],
     'design' => ['/admin/consent/design', __('Design')],
     'log' => ['/admin/consent/log', __('Protokoll')],
-    'io' => ['/admin/consent/io', __('Eigene Vorlagen')],
+    'scanner' => ['/admin/consent/scanner', __('Scanner')],
+    'io' => ['/admin/consent/io', __('Import & Vorlagen')],
 ];
 $current = in_array($tab, ['service', 'templates'], true) ? 'services' : ($tab === 'revision' ? 'log' : $tab);
 ?>
@@ -16,7 +18,7 @@ $current = in_array($tab, ['service', 'templates'], true) ? 'services' : ($tab =
 </header>
 <?php
 // Bereichsliste links wie Grundeinstellungen (Core\AdminUi); geschlossen im AdminController::page
-$icons = ['services' => 'plugs-connected', 'settings' => 'gear-six', 'design' => 'palette', 'log' => 'clock-counter-clockwise', 'io' => 'stamp'];
+$icons = ['services' => 'plugs-connected', 'settings' => 'gear-six', 'texts' => 'text-aa', 'design' => 'palette', 'scanner' => 'magnifying-glass', 'log' => 'clock-counter-clockwise', 'io' => 'stamp'];
 $navItems = [];
 foreach ($items as $k => [$href, $label]) $navItems[$k] = ['href' => url($href), 'label' => $label, 'icon' => $icons[$k] ?? 'circle'];
 echo \Core\AdminUi::open($navItems, $current, __('Cookie-Einwilligung'), false);

@@ -27,6 +27,30 @@ final class Consent
         return Ports::registered() && Ports::context()->enabled() && Ports::store()->ready();
     }
 
+    /** Name of the consent cookie (hosts may keep an older name, e.g. REDAXO 5: consent_kit) */
+    public static function cookieName(): string
+    {
+        return Config::cookie() ?? self::COOKIE;
+    }
+
+    /**
+     * Own texts of the website in $lang (setting 'texts', 'intro' as shortcut) – keys as in texts(), plus group_{key} and
+     * group_{key}_text for the groups
+     *
+     * @return array<string, string>
+     */
+    public static function ownTexts(string $lang): array
+    {
+        $s = self::settings();
+        $all = (array) ($s['texts'] ?? []);
+        $own = (array) ($all[$lang] ?? $all[substr($lang, 0, 2)] ?? []);
+        $intro = (array) ($s['intro'] ?? []);
+        if (!isset($own['intro']) && trim((string) ($intro[$lang] ?? $intro[substr($lang, 0, 2)] ?? '')) !== '') {
+            $own['intro'] = (string) ($intro[$lang] ?? $intro[substr($lang, 0, 2)]);
+        }
+        return array_filter(array_map('strval', $own), static fn (string $t): bool => '' !== trim($t));
+    }
+
     /** Settings merged with the defaults */
     public static function settings(): array
     {
@@ -152,21 +176,20 @@ final class Consent
 
     // ------------------------------------------------------------------ Website
 
-    /** HTML-Filter (vor dem Seiten-Cache): Konfiguration als JSON + ein Skript – nur wenn ein Dienst Einwilligung braucht */
+    /** Placeholder in a template for the exact position of the tags in <head> (otherwise before the first script/stylesheet) */
+    public const MARKER = '<!--consent_kit-->';
+
+    /**
+     * Output filter (before the page cache): configuration as JSON + one script – only if a service needs consent.
+     * $ctx: editing (bool, no banner), page (['id' => …]), loggedIn (bool), nonce (CSP nonce of the host, optional).
+     */
     public static function filterHtml(string $html, array $ctx): string
     {
-        if (!self::enabled() || !empty($ctx['editing']) || !str_contains($html, '</head>')) return $html;
-        $b = Compiler::build();
-        if (!self::needed($b)) return $html;
-        $cfg = self::config($b, $ctx['page'] ?? null);
-        // Nur für Angemeldete (deren Seiten nie im Cache landen): Platzhalter nennen Dienste, die fehlen oder inaktiv sind
-        if (!empty($ctx['loggedIn']) && Ports::context()->canManage()) {
-            $cfg['editorHint'] = Compiler::t('Nur für Redaktion sichtbar: Der Dienst „{0}“ ist nicht angelegt oder auf dieser Domain inaktiv. Anlegen bzw. aktivieren unter Verwaltung → Cookie-Einwilligung.', $b['lang']);
-        }
-        $tags = '<script type="application/json" id="cms-consent-config">'
-            . json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . "</script>\n"
-            . '<script src="' . self::e(self::asset('js/consent.js')) . '" defer></script>' . "\n";
-        // Vor dem ersten Skript bzw. Stylesheet im <head>: läuft damit vor den (ebenfalls verzögerten) Kit-Skripten
+        if (!self::enabled() || !empty($ctx['editing']) || !str_contains($html, '</head>')) return str_replace(self::MARKER, '', $html);
+        $tags = self::headTags($ctx);
+        if ($tags === '') return str_replace(self::MARKER, '', $html);
+        if (str_contains($html, self::MARKER)) return str_replace(self::MARKER, $tags, $html);
+        // before the first script or stylesheet in <head>: runs before the (also deferred) scripts of the kit
         $head = strpos($html, '</head>');
         $first = null;
         foreach (['<script', '<link rel="stylesheet"'] as $needle) {
@@ -175,6 +198,24 @@ final class Consent
         }
         $at = $first ?? $head;
         return substr($html, 0, $at) . $tags . substr($html, $at);
+    }
+
+    /** The tags for <head> ('' when nothing needs consent) – for hosts that place them themselves */
+    public static function headTags(array $ctx = []): string
+    {
+        if (!self::enabled()) return '';
+        $b = Compiler::build();
+        if (!self::needed($b)) return '';
+        $cfg = self::config($b, $ctx['page'] ?? null);
+        // only for logged-in editors (their pages never go into the cache): placeholders name missing/inactive services
+        if (!empty($ctx['loggedIn']) && Ports::context()->canManage()) {
+            $cfg['editorHint'] = Compiler::t('Nur für Redaktion sichtbar: Der Dienst „{0}“ ist nicht angelegt oder auf dieser Domain inaktiv. Anlegen bzw. aktivieren unter Verwaltung → Cookie-Einwilligung.', $b['lang']);
+        }
+        $cfg = Config::applyFilters($cfg, $b);
+        $nonce = isset($ctx['nonce']) && '' !== (string) $ctx['nonce'] ? ' nonce="' . self::e((string) $ctx['nonce']) . '"' : '';
+        return '<script type="application/json" id="cms-consent-config">'
+            . json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . "</script>\n"
+            . '<script src="' . self::e(self::asset('js/consent.js')) . '" defer' . $nonce . "></script>\n";
     }
 
     /** Frontend-Konfiguration (steht im gecachten HTML – nichts Besucherspezifisches) */
@@ -196,7 +237,7 @@ final class Consent
         }, $b['groups']);
         return [
             'v' => substr($b['hash'], 0, 10), 'rev' => Compiler::revision($b), 'epoch' => self::epoch(),
-            'cookie' => self::COOKIE, 'dismissKey' => self::DISMISSED, 'days' => max(1, min(400, (int) $s['days'])), 'lang' => $lang,
+            'cookie' => self::cookieName(), 'dismissKey' => self::DISMISSED, 'days' => max(1, min(400, (int) $s['days'])), 'lang' => $lang,
             'endpoint' => Ports::context()->url('/consent/save'), 'code' => Ports::context()->url('/consent/js/'),
             'ui' => self::asset('js/consent-ui.mjs'), 'css' => self::withQuery(Ports::context()->url('/consent/style.css'), 'v=' . Design::version()),
             'layout' => (string) $s['layout'], 'position' => (string) $s['position'],
@@ -208,7 +249,7 @@ final class Consent
             'gpc' => (string) $s['gpc'], 'quiet' => $quiet,
             // „Hinweis nur, wenn nötig“: nur Einbettungen mit Platzhalter aktiv → kein Hinweis von selbst, Einwilligung am Inhalt
             'embedOnly' => self::bannerless($b, $s),
-            'gcm' => $b['gcm'] ? ['redaction' => (bool) $s['gcm_redaction'], 'passthrough' => (bool) $s['gcm_passthrough'], 'wait' => max(0, (int) $s['gcm_wait'])] : null,
+            'gcm' => $b['gcm'] && ($s['gcm'] ?? 'auto') !== 'off' ? ['redaction' => (bool) $s['gcm_redaction'], 'passthrough' => (bool) $s['gcm_passthrough'], 'wait' => max(0, (int) $s['gcm_wait'])] : null,
             'def' => $b['default'] !== '',
             'withId' => (bool) $s['consent_id'], 'pendingKey' => 'cms_consent_pending',
             'summary' => !empty($s['summary']) ? self::summary($b) : '',
@@ -250,12 +291,16 @@ final class Consent
 
     public static function texts(string $lang): array
     {
+        return array_replace(self::defaultTexts($lang), array_intersect_key(self::ownTexts($lang), self::defaultTexts($lang)));
+    }
+
+    /** Texts of the core in $lang (without the website's own texts) */
+    public static function defaultTexts(string $lang): array
+    {
         $t = fn(string $x) => Compiler::t($x, $lang);
-        $own = (array) (self::settings()['intro'] ?? []);
-        $intro = trim((string) ($own[$lang] ?? $own[substr($lang, 0, 2)] ?? ''));
         return [
             'title' => $t('Datenschutz-Einstellungen'),
-            'intro' => $intro !== '' ? $intro : $t('Wir verwenden Cookies und ähnliche Technologien. Einige sind für den Betrieb der Website notwendig, andere werden nur mit Ihrer Einwilligung eingesetzt. Sie können Ihre Auswahl jederzeit über „Datenschutz-Einstellungen“ ändern oder widerrufen.'),
+            'intro' => $t('Wir verwenden Cookies und ähnliche Technologien. Einige sind für den Betrieb der Website notwendig, andere werden nur mit Ihrer Einwilligung eingesetzt. Sie können Ihre Auswahl jederzeit über „Datenschutz-Einstellungen“ ändern oder widerrufen.'),
             'accept_all' => $t('Alle akzeptieren'), 'reject_all' => $t('Alle ablehnen'), 'settings' => $t('Einstellungen'), 'save' => $t('Auswahl speichern'),
             'close' => $t('Schließen, ohne zu entscheiden'), 'settings_title' => $t('Dienste auswählen'),
             'settings_intro' => $t('Hier können Sie jeden Dienst einzeln zulassen oder ablehnen. Notwendige Dienste sind immer aktiv.'),
@@ -293,7 +338,7 @@ final class Consent
         if (self::$stateRead) return self::$state;
         self::$stateRead = true;
         self::$state = null;
-        $raw = $_COOKIE[self::COOKIE] ?? null;
+        $raw = $_COOKIE[self::cookieName()] ?? null;
         if (!is_string($raw) || strlen($raw) > 4000) return null;
         $d = json_decode($raw, true);
         if (!is_array($d) || !is_string($d['id'] ?? null) || (int) ($d['e'] ?? -1) !== self::epoch()) return null;
@@ -399,6 +444,74 @@ final class Consent
         } catch (\Throwable) {
         }
         return $out;
+    }
+
+    /**
+     * Embeds in finished HTML (rich text, modules of other addons): <oembed> → iframe (EmbedRewriter port), then every
+     * <iframe> whose host belongs to an active optional service → 2-click placeholder. Iframes inside <template>,
+     * <consent-embed>, <noscript> or <textarea> and of services without consent requirement stay as they are.
+     */
+    public static function filterEmbeds(string $html): string
+    {
+        if (!self::enabled() || (!str_contains($html, '<iframe') && !str_contains($html, '<oembed'))) return $html;
+        $html = Ports::embeds()->rewrite($html);
+        $b = Compiler::build();
+        $map = [];
+        foreach ($b['services'] as $k => $c) {
+            if ($c['grp'] !== 'necessary') foreach ($c['embed'] as $h) $map[strtolower((string) $h)] = (string) $k;
+        }
+        if (!$map) return $html;
+        $parts = preg_split('~(<(template|consent-embed|noscript|textarea)\b.*?</\2\s*>)~is', $html, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$html];
+        $out = '';
+        for ($i = 0, $n = count($parts); $i < $n; $i++) {
+            if ($i % 3 === 1) { $out .= $parts[$i]; continue; }
+            if ($i % 3 === 2) continue;
+            $out .= (string) preg_replace_callback('~<iframe\b[^>]*\ssrc\s*=\s*(["\'])(https://[^"\']+)\1[^>]*>\s*</iframe>~i', static function (array $m) use ($map): string {
+                $host = strtolower((string) parse_url(html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5), PHP_URL_HOST));
+                foreach ($map as $h => $key) {
+                    if ($host === $h || str_ends_with($host, '.' . $h)) {
+                        $title = preg_match('~\stitle\s*=\s*(["\'])(.*?)\1~i', $m[0], $t) ? html_entity_decode($t[2], ENT_QUOTES | ENT_HTML5) : '';
+                        return self::embed($key, $m[0], ['title' => $title]);
+                    }
+                }
+                return $m[0];
+            }, $parts[$i]);
+        }
+        return $out;
+    }
+
+    /**
+     * Overview of the services for the privacy policy (all active services of the domain, grouped, with provider,
+     * purpose, third country, privacy policy and storage entries) – plain HTML with classes consent-overview__*.
+     */
+    public static function overview(?string $lang = null): string
+    {
+        if (!self::enabled()) return '';
+        $b = Compiler::build(null, $lang);
+        $t = self::texts($b['lang']);
+        $h = '<div class="consent-overview">';
+        foreach ($b['groups'] as $g) {
+            $h .= '<section class="consent-overview__group"><h3>' . self::e($g['name']) . '</h3><p>' . self::e($g['description']) . '</p>';
+            foreach ($g['services'] as $s) {
+                $h .= '<div class="consent-overview__service"><h4>' . self::e($s['name']) . '</h4>' . ($s['description'] !== '' ? '<p>' . self::e($s['description']) . '</p>' : '') . '<dl>';
+                if ($s['provider'] !== '') $h .= '<dt>' . self::e($t['provider']) . '</dt><dd>' . self::e($s['provider']) . '</dd>';
+                if (($s['thirdCountry'] ?? '') !== '') $h .= '<dt>' . self::e($t['third_country']) . '</dt><dd>' . self::e($s['thirdCountry']) . '</dd>';
+                if ($s['privacyUrl'] !== '' && ($u = Ports::sanitizer()->safeHref($s['privacyUrl'])) !== '') {
+                    $h .= '<dt>' . self::e($t['privacy_policy']) . '</dt><dd><a href="' . self::e($u) . '" rel="noopener" target="_blank">' . self::e(I18n::site('Datenschutzerklärung von {name}', $b['lang'], ['name' => $s['name']])) . ' <span class="consent-overview__sr">' . self::e($t['new_tab']) . '</span></a></dd>';
+                }
+                $h .= '</dl>';
+                if ($s['items']) {
+                    $h .= '<table class="consent-overview__items"><caption>' . self::e($t['storage']) . '</caption><thead><tr><th scope="col">' . self::e($t['col_name']) . '</th><th scope="col">' . self::e($t['col_type']) . '</th><th scope="col">' . self::e($t['col_host']) . '</th><th scope="col">' . self::e($t['col_duration']) . '</th><th scope="col">' . self::e($t['col_purpose']) . '</th></tr></thead><tbody>';
+                    foreach ($s['items'] as $it) {
+                        $h .= '<tr><td>' . self::e($it['name']) . '</td><td>' . self::e($it['typeLabel']) . '</td><td>' . self::e($it['host']) . '</td><td>' . self::e($it['duration']) . '</td><td>' . self::e($it['purpose']) . '</td></tr>';
+                    }
+                    $h .= '</tbody></table>';
+                }
+                $h .= '</div>';
+            }
+            $h .= '</section>';
+        }
+        return $h . '</div>';
     }
 
     /** Passt der Host der URL zu den Einbettungs-Domains des Dienstes? (Subdomains zählen mit) */

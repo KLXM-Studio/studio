@@ -200,6 +200,22 @@ Dienste, Einstellungen und Design lassen sich in der Konfiguration der Website f
 Erweiterungen melden eigene Dienste in ihrem `boot()` mit `Klxm\ConsentKitBase\Config::service('schluessel', [...])`
 (nur wenn consent_kit aktiv ist: `class_exists(Klxm\ConsentKitBase\Config::class)`).
 
+## Werkzeuge (seit 2.2.0)
+
+- **Texte** (Verwaltung → Cookie-Einwilligung → Texte): eigene Texte je Sprache für Hinweis, Einstellungen, Platzhalter und
+  Gruppen (Einstellung `texts`); leer = mitgelieferter Text.
+- **Scanner:** prüft eine Seite der eigenen Website im unsichtbaren Fenster und vergleicht die Namen (nie Werte) von Cookies
+  und Speichereinträgen sowie fremde Hosts mit den Diensten, Vorlagen und der Open Cookie Database – mit Vorschlägen.
+  Endpunkt `POST /admin/consent/scan` (Recht `consent.manage`, CSRF).
+- **Open Cookie Database** (Apache-2.0): mitgeliefert unter `vendor/consent_kit_base/data`; „Open Cookie Database laden“ holt den
+  aktuellen Stand für die Website (`storage/…/consent/open-cookie-database.csv`) – nie automatisch.
+- **Dienste übernehmen** (Import & Vorlagen): Exporte von consent_kit (REDAXO 5/6, Studio) und consent_manager; übernommene
+  Dienste sind inaktiv, vorhandene Schlüssel bleiben unberührt.
+- **Block „Cookie-Übersicht (Datenschutzerklärung)“:** alle aktiven Dienste mit Anbieter, Zweck, Drittland, Datenschutzerklärung
+  und Einträgen – immer aktuell.
+- **Einbettungen automatisch hinter Platzhalter** (Einstellung `auto_embeds`): iframes bekannter Dienste im fertigen HTML.
+- **Google Consent Mode** abschaltbar (Einstellung `gcm`: auto/off).
+
 ## Rechtliche Prüfliste (seit 2.1.0)
 
 Maßstab: DSK-Orientierungshilfe Digitale Dienste 1.2 (11/2024), DSGVO, TDDDG, WCAG 2.2 – umgesetzt im Kern:
@@ -221,11 +237,13 @@ Maßstab: DSK-Orientierungshilfe Digitale Dienste 1.2 (11/2024), DSGVO, TDDDG, W
 Anbieter-Aufrufe (UET, Clarity, Meta …), Conversions ohne Code, 2-Klick-Platzhalter, Protokoll/CSV/Aufbewahrung,
 Design-Editor mit Kontrastprüfung, Import/Export.
 
-Nicht übernommen: Cookie-Scanner, Open-Cookie-Database-Katalog, Übernahme aus consent_manager, Texte je Sprache im
-Backend (Texte kommen aus `lang/site/*.php`), WriteAssist-Übersetzung, `<oembed>`-Umwandlung (der Rich-Text des Kerns
-lässt keine Einbettungen zu), automatisches Sperren fremder iframes, Inline-`text/plain`-Skripte (CSP), Nonce-Unterstützung
-(Studio lädt Stile und Skripte als Dateien), eigene Hover-Farben und Gestaltung der Keks-Schaltfläche (Studio übernimmt
-Farben und Form aus dem Kit), Gruppen-Reparatur aus 1.4.0 (Gruppen sind in Studio fest).
+Seit 2.2.0 dazugekommen: Cookie-Scanner, Open-Cookie-Database-Katalog, Übernahme aus consent_manager und consent_kit-Exporten,
+Texte je Sprache (Verwaltung → Texte), automatische Platzhalter für Einbettungen (`<oembed>` kennt der Rich-Text von Studio
+nicht, iframes aus Erweiterungen und eigenem HTML schon).
+
+Nicht übernommen: WriteAssist-Übersetzung, Inline-`text/plain`-Skripte (CSP), Nonce-Unterstützung (Studio lädt Stile und
+Skripte als Dateien), eigene Hover-Farben und Gestaltung der Keks-Schaltfläche (Studio übernimmt Farben und Form aus dem Kit),
+Gruppen-Reparatur aus 1.4.0 (Gruppen sind in Studio fest).
 
 ## Lizenz
 

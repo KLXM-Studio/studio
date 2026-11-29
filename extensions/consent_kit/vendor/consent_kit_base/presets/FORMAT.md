@@ -1,5 +1,8 @@
 # Preset format
 
+> Presets are shared by KLXM Studio, consent_kit for REDAXO 6 and REDAXO 5. **Submit new or changed services to
+> [KLXM/consent_kit_base](https://github.com/KLXM/consent_kit_base)** – see [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 Every `presets/*.json` file holds a list of service presets. All files are merged by `PresetRepository`.
 
 ```json

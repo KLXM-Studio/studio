@@ -318,25 +318,6 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
 
     // ------------------------------------------------------------------ Einstellungen
 
-    /** Eigener Text der ersten Ebene je Sprache (Einstellung intro: Sprache => Text; leer = Text des Kerns) */
-    private static function introFields(): array
-    {
-        $langs = (new Host\Texts())->languages();
-        $out = [];
-        foreach ($langs as $l) {
-            $out[] = ['name' => 'intro_' . $l, 'label' => count($langs) > 1 ? __('Eigener Text im Hinweis ({lang})', ['lang' => strtoupper($l)]) : __('Eigener Text im Hinweis'),
-                'type' => 'textarea', 'rows' => 3, 'max' => 600, 'help' => $l === $langs[0] ? __('Leer = mitgelieferter Text. Die Zwecke, Anbieter und Drittländer ergänzt die Zusammenfassung von selbst.') : ''];
-        }
-        return $out;
-    }
-
-    /** intro (Sprache => Text) ↔ Felder intro_{sprache} */
-    private static function introToFields(array $v): array
-    {
-        foreach ((array) ($v['intro'] ?? []) as $l => $t) $v['intro_' . $l] = (string) $t;
-        return $v;
-    }
-
     public static function settingsFields(): array
     {
         return [
@@ -356,7 +337,8 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
             ['name' => 'footer_link', 'label' => __('„Datenschutz-Einstellungen“ im Fußbereich der Website (Rechtliches)'), 'type' => 'bool'],
             ['name' => 'trigger', 'label' => __('Schwebende Schaltfläche zum erneuten Öffnen'), 'type' => 'bool',
                 'help' => __('Lädt die Oberfläche auf jeder Seite (ca. 9 KB). Der Widerruf muss so einfach sein wie die Einwilligung – mindestens eines von beiden einschalten.')],
-            ...self::introFields(),
+            ['name' => 'auto_embeds', 'label' => __('Eingebettete Inhalte bekannter Dienste automatisch hinter Platzhalter legen'), 'type' => 'bool',
+                'help' => __('Auch iframes aus Text, Erweiterungen und eigenem HTML: Gehört die Adresse zu einem aktiven Dienst (z. B. Google Maps), zeigt die Website stattdessen den Platzhalter mit „einmal laden“.')],
             ['type' => 'heading', 'label' => __('Rechtstexte')],
             ['name' => 'privacy', 'label' => __('Datenschutzerklärung'), 'type' => 'link', 'width' => 'half', 'help' => __('Leer = Seite aus den Einstellungen des Kits.')],
             ['name' => 'imprint', 'label' => __('Impressum'), 'type' => 'link', 'width' => 'half'],
@@ -369,6 +351,8 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
             ['type' => 'heading', 'label' => __('Signale')],
             ['name' => 'gpc', 'label' => __('Global Privacy Control (Browser-Signal „Sec-GPC“)'), 'type' => 'select', 'required' => true,
                 'options' => ['reject' => __('Als Ablehnung werten – kein Hinweis, optionale Dienste bleiben aus'), 'ask' => __('Trotzdem fragen (mit Anmerkung zum Signal)'), 'ignore' => __('Ignorieren')]],
+            ['name' => 'gcm', 'label' => __('Google Consent Mode'), 'type' => 'select', 'required' => true, 'width' => 'half',
+                'options' => ['auto' => __('Automatisch – sobald ein Dienst Signale sendet'), 'off' => __('Aus')]],
             ['name' => 'gcm_redaction', 'label' => __('Google Consent Mode: ads_data_redaction (Klick-Kennungen entfernen, solange ad_storage abgelehnt ist)'), 'type' => 'bool'],
             ['name' => 'gcm_passthrough', 'label' => __('Google Consent Mode: url_passthrough'), 'type' => 'bool'],
             ['name' => 'gcm_wait', 'label' => __('Google Consent Mode: wait_for_update (ms)'), 'type' => 'number', 'width' => 'half', 'step' => 50],
@@ -395,7 +379,7 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
     public function settings(Request $r): Response
     {
         $this->guard($r);
-        return $this->page('settings', ['title' => __('Einstellungen · Cookie-Einwilligung'), 'values' => self::introToFields(Repository::settings())]);
+        return $this->page('settings', ['title' => __('Einstellungen · Cookie-Einwilligung'), 'values' => Repository::settings()]);
     }
 
     public function saveSettings(Request $r): Response
@@ -405,14 +389,7 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
         $v['days'] = max(1, min(400, (int) ($v['days'] ?? 365)));
         $v['retention'] = max(0, (int) ($v['retention'] ?? 1095));
         $v['gcm_wait'] = max(0, min(10000, (int) ($v['gcm_wait'] ?? 500)));
-        $intro = [];
-        foreach ((new Host\Texts())->languages() as $l) {
-            $t = trim((string) ($v['intro_' . $l] ?? ''));
-            if ($t !== '') $intro[$l] = $t;
-            unset($v['intro_' . $l]);
-        }
-        $v['intro'] = $intro;
-        if ($errors) return $this->page('settings', ['title' => __('Einstellungen · Cookie-Einwilligung'), 'values' => self::introToFields($v + Repository::settings()), 'errors' => $errors], 422);
+        if ($errors) return $this->page('settings', ['title' => __('Einstellungen · Cookie-Einwilligung'), 'values' => $v + Repository::settings(), 'errors' => $errors], 422);
         Repository::saveSettings($v);
         return $this->back('/admin/consent/settings', 'success', __('Einstellungen gespeichert.'));
     }
@@ -563,6 +540,107 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
         $this->guard($r);
         Presets::deleteOwn($name);
         return $this->back('/admin/consent/io', 'success', __('Vorlagen-Datei gelöscht. Bereits angelegte Dienste bleiben bestehen.'));
+    }
+
+    // ------------------------------------------------------------------ Texte (eigene Texte je Sprache, Einstellung texts)
+
+    /** Bearbeitbare Texte: Schlüssel aus Consent::defaultTexts() plus Gruppen (group_{key}, group_{key}_text) */
+    public const TEXT_KEYS = ['title', 'intro', 'accept_all', 'reject_all', 'settings', 'save', 'settings_title', 'settings_intro', 'trigger', 'withdraw', 'withdraw_note',
+        'embed_title', 'embed_text', 'embed_once', 'embed_always'];
+
+    public function texts(Request $r): Response
+    {
+        $this->guard($r);
+        $langs = (new Host\Texts())->languages();
+        $rows = [];
+        foreach ($langs as $l) {
+            $def = Consent::defaultTexts($l);
+            $own = Consent::ownTexts($l);
+            $fields = [];
+            foreach (self::TEXT_KEYS as $k) $fields[$k] = ['default' => (string) ($def[$k] ?? ''), 'value' => (string) ($own[$k] ?? '')];
+            foreach (Repository::GROUPS as $g => [$name, $text]) {
+                $fields['group_' . $g] = ['default' => Compiler::t($name, $l), 'value' => (string) ($own['group_' . $g] ?? '')];
+                $fields['group_' . $g . '_text'] = ['default' => Compiler::t($text, $l), 'value' => (string) ($own['group_' . $g . '_text'] ?? '')];
+            }
+            $rows[$l] = $fields;
+        }
+        return $this->page('texts', ['title' => __('Texte · Cookie-Einwilligung'), 'rows' => $rows]);
+    }
+
+    public function saveTexts(Request $r): Response
+    {
+        $this->guard($r);
+        $in = (array) ($r->post['t'] ?? []);
+        $texts = [];
+        foreach ((new Host\Texts())->languages() as $l) {
+            foreach ((array) ($in[$l] ?? []) as $k => $v) {
+                $k = (string) $k;
+                if (!in_array($k, self::TEXT_KEYS, true) && !preg_match('~^group_[a-z]+(_text)?$~', $k)) continue;
+                $v = trim(str_replace("\r\n", "\n", (string) $v));
+                if ($v !== '') $texts[$l][$k] = mb_substr($v, 0, 1000);
+            }
+        }
+        // „intro“ steht jetzt bei den Texten – die frühere Einzel-Einstellung leeren, damit es keinen zweiten Weg gibt
+        Repository::saveSettings(['texts' => $texts, 'intro' => []] + Repository::settings());
+        return $this->back('/admin/consent/texts', 'success', __('Texte gespeichert.'));
+    }
+
+    // ------------------------------------------------------------------ Scanner, Open Cookie Database, Import von Diensten
+
+    /** Datei der geladenen Open Cookie Database dieser Website (sonst die mitgelieferte des Kerns) */
+    public static function catalogFile(): string
+    {
+        return site()->storage('consent') . '/open-cookie-database.csv';
+    }
+
+    public function scanner(Request $r): Response
+    {
+        $this->guard($r);
+        return $this->page('scanner', ['title' => __('Scanner · Cookie-Einwilligung'), 'meta' => \Klxm\ConsentKitBase\Catalog::meta(),
+            'labels' => \Klxm\ConsentKitBase\Scanner::labels(), 'count' => \Klxm\ConsentKitBase\Catalog::count(), 'own' => is_file(self::catalogFile())]);
+    }
+
+    /** POST /admin/consent/scan (JSON) – Namen der Cookies/Speichereinträge und fremde Hosts einer Seite → Bericht */
+    public function scan(Request $r): Response
+    {
+        $this->guard($r);
+        [$status, $headers, $body] = \Klxm\ConsentKitBase\Http::scan((array) $r->post, (array) $r->server, $r->host());
+        return new Response($body, $status, $headers);
+    }
+
+    /** „Open Cookie Database laden“: aktuelle CSV vom Projekt holen und für diese Website speichern (nie automatisch) */
+    public function catalog(Request $r): Response
+    {
+        $this->guard($r);
+        try {
+            $res = \Symfony\Component\HttpClient\HttpClient::create(['timeout' => 30])->request('GET', \Klxm\ConsentKitBase\Catalog::SOURCE);
+            $csv = $res->getContent();
+            $n = \Klxm\ConsentKitBase\Catalog::store($csv, self::catalogFile(), ['loaded_at' => date('c')]);
+        } catch (\Throwable $e) {
+            return $this->back('/admin/consent/scanner', 'error', __('Die Open Cookie Database konnte nicht geladen werden: {msg}', ['msg' => $e->getMessage()]));
+        }
+        return $this->back('/admin/consent/scanner', 'success', __('Open Cookie Database geladen: {n} Einträge.', ['n' => $n]));
+    }
+
+    /** Dienste aus einer Datei übernehmen: Export von consent_kit (REDAXO 5, Kern) oder consent_manager – immer inaktiv, nie überschreiben */
+    public function importServices(Request $r): Response
+    {
+        $this->guard($r);
+        $f = $r->files['file'] ?? null;
+        if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK || ($f['size'] ?? 0) > 5 * 1024 * 1024) {
+            return $this->back('/admin/consent/io', 'error', __('Bitte eine JSON-Datei (höchstens 5 MB) wählen.'));
+        }
+        try {
+            $rep = \Klxm\ConsentKitBase\Import\Json::fromString((string) file_get_contents((string) $f['tmp_name']));
+            $saved = \Klxm\ConsentKitBase\Import\Services::save((array) ($rep['services'] ?? []));
+        } catch (\Throwable $e) {
+            return $this->back('/admin/consent/io', 'error', $e->getMessage());
+        }
+        $n = count((array) ($saved['saved'] ?? []));
+        app()->session->set('consent_import', ['imported' => [], 'notes' => array_map('strval', (array) ($rep['notes'] ?? [])),
+            'skipped' => array_map('strval', array_merge((array) ($rep['skipped'] ?? []), (array) ($saved['skipped'] ?? [])))]);
+        Repository::changed();
+        return $this->back('/admin/consent/io', 'success', __('{n} Dienste übernommen (inaktiv – bitte prüfen und einschalten).', ['n' => $n]));
     }
 }
 

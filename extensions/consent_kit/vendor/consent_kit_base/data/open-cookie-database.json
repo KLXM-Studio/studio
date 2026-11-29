@@ -1,0 +1,12 @@
+{
+    "name": "Open Cookie Database",
+    "source": "https://raw.githubusercontent.com/jkwakman/Open-Cookie-Database/master/open-cookie-database.csv",
+    "repository": "https://github.com/jkwakman/Open-Cookie-Database",
+    "license": "Apache-2.0",
+    "license_file": "LICENSE-open-cookie-database.txt",
+    "commit": "0d2467651c3498c5fa0f9ffede45367e97b2dc3a",
+    "date": "2026-11-06",
+    "fetched": "2026-11-29",
+    "rows": 2288,
+    "sha256": "ed4836ea285719d77c7340582be68d355f7358edded50e6b96bb3139fc0eb8c0"
+}

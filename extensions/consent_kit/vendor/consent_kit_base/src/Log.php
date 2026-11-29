@@ -11,14 +11,16 @@ namespace Klxm\ConsentKitBase;
  */
 final class Log
 {
-    public const ACTIONS = ['accept_all' => 'Alle akzeptiert', 'reject_all' => 'Alle abgelehnt', 'custom' => 'Auswahl', 'embed' => 'Über Platzhalter erlaubt', 'embed_once' => 'Einmal geladen (Platzhalter)', 'withdraw' => 'Widerrufen'];
+    public const ACTIONS = ['accept_all' => 'Alle akzeptiert', 'reject_all' => 'Alle abgelehnt', 'custom' => 'Auswahl', 'embed' => 'Über Platzhalter erlaubt', 'embed_once' => 'Einmal geladen (Platzhalter)', 'withdraw' => 'Widerrufen', 'gpc' => 'Abgelehnt (GPC-Signal)'];
 
     public static function add(string $id, string $action, array $accepted, array $rejected, int $revision, string $domain, bool $gpc, string $lang): void
     {
-        Ports::store()->logAdd([
+        $row = [
             'consent_id' => $id, 'created_at' => date('Y-m-d H:i:s'), 'host' => $domain, 'revision_id' => $revision, 'action' => $action,
             'accepted' => array_values($accepted), 'rejected' => array_values($rejected), 'gpc' => $gpc, 'lang' => $lang,
-        ]);
+        ];
+        Ports::store()->logAdd($row);
+        Config::notify($row);
     }
 
     public static function count(): int

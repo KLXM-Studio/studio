@@ -1,6 +1,15 @@
 <?php
 /** Eigene Vorlagen: Import (Datei), Export (Auswahl), vorhandene Dateien. Format kompatibel mit dem REDAXO-AddOn consent_kit. @var array $files  @var array $services  @var ?array $report */
 ?>
+<section class="adm-card">
+  <h2><?= e(__('Dienste übernehmen')) ?></h2>
+  <p class="adm-muted"><?= e(__('Export von consent_kit (REDAXO 5 oder REDAXO 6) oder von consent_manager (JSON). Übernommene Dienste sind zunächst inaktiv; vorhandene Schlüssel werden nie überschrieben.')) ?></p>
+  <form method="post" action="<?= e(url('/admin/consent/io/services')) ?>" enctype="multipart/form-data">
+    <?= csrf_field() ?>
+    <div class="f"><label for="ck-sfile"><?= e(__('Datei')) ?></label><input type="file" id="ck-sfile" name="file" accept="application/json,.json" required></div>
+    <p><button class="adm-btn adm-btn--primary"><?= e(__('Dienste übernehmen')) ?></button></p>
+  </form>
+</section>
 <div class="adm-grid2">
   <section class="adm-card">
     <h2><?= e(__('Importieren')) ?></h2>
@@ -11,6 +20,9 @@
       <div class="f f--bool"><label class="f-check"><input type="checkbox" name="overwrite" value="1"> <span><?= e(__('Gleichnamige Datei überschreiben')) ?></span></label></div>
       <p><button class="adm-btn adm-btn--primary"><?= e(__('Importieren')) ?></button></p>
     </form>
+    <?php if ($report && !empty($report['notes'])): ?>
+    <div class="adm-flash adm-flash--info"><p><?= e(__('Hinweise')) ?>:</p><ul><?php foreach ($report['notes'] as $x): ?><li><?= e((string) $x) ?></li><?php endforeach; ?></ul></div>
+    <?php endif; ?>
     <?php if ($report && $report['skipped']): ?>
     <div class="adm-flash adm-flash--info"><p><?= e(__('Übersprungen')) ?>:</p><ul><?php foreach ($report['skipped'] as $x): ?><li><?= e((string) $x) ?></li><?php endforeach; ?></ul></div>
     <?php endif; ?>

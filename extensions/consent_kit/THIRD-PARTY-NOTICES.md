@@ -9,6 +9,13 @@
 - Bundled under `vendor/consent_kit_base/` (src, lang, presets, assets) and `assets/` (published website files), updated with
   `tools/base-update.php`.
 
+## Open Cookie Database (Apache-2.0) – bundled unchanged
+
+- Source: https://github.com/jkwakman/Open-Cookie-Database, bundled by consent_kit_base as
+  `vendor/consent_kit_base/data/open-cookie-database.csv` (state in `open-cookie-database.json`).
+- License: Apache-2.0 – full text in `vendor/consent_kit_base/data/LICENSE-open-cookie-database.txt`. Used for the cookie scanner
+  and suggestions; „Open Cookie Database laden“ stores a fresh copy per website.
+
 ## FriendsOfREDAXO/consent_kit (MIT) – ported
 
 - Source: https://github.com/FriendsOfREDAXO/consent_kit (1.0.0-beta3, commit f4777e7; fixes and templates up to 1.5.0), developed by KLXM Crossmedia
@@ -21,7 +28,3 @@
 - Added by KLXM Studio (MIT): `presets/_csp.json` (CSP hosts per template), CSP integration, theme
   integration (2-click videos, footer link), design derivation from the site's design tokens, admin UI, block.
 
-## Open Cookie Database (Apache-2.0) – not used, not bundled
-
-The optional catalogue of the REDAXO add-on (https://github.com/jkwakman/Open-Cookie-Database) is not part of this
-port and is not shipped.

@@ -19,6 +19,11 @@ final class Config
 {
     /** @var array<string, array<string, mixed>> */
     private static array $services = [];
+    private static ?string $cookie = null;
+    /** @var list<callable(array, array): array> */
+    private static array $filters = [];
+    /** @var list<callable(array): void> */
+    private static array $listeners = [];
     private static array $settings = [];
     private static array $design = [];
 
@@ -50,6 +55,53 @@ final class Config
     {
         self::$design = array_replace(self::$design, $values);
         Consent::flush();
+    }
+
+    /** Name of the consent cookie (default cms_consent) – e.g. REDAXO 5 keeps „consent_kit“ so visitors keep their choice */
+    public static function cookie(?string $name = null): ?string
+    {
+        if (null !== $name && preg_match('~^[A-Za-z0-9_]{1,40}$~', $name)) {
+            self::$cookie = $name;
+            Consent::flush();
+        }
+
+        return self::$cookie;
+    }
+
+    /**
+     * Change the frontend configuration before it is written into the page (host extension points such as
+     * CONSENT_KIT_CONFIG): fn(array $config, array $build): array
+     */
+    public static function filter(callable $fn): void
+    {
+        self::$filters[] = $fn;
+    }
+
+    /** React to a saved decision (host extension points such as CONSENT_KIT_SAVED): fn(array $entry): void */
+    public static function listen(callable $fn): void
+    {
+        self::$listeners[] = $fn;
+    }
+
+    /** @internal */
+    public static function applyFilters(array $config, array $build): array
+    {
+        foreach (self::$filters as $fn) {
+            $r = $fn($config, $build);
+            if (is_array($r)) {
+                $config = $r;
+            }
+        }
+
+        return $config;
+    }
+
+    /** @internal */
+    public static function notify(array $entry): void
+    {
+        foreach (self::$listeners as $fn) {
+            $fn($entry);
+        }
     }
 
     /** @return array<string, array<string, mixed>> services from code by key */
@@ -90,7 +142,8 @@ final class Config
     /** @internal tests */
     public static function reset(): void
     {
-        self::$services = self::$settings = self::$design = [];
+        self::$services = self::$settings = self::$design = self::$filters = self::$listeners = [];
+        self::$cookie = null;
         Consent::flush();
     }
 }

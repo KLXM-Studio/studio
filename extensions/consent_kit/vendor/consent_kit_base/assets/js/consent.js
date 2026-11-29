@@ -169,7 +169,7 @@
   w.cmsConsent = api;
   w.ConsentKit = w.ConsentKit || api;   // gleiche Schnittstelle wie das REDAXO-AddOn
 
-  const openLinks = 'a[href="#cookie-einstellungen"], a[href="#cookie-settings"], a[href="#consent-kit"], [data-consent-open], [data-consent-kit-open], .consent-kit-open';
+  const openLinks = 'a[href="#cookie-einstellungen"], a[href="#cookie-settings"], a[href="#consent-kit"], [data-consent-open], [data-consent-kit-open], .consent-kit-open, .consent_manager-show-box';
   const hasOpenLink = () => !!d.querySelector(openLinks);
   api._.hasOpenLink = hasOpenLink;
   /** Decisions that could not be logged last time: send again */

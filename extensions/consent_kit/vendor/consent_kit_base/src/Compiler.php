@@ -83,7 +83,8 @@ final class Compiler
             $list = array_values(array_filter($services, fn($c) => $c['grp'] === $gk));
             if ($gk === 'necessary') array_unshift($list, self::own($lang));
             if (!$list) continue;
-            $groups[] = ['key' => $gk, 'name' => self::t($gname, $lang), 'description' => self::t($gdesc, $lang), 'required' => $required, 'services' => $list];
+            $own = Consent::ownTexts($lang);
+            $groups[] = ['key' => $gk, 'name' => $own['group_' . $gk] ?? self::t($gname, $lang), 'description' => $own['group_' . $gk . '_text'] ?? self::t($gdesc, $lang), 'required' => $required, 'services' => $list];
         }
         $hashes = [];
         foreach ($services as $k => $c) $hashes[$k] = $c['h'];
@@ -121,7 +122,7 @@ final class Compiler
         return ['key' => '_consent', 'grp' => 'necessary', 'h' => '', 'name' => self::t('Cookie-Einwilligung', $lang), 'provider' => '', 'privacyUrl' => '',
             'description' => self::t('Speichert Ihre Auswahl zu Diensten und Cookies – erst nachdem Sie eine Auswahl getroffen haben.', $lang),
             'items' => [
-                ['type' => 'cookie', 'typeLabel' => 'Cookie', 'name' => Consent::COOKIE, 'host' => '', 'duration' => self::duration($days, 'days', $lang),
+                ['type' => 'cookie', 'typeLabel' => 'Cookie', 'name' => Consent::cookieName(), 'host' => '', 'duration' => self::duration($days, 'days', $lang),
                     'purpose' => self::t('Enthält die Einwilligungs-ID, den Stand der Konfiguration und die gewählten Dienste.', $lang)],
                 ['type' => 'session_storage', 'typeLabel' => 'Session Storage', 'name' => Consent::DISMISSED, 'host' => '', 'duration' => self::duration(0, 'session', $lang),
                     'purpose' => self::t('Merkt sich bis zum Schließen des Browsers, dass der Hinweis ohne Entscheidung geschlossen wurde.', $lang)],
@@ -154,7 +155,7 @@ final class Compiler
         $items = [];
         foreach ($s['items'] as $i) {
             $items[] = ['type' => $i['type'], 'typeLabel' => self::t(Schema::ITEM_TYPES[$i['type']] ?? $i['type'], $lang), 'name' => $i['name'], 'host' => $i['host'],
-                'duration' => self::duration((int) $i['value'], (string) $i['unit'], $lang), 'purpose' => self::pick(['de' => $i['purpose_de'] ?? '', 'en' => $i['purpose_en'] ?? ''], $lang)];
+                'duration' => self::duration((int) $i['value'], (string) $i['unit'], $lang), 'purpose' => self::pick(is_array($i['purpose'] ?? null) && $i['purpose'] ? $i['purpose'] : ['de' => $i['purpose_de'] ?? '', 'en' => $i['purpose_en'] ?? ''], $lang)];
         }
         $h = substr(sha1((string) json_encode([$s['grp'], Schema::GROUPS[$s['grp']][2] ?? false, $s['skey'], $s['provider'],
             array_map(fn($i) => [$i['type'], $i['name'], $i['host']], $s['items'])])), 0, 6);

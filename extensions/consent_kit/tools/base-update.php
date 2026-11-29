@@ -34,13 +34,16 @@ $date = trim((string) shell_exec('git -C ' . escapeshellarg($from) . ' log -1 --
 
 // Ziel => Quelle (Ordner werden vollständig ersetzt)
 // assets auch im Paketordner: der Kern liest sein Basis-CSS selbst (Design::css – assets/css/consent.css neben src/)
-$dirs = ['vendor/consent_kit_base/src' => 'src', 'vendor/consent_kit_base/lang' => 'lang', 'vendor/consent_kit_base/presets' => 'presets', 'vendor/consent_kit_base/assets' => 'assets'];
+$dirs = ['vendor/consent_kit_base/src' => 'src', 'vendor/consent_kit_base/lang' => 'lang', 'vendor/consent_kit_base/presets' => 'presets', 'vendor/consent_kit_base/assets' => 'assets',
+    // Open Cookie Database (Apache-2.0) für Scanner und Katalog – mitgeliefert, „laden“ aktualisiert sie je Website
+    'vendor/consent_kit_base/data' => 'data'];
 $files = [
     'vendor/consent_kit_base/LICENSE' => 'LICENSE',
     'vendor/consent_kit_base/THIRD-PARTY-NOTICES.md' => 'THIRD-PARTY-NOTICES.md',
     'assets/js/consent.js' => 'assets/js/consent.js',
     'assets/js/consent-ui.mjs' => 'assets/js/consent-ui.mjs',
     'assets/css/consent.css' => 'assets/css/consent.css',
+    'assets/js/consent-scan.mjs' => 'assets/js/consent-scan.mjs',
 ];
 $changed = 0;
 $copy = static function (string $src, string $dst) use ($dry, &$changed): void {

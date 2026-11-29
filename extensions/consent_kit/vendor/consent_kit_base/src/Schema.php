@@ -43,6 +43,9 @@ final class Schema
         'imprint' => '',
         'consent_id' => false,        // ID in the cookie (links log entries of one visitor); default off – DSK OH Digitale Dienste Rn. 84
         'intro' => [],                // own first-layer text per language code ['de' => '…']; empty = text of the core
+        'texts' => [],                // own texts per language: ['de' => ['title' => '…', 'accept_all' => '…', 'group_statistics' => '…', 'group_statistics_text' => '…']]
+        'gcm' => 'auto',
+        'auto_embeds' => false,       // wrap iframes/<oembed> of known services in the page into the 2-click placeholder              // Google Consent Mode: auto (when a service sends signals) | off
         'summary' => true,            // first layer: purposes, number of providers, third countries (DSK Rn. 53, 119)
     ];
 

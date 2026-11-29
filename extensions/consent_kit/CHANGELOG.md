@@ -1,5 +1,13 @@
 # Changelog – Erweiterung „consent_kit“
 
+## 2.2.0 (2026-11-29)
+
+- **Werkzeuge** (Kern 8f28960): Seite „Texte“ (eigene Texte je Sprache inkl. Gruppen), Seite „Scanner“ mit Open Cookie Database
+  (mitgeliefert, Apache-2.0; „laden“ holt den aktuellen Stand), „Dienste übernehmen“ aus Exporten von consent_kit und
+  consent_manager, Block „Cookie-Übersicht (Datenschutzerklärung)“, Einstellungen „Einbettungen automatisch hinter Platzhalter“
+  und „Google Consent Mode“ (auto/aus).
+- Der eigene Text der ersten Ebene steht jetzt unter „Texte“ (vorher Einstellungen).
+
 ## 2.1.0 (2026-11-29)
 
 - **Box barrierefrei (Kern 9b7d8a4, WCAG 2.4.11):** höchstens halb so hoch wie der Bildschirm, der Inhalt scrollt; landet der Fokus hinter der Box und lässt sich nicht freiscrollen, klappt der Hinweis zur Schaltfläche zusammen (ohne Entscheidung).

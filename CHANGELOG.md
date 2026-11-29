@@ -10,6 +10,9 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Erweiterung Consent-Kit 2.2: Werkzeuge
+- Texte je Sprache, Cookie-Scanner mit Open Cookie Database, Übernahme von Diensten aus consent_kit- und consent_manager-Exporten, Block „Cookie-Übersicht“ für die Datenschutzerklärung, Einbettungen automatisch hinter Platzhalter.
+
 ### Erweiterung Consent-Kit 2.1: rechtliche Prüfliste
 - Zusammenfassung in der ersten Ebene (Zwecke, Anbieter, Drittländer), Drittland je Dienst, keine Kennung im Cookie als Standard, vollständiger Nachweis im Stand, „einmal laden“ im Protokoll, Widerruf ohne Fußlink, WCAG 2.4.11; Vorlagen gegen die Doku der Anbieter geprüft. Dienste, Einstellungen und Design auch im Code (`'consent'` in der Website-Konfiguration).
 

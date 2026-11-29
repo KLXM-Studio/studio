@@ -20,6 +20,9 @@ use LogicException;
  */
 final class Ports
 {
+    /** Version of the core (hosts can check the major version) */
+    public const VERSION = '2.0.0-beta.1';
+
     private static ?Store $store = null;
     private static ?Texts $texts = null;
     private static ?Links $links = null;

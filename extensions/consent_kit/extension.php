@@ -56,7 +56,7 @@ if (!function_exists('consent_has')) {
 return [
     'name' => 'consent_kit',
     'label' => 'Consent-Kit (Cookie-Einwilligung)',
-    'version' => '2.1.0',
+    'version' => '2.2.0',
     'requires' => '>=1.0.0',
     'description' => 'Einwilligungsverwaltung: Dienste aus geprüften Vorlagen, barrierefreier Hinweis im Design der Website, 2-Klick-Platzhalter, Google Consent Mode v2, GPC, Protokoll ohne IP-Adresse. Port des REDAXO-AddOns consent_kit (MIT).',
     'author' => 'KLXM Crossmedia GmbH and contributors',
@@ -80,6 +80,8 @@ return [
         foreach ((array) ($cc['services'] ?? []) as $key => $data) Klxm\ConsentKitBase\Config::service((string) $key, (array) $data);
         if (!empty($cc['settings'])) Klxm\ConsentKitBase\Config::settings((array) $cc['settings']);
         if (!empty($cc['design'])) Klxm\ConsentKitBase\Config::design((array) $cc['design']);
+        // Open Cookie Database dieser Website (Verwaltung → Scanner → „laden“), sonst die mitgelieferte
+        if (is_file($ocd = Klxm\Consent\AdminController::catalogFile())) Klxm\ConsentKitBase\Catalog::useFile($ocd);
         $x->migration(1, fn(Core\Database $db) => Klxm\Consent\Host\Store::migrate($db));
         $x->migration(2, fn(Core\Database $db) => Klxm\Consent\Host\Store::migrateEmbedOnly($db));
         // Schritt 3 (Kern 8264425, rechtliche Prüfliste): Drittland je Dienst – additiv, aus der Vorlage übernommen
@@ -91,14 +93,16 @@ return [
             'perm' => 'consent.manage', 'feature' => 'consent', 'description' => 'Dienste, Texte und Darstellung des Cookie-Hinweises, Protokoll']);
 
         // Website: Konfiguration + Skript nur auf Websites mit aktivem, einwilligungspflichtigem Dienst
-        $x->htmlFilter(fn(string $html, array $ctx) => Klxm\ConsentKitBase\Consent::filterHtml($html, $ctx));
+        // Einbettungen bekannter Dienste im fertigen HTML automatisch hinter Platzhalter (Einstellung auto_embeds)
+        $x->htmlFilter(fn(string $html, array $ctx) => Klxm\ConsentKitBase\Consent::filterHtml(
+            Klxm\ConsentKitBase\Consent::enabled() && !empty(Klxm\ConsentKitBase\Consent::settings()['auto_embeds']) ? Klxm\ConsentKitBase\Consent::filterEmbeds($html) : $html, $ctx));
         // CSP: Hosts eines Dienstes erst nach Einwilligung (Cookie dieser Anfrage); iframe-Hosts aktiver Dienste für den Platzhalter
         $x->csp(fn() => Klxm\ConsentKitBase\Consent::cspSources());
         // „Datenschutz-Einstellungen“ in der Rechtliches-Zeile der Fußbereiche der Kits (footer_links())
         $x->footerLinks(fn() => Klxm\ConsentKitBase\Consent::footerLinks());
 
         // Block „Externer Inhalt (mit Einwilligung)“: Karten-, Social-Media- und Audio-Einbettungen als 2-Klick-Platzhalter
-        $x->blocks(['consent_embed' => Klxm\Consent\Block::definition()]);
+        $x->blocks(['consent_embed' => Klxm\Consent\Block::definition(), 'consent_overview' => Klxm\Consent\Block::overviewDefinition()]);
 
         $x->routes(function (Core\Http\Router $r): void {
             // Website (ohne Sitzung, ohne Cookies bis zur Entscheidung)
@@ -122,6 +126,12 @@ return [
             $r->get('/admin/consent/settings', [$c, 'settings'], $p);
             $r->post('/admin/consent/settings', [$c, 'saveSettings'], $p);
             $r->post('/admin/consent/reask', [$c, 'reask'], $p);
+            $r->get('/admin/consent/texts', [$c, 'texts'], $p);
+            $r->post('/admin/consent/texts', [$c, 'saveTexts'], $p);
+            $r->get('/admin/consent/scanner', [$c, 'scanner'], $p);
+            $r->post('/admin/consent/scan', [$c, 'scan'], $p);
+            $r->post('/admin/consent/catalog', [$c, 'catalog'], $p);
+            $r->post('/admin/consent/io/services', [$c, 'importServices'], $p);
             $r->get('/admin/consent/design', [$c, 'design'], $p);
             $r->post('/admin/consent/design', [$c, 'saveDesign'], $p);
             $r->get('/admin/consent/log', [$c, 'log'], $p);

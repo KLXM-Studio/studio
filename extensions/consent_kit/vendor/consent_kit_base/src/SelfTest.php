@@ -28,6 +28,9 @@ final class SelfTest
             $t->http(Ports::store());
             $t->config();
             $t->legal(Ports::store());
+            $t->hosts(Ports::store());
+            $t->embeds();
+            $t->tools(Ports::store());
         }
         echo "\nconsent:selftest: {$t->ok} ok, {$t->fail} Fehler\n";
         return $t->fail ? 1 : 0;
@@ -212,5 +215,156 @@ final class SelfTest
         $issues = Consent::necessaryIssues(['services' => ['matomo' => ['grp' => 'necessary', 'gcm' => [], 'hosts' => ['script' => ['https://stats.example.org']]]]]);
         $this->check(isset($issues['matomo']), 'Warnung: Statistik-Dienst in „Notwendig“');
         $this->check(Consent::necessaryIssues(['services' => ['own' => ['grp' => 'necessary', 'gcm' => [], 'hosts' => []]]]) === [], 'eigener notwendiger Dienst ohne fremde Hosts: keine Warnung');
+    }
+
+    /** What hosts need (REDAXO 5/6, Studio): cookie name, own texts, languages of purposes, hooks, marker, nonce */
+    private function hosts(Testing\MemoryPorts $p): void
+    {
+        echo "Für die Hüllen (Cookie-Name, Texte, Haken, Ausgabe)\n";
+        Config::cookie('consent_kit');
+        [, $h] = Http::save(['action' => 'accept_all', 'accepted' => ['matomo']], ['HTTP_SEC_FETCH_SITE' => 'same-origin'], 'example.org', true);
+        $this->check(str_starts_with($h['Set-Cookie'] ?? '', 'consent_kit='), 'Cookie-Name einstellbar (REDAXO 5 behält „consent_kit“)');
+        Config::reset();
+        $p->settings['texts'] = ['de' => ['accept_all' => 'Einverstanden', 'group_statistics' => 'Reichweitenmessung', 'unknown_key' => 'x']];
+        Consent::flush();
+        $b = Compiler::build('main', 'de');
+        $names = array_column($b['groups'], 'name', 'key');
+        $this->check(Consent::texts('de')['accept_all'] === 'Einverstanden' && !isset(Consent::texts('de')['unknown_key']), 'eigene Texte je Sprache, unbekannte Schlüssel entfallen');
+        $this->check(($names['statistics'] ?? '') === 'Reichweitenmessung', 'eigener Name einer Gruppe');
+        unset($p->settings['texts']);
+        Consent::flush();
+        $nl = Compiler::build('main', 'nl');
+        $p->languages = ['de', 'en', 'nl'];
+        Consent::flush();
+        $nl = Compiler::build('main', 'nl');
+        $purposes = array_column($nl['services']['matomo']['items'] ?? [], 'purpose');
+        $this->check($purposes !== [] && $purposes[0] !== '' && $purposes[0] !== ($b['services']['matomo']['items'][0]['purpose'] ?? null), 'Zweck der Speichereinträge auch auf Niederländisch');
+        $p->languages = ['de', 'en'];
+        $seen = [];
+        Config::listen(function (array $row) use (&$seen): void { $seen[] = $row['action']; });
+        Config::filter(fn (array $cfg): array => ['layout' => 'bar'] + $cfg);
+        Http::save(['action' => 'reject_all'], ['HTTP_SEC_FETCH_SITE' => 'same-origin'], 'example.org', true);
+        $this->check($seen === ['reject_all'], 'Haken nach dem Speichern (z. B. CONSENT_KIT_SAVED)');
+        $tags = Consent::headTags(['nonce' => 'abc']);
+        $this->check(str_contains($tags, 'nonce="abc"') && str_contains($tags, '"layout":"bar"'), 'Nonce am Skript, Filter der Konfiguration (z. B. CONSENT_KIT_CONFIG)');
+        $html = Consent::filterHtml('<html><head><title>x</title>' . Consent::MARKER . '<script src="a.js"></script></head><body></body></html>', []);
+        $this->check(strpos($html, 'cms-consent-config') < strpos($html, 'a.js') && !str_contains($html, Consent::MARKER), 'Platzmarke im Template bestimmt die Stelle');
+        Config::reset();
+        $p->settings['gcm'] = 'off';
+        Consent::flush();
+        $this->check(Consent::config(Compiler::build('main', 'de'))['gcm'] === null, 'Consent Mode abschaltbar');
+        unset($p->settings['gcm']);
+        Consent::flush();
+    }
+
+    /** Embeds in finished HTML and the overview for the privacy policy */
+    private function embeds(): void
+    {
+        echo "Einbettungen und Übersicht\n";
+        $html = '<p>Video:</p><oembed url="https://www.youtube.com/watch?v=abcdefghijk"></oembed><iframe src="https://www.example.net/x"></iframe><template><iframe src="https://www.youtube-nocookie.com/embed/abcdefghijk"></iframe></template>';
+        $out = Consent::filterEmbeds($html);
+        $this->check(str_contains($out, '<consent-embed service="youtube"') && substr_count($out, '<consent-embed') === 1, '<oembed> von YouTube → Platzhalter');
+        $this->check(str_contains($out, '<iframe src="https://www.example.net/x"></iframe>'), 'unbekannter Anbieter bleibt unverändert');
+        $this->check(substr_count($out, '<template>') === 2, 'Inhalt in <template> wird nicht doppelt verpackt');
+        $ov = Consent::overview('de');
+        $this->check(str_contains($ov, 'consent-overview') && str_contains($ov, 'Matomo') && str_contains($ov, '<table'), 'Übersicht der Dienste mit Speichereinträgen');
+    }
+
+    /** Tools: Open Cookie Database, scanner, imports (consent_manager, JSON exports) – runs last, adds services */
+    private function tools(Testing\MemoryPorts $p): void
+    {
+        echo "Werkzeuge (Catalog, Scanner, Import)\n";
+        $this->check(Catalog::count() > 1000 && '' !== (string) (Catalog::meta()['sha256'] ?? ''), 'Open Cookie Database liegt bei (' . Catalog::count() . ' Einträge, Stand ' . (Catalog::meta()['date'] ?? '?') . ')');
+        $ga = Catalog::lookup('_ga');
+        $this->check($ga !== null && $ga['platform'] === 'Google Analytics' && !$ga['wildcard'] && $ga['group'] === 'statistics' && $ga['preset'] === 'google_analytics', '_ga: Google Analytics, Statistik, Vorlage google_analytics');
+        $w = Catalog::lookup('_ga_ABC123XYZ');
+        $this->check($w !== null && $w['wildcard'] && $w['pattern'] === '_ga_*' && $w['duration'] === ['value' => 2, 'unit' => 'years'], '_ga_ABC123XYZ: Platzhalter-Eintrag „_ga_*“, Laufzeit 2 Jahre');
+        $gat = Catalog::lookup('_gat_UA-12345-1');
+        $this->check($gat !== null && $gat['wildcard'] && str_starts_with('_gat_UA-12345-1', rtrim($gat['pattern'], '*')), 'Platzhalter: längster passender Anfang (_gat_UA-12345-1)');
+        $this->check(Catalog::lookup('ck_selftest_unknown_9') === null && Catalog::lookup('') === null, 'unbekannter Name → kein Treffer');
+        $this->check(Catalog::duration('13 months') === ['value' => 13, 'unit' => 'months'] && Catalog::duration('Session')['unit'] === 'session' && Catalog::duration('varies') === null, 'Laufzeit der Datenbank wird gelesen, Unklares bleibt offen');
+        $mini = "ID,Platform,Category,Cookie / Data Key name,Domain,Description,Retention period,Data Controller,User Privacy & GDPR Rights Portals,Wildcard match\n"
+            . "1,Example,Marketing,ex_,example.net,\"Test, with comma\",30 days,Example Inc.,https://example.net/privacy,1\n2,Example,Functional,ex_fixed,,Fixed,session,Example Inc.,,0\n";
+        $rows = Catalog::parse($mini);
+        $this->check(count($rows) === 2 && $rows[0]['wildcard'] && $rows[0]['description'] === 'Test, with comma' && Catalog::pattern($rows[0]) === 'ex_*', 'CSV-Parser: Anführungszeichen, Platzhalter-Spalte');
+        $bad = false;
+        try { Catalog::parse("a,b\n1,2\n"); } catch (\InvalidArgumentException) { $bad = true; }
+        $this->check($bad, 'fremde CSV wird abgelehnt');
+        $this->check(Catalog::matches('_pk_id*', '_pk_id.1.abcd') && !Catalog::matches('_pk_id*', 'x_pk_id') && Catalog::search('_hjSession') !== [], 'Muster mit * und Suche');
+
+        // scanner: matomo + youtube are active (http()), Google Analytics exists but is inactive
+        $p->saveService(0, Presets::toService('google_analytics'));
+        Consent::flush();
+        $r = Scanner::lookup([['name' => '_pk_id.1.abcd', 'type' => 'cookie', 'days' => 395], ['name' => '_gid', 'type' => 'cookie'], '_fbp', Consent::cookieName(), ['name' => 'ck_selftest_unknown_9', 'type' => 'local_storage'], ['name' => '_pk_ses.1.abcd', 'type' => 'cookie', 'days' => 30]]);
+        $by = array_column($r, null, 'name');
+        $this->check(($by['_pk_id.1.abcd']['status'] ?? '') === 'known' && ($by['_pk_id.1.abcd']['service']['key'] ?? '') === 'matomo' && !$by['_pk_id.1.abcd']['deviates'], 'Scanner: _pk_id.* gehört zum vorhandenen Dienst Matomo (bekannt)');
+        $this->check($by['_pk_ses.1.abcd']['deviates'] ?? false, 'Scanner: abweichende Laufzeit wird gemeldet');
+        $this->check(($by['_gid']['status'] ?? '') === 'assignable' && ($by['_gid']['service']['key'] ?? '') === 'google_analytics' && ($by['_gid']['item']['name'] ?? '') === '_gid', 'Scanner: _gid fehlt beim vorhandenen Dienst (zuordenbar, Eintrag vorgeschlagen)');
+        $this->check(($by['_fbp']['status'] ?? '') === 'assignable' && $by['_fbp']['service'] === null && $by['_fbp']['preset'] === 'meta_pixel', 'Scanner: _fbp → neuer Dienst aus der Vorlage Meta Pixel');
+        $this->check(($by[Consent::cookieName()]['service']['key'] ?? '') === '_consent', 'Scanner: eigener Cookie des Hinweises ist bekannt');
+        $this->check(($by['ck_selftest_unknown_9']['status'] ?? '') === 'unknown', 'Scanner: unbekannter Eintrag');
+        $rep = Scanner::report([['name' => '_ga'], ['name' => '_gid'], ['name' => '_fbp']], [['host' => 'www.youtube-nocookie.com', 'kind' => 'frame'], ['host' => 'cdn.example.net'], ['host' => 'example.org'], ['host' => 'javascript:alert(1)']]);
+        $hosts = array_column($rep['hosts'], null, 'host');
+        $this->check(($hosts['www.youtube-nocookie.com']['service']['key'] ?? '') === 'youtube' && ($hosts['cdn.example.net']['status'] ?? '') === 'unknown' && !isset($hosts['example.org']) && count($hosts) === 2, 'Scanner: fremde Hosts zugeordnet, eigene und ungültige entfallen');
+        $sug = $rep['suggestions'];
+        $this->check(in_array('meta_pixel', array_column($sug['new_services'], 'preset'), true) && ($sug['missing_items'][0]['service'] ?? '') === 'google_analytics' && ($sug['inactive'][0]['service'] ?? '') === 'google_analytics', 'Vorschläge: neuer Dienst, fehlender Eintrag, inaktiver Dienst');
+        $post = ['page' => '/', 'entries' => [['name' => '_ga', 'type' => 'cookie']], 'hosts' => []];
+        [$st] = Http::scan($post, ['HTTP_SEC_FETCH_SITE' => 'same-origin'], 'example.org');
+        $this->check($st === 403, 'Scan-Endpunkt ohne Recht → 403');
+        $p->manage = true;
+        [$st] = Http::scan($post, ['HTTP_SEC_FETCH_SITE' => 'cross-site'], 'example.org');
+        $this->check($st === 403, 'Scan-Endpunkt von fremder Seite → 403');
+        [$st, $h, $body] = Http::scan($post, ['HTTP_SEC_FETCH_SITE' => 'same-origin'], 'example.org');
+        $d = json_decode($body, true);
+        $this->check($st === 200 && ($d['ok'] ?? false) && ($d['entries'][0]['status'] ?? '') === 'known' && str_contains($h['Content-Type'], 'json'), 'Scan-Endpunkt mit Recht → JSON mit Ergebnis');
+        $p->manage = false;
+        $labels = Scanner::labels();
+        $this->check(isset($labels['known'], $labels['assignable'], $labels['unknown'], $labels['type_cookie']), 'Beschriftungen für das Scanner-Skript');
+
+        // consent_manager (invented sample data)
+        $cm = [
+            'cookiegroups' => [
+                ['uid' => 'required', 'clang_id' => 1, 'required' => '|1|', 'name' => 'Notwendig', 'description' => '', 'cookie' => '|consentmanager|phpsessid|', 'script' => ''],
+                ['uid' => 'statistics', 'clang_id' => 1, 'required' => '', 'name' => 'Reichweite', 'description' => '', 'cookie' => '|google-analytics-4|matomo|', 'script' => ''],
+                ['uid' => 'statistics', 'clang_id' => 2, 'required' => '', 'name' => 'Statistics', 'description' => '', 'cookie' => '|google-analytics-4|matomo|', 'script' => ''],
+                ['uid' => 'werkzeuge', 'clang_id' => 1, 'required' => '', 'name' => 'Werkzeuge', 'description' => '', 'cookie' => '|chat-widget|', 'script' => '<script>x()</script>'],
+            ],
+            'cookies' => [
+                ['uid' => 'consentmanager', 'clang_id' => 1, 'service_name' => 'Consent Manager', 'definition' => "-\n name: consentmanager\n time: \"1 Jahr\"\n desc: \"Einwilligung\""],
+                ['uid' => 'phpsessid', 'clang_id' => 1, 'service_name' => 'Sitzung', 'provider' => 'Diese Website', 'definition' => "-\n name: PHPSESSID\n time: \"Session\"\n desc: \"Sitzung\""],
+                ['uid' => 'google-analytics-4', 'clang_id' => 1, 'service_name' => 'Google Analytics', 'provider' => 'Google', 'provider_link_privacy' => 'https://policies.google.com/privacy',
+                    'definition' => "-\n name: _ga\n time: \"2 Jahre\"\n desc: \"Unterscheidet Besucher\"\n-\n name: _ga_*\n time: \"14 Tage / 1 Jahr\"\n desc: 'Sitzung'", 'script' => '<script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST"></script>'],
+                ['uid' => 'google-analytics-4', 'clang_id' => 2, 'service_name' => 'Google Analytics', 'definition' => "- name: _ga\n  time: \"2 years\"\n  desc: \"Distinguishes visitors\""],
+                ['uid' => 'matomo', 'clang_id' => 1, 'service_name' => 'Matomo', 'definition' => ''],
+                ['rex_consent_manager_cookie.uid' => 'chat-widget', 'rex_consent_manager_cookie.clang_id' => 1, 'rex_consent_manager_cookie.service_name' => 'Chat', 'rex_consent_manager_cookie.script' => '<script src="https://chat.example.net/w.js"></script>', 'rex_consent_manager_cookie.script_unselect' => '<script>chat.off();</script>', 'rex_consent_manager_cookie.definition' => ''],
+                ['uid' => 'ohne-gruppe', 'clang_id' => 1, 'service_name' => 'Ohne Gruppe', 'definition' => ''],
+            ],
+            'domains' => [['uid' => 'www.example.org'], ['uid' => 'example.org']],
+        ];
+        $imp = Import\ConsentManager::fromArray($cm, [1 => 'de', 2 => 'en']);
+        $svc = array_column($imp['services'], null, 'skey');
+        $this->check(array_keys($svc) === ['phpsessid', 'google_analytics_4', 'chat_widget', 'ohne_gruppe'] && in_array('matomo', array_map(static fn ($s) => explode(':', $s)[0], $imp['skipped']), true), 'consent_manager: Dienste übernommen, eigener Cookie entfällt, vorhandener Schlüssel übersprungen');
+        $g = $svc['google_analytics_4'] ?? [];
+        $this->check(($svc['phpsessid']['grp'] ?? '') === 'necessary' && ($g['grp'] ?? '') === 'statistics' && ($svc['chat_widget']['grp'] ?? '') === 'functional', 'consent_manager: Gruppen → feste Gruppen (required, statistics, eigene → functional)');
+        $this->check(($g['preset'] ?? '') === 'google_analytics' && count($g['items'] ?? []) === 2 && ($g['items'][0]['unit'] ?? '') === 'years' && ($g['items'][0]['purpose']['en'] ?? '') === 'Distinguishes visitors' && str_contains($g['html_head'] ?? '', 'gtag/js') && ($g['third_country'] ?? '') !== '', 'consent_manager: Cookies → Einträge je Sprache, Skript → html_head, Vorlage ergänzt Angaben');
+        $this->check(($svc['chat_widget']['js_revoke'] ?? '') === 'chat.off();' && in_array('https://chat.example.net', $svc['chat_widget']['csp']['script'] ?? [], true), 'consent_manager: script_unselect → js_revoke, Hosts des Codes für die CSP');
+        $this->check(array_filter($imp['services'], static fn ($s) => $s['active']) === [] && ($imp['texts']['de']['group_statistics'] ?? '') === 'Reichweite' && !isset($imp['texts']['en']) && $imp['domains'] === ['example.org'], 'consent_manager: alles inaktiv, geänderter Gruppenname als eigener Text, Domains');
+        $joined = implode("\n", $imp['notes']);
+        $this->check(str_contains($joined, '_ga_*') && str_contains($joined, 'werkzeuge') && str_contains($joined, 'ohne_gruppe'), 'consent_manager: Bericht nennt unklare Laufzeit, Gruppen-Skript, Dienst ohne Gruppe');
+        $saved = Import\Services::save($imp['services']);
+        $again = Import\Services::save($imp['services']);
+        $this->check(count($saved['saved']) === 4 && $again['saved'] === [] && count($again['skipped']) === 4 && $p->serviceByKey('chat_widget')['active'] === false, 'Import speichert über den Store, nie doppelt, inaktiv');
+
+        // JSON exports: consent_kit for REDAXO 5 (preset format) and consent_manager
+        $export = json_encode(['services' => [
+            Presets::fromService(Schema::decodeService(Presets::toService('hotjar') + ['id' => 0])),
+            ['key' => 'own_widget', 'name' => 'Widget', 'group' => 'tracking', 'items' => [['type' => 'local_storage', 'name' => 'w_*', 'host' => '', 'duration' => ['value' => 0, 'unit' => 'persistent'], 'purpose' => ['de' => 'Zustand']]]],
+            ['key' => 'Bad Key!', 'name' => '', 'group' => 'statistics'],
+        ]]);
+        $j = Import\Json::fromString((string) $export);
+        $js = array_column($j['services'], null, 'skey');
+        $this->check(isset($js['hotjar'], $js['own_widget']) && $js['hotjar']['preset'] === 'hotjar' && $js['own_widget']['preset'] === '' && $js['own_widget']['grp'] === 'functional' && ($js['own_widget']['items'][0]['type'] ?? '') === 'local_storage' && count($j['skipped']) === 1, 'JSON-Export (REDAXO 5): Dienste übernommen, unbekannte Gruppe → functional, Ungültiges übersprungen');
+        $viaJson = Import\Json::fromString((string) json_encode($cm), [1 => 'de'], []);
+        $this->check(count($viaJson['services']) === 5, 'JSON-Export von consent_manager wird erkannt');
     }
 }

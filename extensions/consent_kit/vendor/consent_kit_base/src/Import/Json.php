@@ -1,0 +1,77 @@
+<?php
+// SPDX-License-Identifier: MIT
+declare(strict_types=1);
+
+namespace Klxm\ConsentKitBase\Import;
+
+use InvalidArgumentException;
+use Klxm\ConsentKitBase\I18n;
+use Klxm\ConsentKitBase\Presets;
+use Klxm\ConsentKitBase\Schema;
+
+/**
+ * Import of service exports as services (not as presets – that is {@see Presets::import()}):
+ *  - consent_kit for REDAXO 5 („Als Vorlage exportieren“, lib/PresetIo.php) and the core ({@see Presets::fromService()}):
+ *    {"services": [{key, name, group, provider, privacy_url, description, params, html_head … items, sources}]}
+ *  - a JSON export of consent_manager ({"cookiegroups": […], "cookies": […]}) → {@see ConsentManager::fromArray()}
+ *
+ * Exports carry no entered values (IDs, keys) – the placeholders stay and must be filled in; services start inactive.
+ * Groups of REDAXO 5 that the core does not know go to the group of the matching preset, a similar group or functional.
+ */
+final class Json
+{
+    /**
+     * @param array<int, string> $clangCodes only for consent_manager exports (clang_id => code)
+     * @param list<string>|null $existing keys of services already on the website (null: ask the Store port)
+     * @return array{services: list<array<string, mixed>>, texts: array, domains: list<string>, imported: list<string>, skipped: list<string>, notes: list<string>}
+     */
+    public static function fromString(string $json, array $clangCodes = [], ?array $existing = null): array
+    {
+        $data = json_decode($json, true);
+        if (is_array($data) && ConsentManager::looksLike($data)) {
+            return ConsentManager::fromArray($data, $clangCodes, $existing);
+        }
+        if (!is_array($data) || !is_array($data['services'] ?? null)) {
+            throw new InvalidArgumentException(I18n::admin('Die Datei ist kein Export von consent_kit oder consent_manager (erwartet: JSON mit „services“ bzw. „cookies“).'));
+        }
+        $existing ??= Services::existing();
+        $out = $imported = $skipped = $notes = [];
+        foreach (array_values($data['services']) as $i => $p) {
+            $label = '#' . ($i + 1) . (is_array($p) ? ' ' . (string) ($p['key'] ?? '') : '');
+            if (!is_array($p)) {
+                $skipped[] = $label . ': ' . I18n::admin('kein Objekt');
+                continue;
+            }
+            $p['key'] = Services::key((string) ($p['key'] ?? ''));
+            $known = '' !== $p['key'] ? Presets::get($p['key']) : null;
+            $group = (string) ($p['group'] ?? '');
+            if ('' !== $group && !isset(Schema::GROUPS[$group])) {
+                $target = isset(ConsentManager::GROUPS[$group]) ? ConsentManager::GROUPS[$group] : (string) ($known['group'] ?? 'functional');
+                $notes[] = I18n::admin('{key}: eigene Gruppe „{old}“ → „{group}“, bitte prüfen.', ['key' => $p['key'], 'old' => $group, 'group' => I18n::admin(Schema::GROUPS[$target][0])]);
+                $p['group'] = $target;
+            }
+            $err = Presets::validate($p);
+            if (null !== $err) {
+                $skipped[] = $label . ': ' . $err;
+                continue;
+            }
+            if (in_array($p['key'], $existing, true) || in_array($p['key'], $imported, true)) {
+                $skipped[] = I18n::admin('{key}: Schlüssel existiert bereits, übersprungen.', ['key' => $p['key']]);
+                continue;
+            }
+            // the CSP hosts of the bundled preset when the export has none (R5 has no CSP field)
+            if (empty($p['csp']) && null !== $known) {
+                $p['csp'] = $known['csp'] ?? [];
+            }
+            $svc = Presets::serviceFrom($p);
+            $svc['preset'] = null !== $known ? $p['key'] : '';
+            $out[] = $svc;
+            $imported[] = $p['key'];
+            if ([] !== $svc['param_defs']) {
+                $notes[] = I18n::admin('{key}: Angaben ({fields}) bitte eintragen – Exporte enthalten keine Werte.', ['key' => $p['key'], 'fields' => implode(', ', array_map(static fn ($d): string => (string) ($d['key'] ?? ''), $svc['param_defs']))]);
+            }
+        }
+
+        return ['services' => $out, 'texts' => [], 'domains' => [], 'imported' => $imported, 'skipped' => $skipped, 'notes' => $notes];
+    }
+}

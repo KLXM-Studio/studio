@@ -9,6 +9,19 @@ use Klxm\ConsentKitBase\Consent;
 /** Block „Externer Inhalt (mit Einwilligung)“ – Blockformat von Studio (Ausgabe: blocks/consent_embed.php) */
 final class Block
 {
+    /** Block „Cookie-Übersicht“ für die Datenschutzerklärung: alle aktiven Dienste mit Anbieter, Zweck, Drittland und Einträgen */
+    public static function overviewDefinition(): array
+    {
+        return [
+            'label' => 'Cookie-Übersicht (Datenschutzerklärung)', 'icon' => 'cookie', 'group' => 'Text',
+            'help' => 'Listet alle aktiven Dienste der Cookie-Einwilligung mit Anbieter, Zweck, Drittland, Datenschutzerklärung und Cookies – immer aktuell, für die Datenschutzerklärung.',
+            'fields' => [
+                ['name' => 'title', 'label' => 'Überschrift (optional)', 'type' => 'text'],
+                ['name' => 'intro', 'label' => 'Einleitung (optional)', 'type' => 'textarea', 'rows' => 3],
+            ],
+        ];
+    }
+
     public static function definition(): array
     {
         $opts = [];
