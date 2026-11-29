@@ -31,6 +31,10 @@ final class Json
         if (is_array($data) && ConsentManager::looksLike($data)) {
             return ConsentManager::fromArray($data, $clangCodes, $existing);
         }
+        // a bare list of services (without the wrapper {"services": …}) is accepted as well
+        if (is_array($data) && array_is_list($data) && $data !== [] && is_array($data[0]) && isset($data[0]['key'])) {
+            $data = ['services' => $data];
+        }
         if (!is_array($data) || !is_array($data['services'] ?? null)) {
             throw new InvalidArgumentException(I18n::admin('Die Datei ist kein Export von consent_kit oder consent_manager (erwartet: JSON mit „services“ bzw. „cookies“).'));
         }

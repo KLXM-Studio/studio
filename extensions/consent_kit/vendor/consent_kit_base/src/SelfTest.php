@@ -30,6 +30,7 @@ final class SelfTest
             $t->legal(Ports::store());
             $t->hosts(Ports::store());
             $t->embeds();
+            $t->bareList();
             $t->tools(Ports::store());
         }
         echo "\nconsent:selftest: {$t->ok} ok, {$t->fail} Fehler\n";
@@ -366,5 +367,13 @@ final class SelfTest
         $this->check(isset($js['hotjar'], $js['own_widget']) && $js['hotjar']['preset'] === 'hotjar' && $js['own_widget']['preset'] === '' && $js['own_widget']['grp'] === 'functional' && ($js['own_widget']['items'][0]['type'] ?? '') === 'local_storage' && count($j['skipped']) === 1, 'JSON-Export (REDAXO 5): Dienste übernommen, unbekannte Gruppe → functional, Ungültiges übersprungen');
         $viaJson = Import\Json::fromString((string) json_encode($cm), [1 => 'de'], []);
         $this->check(count($viaJson['services']) === 5, 'JSON-Export von consent_manager wird erkannt');
+    }
+
+    /** Import of a bare list of services (without {"services": …}) */
+    private function bareList(): void
+    {
+        echo "Import ohne Hülle {\"services\": …}\n";
+        $r = Import\Json::fromString('[{"key":"bare_test","name":"Test","group":"functional"}]', [], []);
+        $this->check(array_column($r['services'], 'skey') === ['bare_test'], 'nackte Liste von Diensten wird angenommen');
     }
 }

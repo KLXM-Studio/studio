@@ -157,9 +157,12 @@ Texte auf der Website: Deutsch, Englisch, Niederländisch, Italienisch, Französ
 
 ## Vorlagen
 
-`presets/*.json` (Format: `presets/FORMAT.md`, kompatibel mit dem AddOn), eigene je Website in
-`storage/…/consent/presets/*.json` (Verwaltung → Eigene Vorlagen: Import/Export). Zusätzliches Feld `csp`
-(`{script, connect, img, frame}`) für CSP-Hosts.
+Die Vorlagen kommen aus dem gemeinsamen Kern (`vendor/consent_kit_base/presets/*.json`, Format `presets/FORMAT.md`) und
+gelten gleich für Studio, REDAXO 6 und REDAXO 5; eigene je Website in `storage/…/consent/presets/*.json` (Verwaltung →
+Import & Vorlagen). Zusätzliches Feld `csp` (`{script, connect, img, frame}`) für CSP-Hosts.
+
+**Neue oder geänderte Dienste** bitte nur bei [KLXM/consent_kit_base](https://github.com/KLXM/consent_kit_base) einreichen
+(siehe dort `CONTRIBUTING.md`) – Studio übernimmt sie mit `tools/base-update.php`.
 
 ## Gemeinsamer Kern (klxm/consent_kit_base)
 
