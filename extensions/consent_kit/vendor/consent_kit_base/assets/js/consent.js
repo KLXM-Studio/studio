@@ -169,9 +169,20 @@
   w.cmsConsent = api;
   w.ConsentKit = w.ConsentKit || api;   // gleiche Schnittstelle wie das REDAXO-AddOn
 
+  const openLinks = 'a[href="#cookie-einstellungen"], a[href="#cookie-settings"], a[href="#consent-kit"], [data-consent-open], [data-consent-kit-open], .consent-kit-open';
+  const hasOpenLink = () => !!d.querySelector(openLinks);
+  api._.hasOpenLink = hasOpenLink;
+  /** Decisions that could not be logged last time: send again */
+  const flushPending = () => store(() => {
+    const q = JSON.parse(localStorage.getItem(cfg.pendingKey) || '[]');
+    if (!q.length) return;
+    localStorage.removeItem(cfg.pendingKey);
+    for (const body of q) fetch(cfg.endpoint, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+  });
+
   // Einstellungen öffnen: Link im Fußbereich (#cookie-einstellungen), data-consent-open, Klassen des AddOns
   d.addEventListener('click', e => {
-    const o = e.target.closest?.('a[href="#cookie-einstellungen"], a[href="#cookie-settings"], a[href="#consent-kit"], [data-consent-open], [data-consent-kit-open], .consent-kit-open');
+    const o = e.target.closest?.(openLinks);
     if (!o) return;
     e.preventDefault();
     api.open('settings');
@@ -196,11 +207,12 @@
 
   const start = async () => {
     if (cfg.def && !cfg.preview) await script(codeUrl('_', 'd'));
+    if (!cfg.preview) flushPending();
     apply();
     emit('ready');
     new MutationObserver(() => activate()).observe(d.body, { childList: true, subtree: true });
     const need = optional.length > 0 && needsDecision() && !autoRejected() && (!dismissed() || cfg.preview) && !suppressed();
-    if (need || cfg.trigger || d.querySelector('consent-embed')) {
+    if (need || cfg.trigger || d.querySelector('consent-embed') || (state && optional.length && !hasOpenLink())) {
       const u = await ui();
       if (u && need) u.open('banner');
     }

@@ -152,7 +152,8 @@ final class Design
     /** Base CSS of the component (assets/css/consent.css of the core) */
     private static function builtCss(): string
     {
-        return dirname(__DIR__) . '/assets/css/consent.css';
+        $f = Ports::registered() ? Ports::context()->assetPath('css/consent.css') : '';
+        return is_file($f) ? $f : dirname(__DIR__) . '/assets/css/consent.css';
     }
 
     public static function version(): string

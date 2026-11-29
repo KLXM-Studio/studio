@@ -41,9 +41,15 @@ final class Schema
         'retention' => 1095,          // Tage, 0 = nie löschen
         'privacy' => '',              // Link (page:ID, /pfad, https://…); leer = Einstellung des Kits
         'imprint' => '',
+        'consent_id' => false,        // ID in the cookie (links log entries of one visitor); default off – DSK OH Digitale Dienste Rn. 84
+        'intro' => [],                // own first-layer text per language code ['de' => '…']; empty = text of the core
+        'summary' => true,            // first layer: purposes, number of providers, third countries (DSK Rn. 53, 119)
     ];
 
     /** Columns holding JSON in a service row */
+    /** Text columns besides the code fields */
+    public const TEXT_COLUMNS = ['skey', 'grp', 'name', 'provider', 'privacy_url', 'preset', 'verified', 'third_country'];
+
     public const JSON_COLUMNS = ['description', 'params', 'param_defs', 'gcm', 'embed_hosts', 'csp', 'items', 'events', 'variants', 'hosts', 'sources', 'note'];
 
     /** Database row of a service → array for the core (JSON decoded, types, CSP keys) */
@@ -60,7 +66,7 @@ final class Schema
         foreach (self::CODE_FIELDS as $k) {
             $r[$k] = (string) ($r[$k] ?? '');
         }
-        foreach (['skey', 'grp', 'name', 'provider', 'privacy_url', 'preset', 'verified'] as $k) {
+        foreach (self::TEXT_COLUMNS as $k) {
             $r[$k] = (string) ($r[$k] ?? '');
         }
         $r['csp'] += ['script' => [], 'connect' => [], 'img' => [], 'frame' => []];
@@ -76,7 +82,7 @@ final class Schema
     public static function encodeService(array $data): array
     {
         $row = [];
-        foreach (['skey', 'grp', 'name', 'provider', 'privacy_url', 'preset', 'verified'] as $k) {
+        foreach (self::TEXT_COLUMNS as $k) {
             if (array_key_exists($k, $data)) {
                 $row[$k] = (string) $data[$k];
             }

@@ -27,6 +27,7 @@ final class SelfTest
         if (Ports::registered() && Ports::store() instanceof Testing\MemoryPorts) {
             $t->http(Ports::store());
             $t->config();
+            $t->legal(Ports::store());
         }
         echo "\nconsent:selftest: {$t->ok} ok, {$t->fail} Fehler\n";
         return $t->fail ? 1 : 0;
@@ -180,5 +181,36 @@ final class SelfTest
         $this->check(!isset(Compiler::build('main', 'de')['services']['own_chat']), 'Dienst aus dem Code mit active: false wird nicht ausgeliefert');
         Config::reset();
         $this->check(Consent::settings()['layout'] === Schema::SETTING_DEFAULTS['layout'], 'ohne Code wieder die gespeicherten Werte');
+    }
+
+    /** Rules from the legal checklist (docs/rechtliches.md of consent_kit) */
+    private function legal(Testing\MemoryPorts $p): void
+    {
+        echo "Rechtliche Vorgaben (DSK OH Digitale Dienste)\n";
+        $same = ['HTTP_SEC_FETCH_SITE' => 'same-origin'];
+        [, , $body] = Http::save(['action' => 'accept_all', 'accepted' => ['matomo'], 'id' => '11111111-1111-4111-8111-111111111111'], $same, 'example.org', true);
+        $this->check(json_decode($body, true)['state']['id'] === '', 'Standard: keine ID im Cookie (Rn. 84)');
+        $this->check(end($p->log)['consent_id'] !== '11111111-1111-4111-8111-111111111111', 'Protokoll: eigene, nicht verknüpfbare ID je Eintrag');
+        $p->settings['consent_id'] = true;
+        Consent::flush();
+        [, , $body] = Http::save(['action' => 'accept_all', 'accepted' => ['matomo'], 'id' => '11111111-1111-4111-8111-111111111111'], $same, 'example.org', true);
+        $this->check(json_decode($body, true)['state']['id'] === '11111111-1111-4111-8111-111111111111', 'Einstellung „ID im Cookie“ an: ID bleibt erhalten');
+        unset($p->settings['consent_id']);
+        Consent::flush();
+        $n = $p->logCount();
+        [$st, $h, $body] = Http::save(['action' => 'embed_once', 'accepted' => ['youtube']], $same, 'example.org', true);
+        $this->check($st === 200 && !isset($h['Set-Cookie']) && $p->logCount() === $n + 1 && end($p->log)['action'] === 'embed_once', '„Einmal laden“ wird protokolliert, ohne Cookie');
+        $b = Compiler::build('main', 'de');
+        $this->check(str_contains(Consent::summary($b), 'Statistik') && str_contains(Consent::summary($b), 'Anbieter'), 'erste Ebene nennt Zwecke und Zahl der Anbieter (Rn. 53)');
+        $rev = $p->findRevision(Compiler::revision($b));
+        $this->check(isset($rev['snapshot']['shown']['texts']['intro'], $rev['snapshot']['shown']['layout']['layout']), 'Nachweis: Texte und Darstellung im Stand gespeichert (Rn. 85)');
+        $this->check(str_contains(Consent::texts('de')['withdraw_note'], 'Zukunft'), 'Hinweis: Widerruf wirkt für die Zukunft (Art. 7 Abs. 3 DSGVO)');
+        $p->settings['intro'] = ['de' => 'Eigener Text.'];
+        Consent::flush();
+        $this->check(Consent::texts('de')['intro'] === 'Eigener Text.' && Consent::texts('en')['intro'] !== 'Eigener Text.', 'eigener Einleitungstext je Sprache');
+        unset($p->settings['intro']);
+        $issues = Consent::necessaryIssues(['services' => ['matomo' => ['grp' => 'necessary', 'gcm' => [], 'hosts' => ['script' => ['https://stats.example.org']]]]]);
+        $this->check(isset($issues['matomo']), 'Warnung: Statistik-Dienst in „Notwendig“');
+        $this->check(Consent::necessaryIssues(['services' => ['own' => ['grp' => 'necessary', 'gcm' => [], 'hosts' => []]]]) === [], 'eigener notwendiger Dienst ohne fremde Hosts: keine Warnung');
     }
 }

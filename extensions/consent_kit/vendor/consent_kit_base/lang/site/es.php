@@ -69,4 +69,11 @@ return [
     '{n} Tage' => '{n} días',
     '{title} bei {name} öffnen' => 'Abrir {title} en {name}',
     'Inhalt' => 'contenido',
+    'Zwecke: {purposes}. {providers}.' => 'Finalidades: {purposes}. {providers}.',
+    '1 Anbieter' => '1 proveedor',
+    '{n} Anbieter' => '{n} proveedores',
+    'Einige Anbieter verarbeiten Daten außerhalb der EU bzw. des EWR ({countries}); dort kann ein geringeres Datenschutzniveau bestehen.' => 'Algunos proveedores tratan datos fuera de la UE/EEE ({countries}), donde el nivel de protección de datos puede ser inferior.',
+    'Ein Widerruf wirkt für die Zukunft; die bis dahin erfolgte Verarbeitung bleibt davon unberührt.' => 'La retirada surte efecto para el futuro; el tratamiento realizado hasta entonces no se ve afectado.',
+    'Auswahl gespeichert am {date}' => 'Selección guardada el {date}',
+    'Verarbeitung außerhalb der EU/des EWR' => 'Tratamiento fuera de la UE/EEE',
 ];

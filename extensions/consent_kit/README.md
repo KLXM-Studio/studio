@@ -180,6 +180,41 @@ Seit 2.0.0 ist diese Erweiterung eine Hülle um den gemeinsamen Kern [klxm/conse
   Dienste und Protokolle gelten nach dem Update weiter, eine Datenmigration ist nicht nötig. Neue Felder des Kerns kommen
   additiv (`Host\Store::addColumn`).
 
+## Im Code festlegen
+
+Dienste, Einstellungen und Design lassen sich in der Konfiguration der Website festlegen – sie gewinnen über die Verwaltung
+(Reihenfolge je Dienst: Code > Verwaltung > Vorlage) und erscheinen dort als „Im Code festgelegt“:
+
+```php
+// config/sites/{key}.php bzw. config/config.local.php
+'consent' => [
+    'services' => [
+        'matomo' => ['params' => ['matomo_url' => 'https://stats.example.org/', 'site_id' => '3']],   // aus der Vorlage
+        'mein_chat' => ['name' => 'Chat', 'grp' => 'functional', 'provider' => 'Beispiel GmbH', /* … */],   // eigener Dienst
+    ],
+    'settings' => ['layout' => 'bar', 'open_mode' => 'on_demand'],
+    'design' => ['accent' => '#0B5FFF'],
+],
+```
+
+Erweiterungen melden eigene Dienste in ihrem `boot()` mit `Klxm\ConsentKitBase\Config::service('schluessel', [...])`
+(nur wenn consent_kit aktiv ist: `class_exists(Klxm\ConsentKitBase\Config::class)`).
+
+## Rechtliche Prüfliste (seit 2.1.0)
+
+Maßstab: DSK-Orientierungshilfe Digitale Dienste 1.2 (11/2024), DSGVO, TDDDG, WCAG 2.2 – umgesetzt im Kern:
+
+- **Erste Ebene mit Zusammenfassung:** Zwecke, Zahl der Anbieter und Drittländer (Einstellung „Zusammenfassung im Hinweis“,
+  Standard an); eigener Text je Sprache möglich.
+- **Drittland je Dienst** (Feld im Dienst, aus den Vorlagen übernommen).
+- **Keine Kennung im Cookie** (Standard): Der Cookie enthält nur die Entscheidung, jeder Protokolleintrag bekommt eine eigene
+  Kennung; „Kennung im Cookie speichern“ schaltet die Verknüpfung wieder ein.
+- **Vollständiger Nachweis:** Der Stand speichert auch Texte, Zusammenfassung und Darstellung; „Inhalt einmal laden“ wird
+  protokolliert (ohne Cookie).
+- **Widerruf ohne Fußlink:** Liegt eine Entscheidung vor und hat die Seite keinen Link „Datenschutz-Einstellungen“, erscheint
+  die schwebende Schaltfläche von selbst. Der Hinweis verdeckt den Fokus nicht (WCAG 2.4.11).
+- **Warnung**, wenn unter „Notwendig“ Tracker oder Drittanbieter stehen (Verwaltung → Status).
+
 ## Übernommen / nicht übernommen
 
 Übernommen (Stand FriendsOfREDAXO/consent_kit 1.5.0): Dienste/Gruppen, 41 Vorlagen (DE/EN/NL/IT/FR/ES), iOS-Fix für den mittigen Dialog, „Hinweis beim Seitenaufruf“, Varianten, Domain-Matrix, Fingerabdrücke + Stände, Consent Mode v2, GPC,

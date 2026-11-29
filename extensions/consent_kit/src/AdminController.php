@@ -73,6 +73,12 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
             if (!Compiler::isComplete($s)) $out[] = ['warn', __('„{name}“ ist unvollständig (es fehlt eine Angabe) und wird nicht ausgeliefert.', ['name' => $s['name']])];
         }
         if ($needed && !$st['trigger'] && !$st['footer_link']) $out[] = ['warn', __('Weder schwebende Schaltfläche noch Link im Fußbereich: Besucher müssen ihre Auswahl jederzeit ändern können – bitte eines davon einschalten oder consent_settings_link() im Kit ausgeben.')];
+        // Konfiguration im Code (config/sites/{key}.php 'consent' bzw. Klxm\ConsentKitBase\Config aus Erweiterungen): hier nicht änderbar
+        $code = array_keys(\Klxm\ConsentKitBase\Config::codeServices());
+        $fixed = array_keys(\Klxm\ConsentKitBase\Config::fixedSettings() + \Klxm\ConsentKitBase\Config::fixedDesign());
+        if ($code || $fixed) $out[] = ['info', __('Im Code festgelegt (Konfiguration der Website) und hier nicht änderbar: {list}.', ['list' => implode(', ', array_merge(
+            array_map(fn($k) => __('Dienst „{key}“', ['key' => $k]), $code), $fixed))])];
+        foreach (\Klxm\ConsentKitBase\Consent::necessaryIssues(Compiler::build('main')) as $issue) $out[] = ['warn', (string) $issue];
         return $out;
     }
 
@@ -134,7 +140,7 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
             for ($n = 2; Repository::keyExists($data['skey'] . '_' . $n); $n++);
             $data['skey'] .= '_' . $n;
         }
-        $data ??= ['skey' => '', 'grp' => 'statistics', 'name' => '', 'provider' => '', 'privacy_url' => '', 'description' => [], 'params' => [], 'param_defs' => [],
+        $data ??= ['skey' => '', 'grp' => 'statistics', 'name' => '', 'provider' => '', 'privacy_url' => '', 'third_country' => '', 'description' => [], 'params' => [], 'param_defs' => [],
             'html_head' => '', 'html_body' => '', 'js_default' => '', 'js_accept' => '', 'js_revoke' => '', 'gcm' => [], 'embed_hosts' => [],
             'csp' => ['script' => [], 'connect' => [], 'img' => [], 'frame' => []], 'items' => [], 'events' => [], 'variants' => [], 'hosts' => [],
             'preset' => '', 'sources' => [], 'verified' => '', 'note' => [], 'active' => false, 'embed_only' => false];
@@ -253,6 +259,7 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
 
         $data = [
             'skey' => $key, 'grp' => $grp, 'name' => mb_substr($name, 0, 190), 'provider' => trim((string) ($in['provider'] ?? '')), 'privacy_url' => $privacy,
+            'third_country' => mb_substr(trim((string) ($in['third_country'] ?? '')), 0, 190),
             'description' => ['de' => trim((string) ($in['description_de'] ?? '')), 'en' => trim((string) ($in['description_en'] ?? ''))],
             'params' => $params, 'param_defs' => $defs,
             'html_head' => (string) ($in['html_head'] ?? ''), 'html_body' => (string) ($in['html_body'] ?? ''),
@@ -311,6 +318,25 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
 
     // ------------------------------------------------------------------ Einstellungen
 
+    /** Eigener Text der ersten Ebene je Sprache (Einstellung intro: Sprache => Text; leer = Text des Kerns) */
+    private static function introFields(): array
+    {
+        $langs = (new Host\Texts())->languages();
+        $out = [];
+        foreach ($langs as $l) {
+            $out[] = ['name' => 'intro_' . $l, 'label' => count($langs) > 1 ? __('Eigener Text im Hinweis ({lang})', ['lang' => strtoupper($l)]) : __('Eigener Text im Hinweis'),
+                'type' => 'textarea', 'rows' => 3, 'max' => 600, 'help' => $l === $langs[0] ? __('Leer = mitgelieferter Text. Die Zwecke, Anbieter und Drittländer ergänzt die Zusammenfassung von selbst.') : ''];
+        }
+        return $out;
+    }
+
+    /** intro (Sprache => Text) ↔ Felder intro_{sprache} */
+    private static function introToFields(array $v): array
+    {
+        foreach ((array) ($v['intro'] ?? []) as $l => $t) $v['intro_' . $l] = (string) $t;
+        return $v;
+    }
+
     public static function settingsFields(): array
     {
         return [
@@ -319,6 +345,8 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
             ['name' => 'position', 'label' => __('Position'), 'type' => 'select', 'required' => true, 'width' => 'half', 'options' => ['bottom-left' => __('unten links'), 'bottom-right' => __('unten rechts'), 'top-left' => __('oben links'), 'top-right' => __('oben rechts')]],
             ['name' => 'theme', 'label' => __('Farbschema'), 'type' => 'select', 'required' => true, 'width' => 'half', 'options' => ['site' => __('Wie die Website (Dunkelmodus des Kits)'), 'light' => __('Hell'), 'dark' => __('Dunkel'), 'auto' => __('Automatisch (System der Besucher)')]],
             ['name' => 'banner_groups', 'label' => __('Gruppen im Hinweis zeigen (nur Dialog/Off-Canvas; nichts vorausgewählt)'), 'type' => 'bool', 'width' => 'half'],
+            ['name' => 'summary', 'label' => __('Zusammenfassung im Hinweis: Zwecke, Zahl der Anbieter, Drittländer'), 'type' => 'bool',
+                'help' => __('Empfohlen (DSK-Orientierungshilfe Digitale Dienste, Rn. 53 und 119): Schon die erste Ebene nennt, wofür eingewilligt wird, wie viele Anbieter beteiligt sind und ob Daten in Drittländer gehen.')],
             ['name' => 'open_mode', 'label' => __('Hinweis beim Seitenaufruf'), 'type' => 'select', 'required' => true, 'default' => 'always',
                 'options' => ['always' => __('Immer, solange keine Entscheidung vorliegt'), 'on_demand' => __('Nur bei Bedarf – wenn auf der Seite ein gesperrter externer Inhalt steht'), 'never' => __('Nie von selbst – nur über Platzhalter, Schaltfläche oder Link')],
                 'help' => __('„Nur bei Bedarf“ passt zu Websites, die nur externe Inhalte (Karten, Videos) einbinden. Dienste mit eigenem Code (Statistik, Pixel, Tag Manager) erzwingen die Abfrage trotzdem – sonst würden sie nie starten. „Nie“ unterdrückt ausnahmslos.')],
@@ -328,6 +356,7 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
             ['name' => 'footer_link', 'label' => __('„Datenschutz-Einstellungen“ im Fußbereich der Website (Rechtliches)'), 'type' => 'bool'],
             ['name' => 'trigger', 'label' => __('Schwebende Schaltfläche zum erneuten Öffnen'), 'type' => 'bool',
                 'help' => __('Lädt die Oberfläche auf jeder Seite (ca. 9 KB). Der Widerruf muss so einfach sein wie die Einwilligung – mindestens eines von beiden einschalten.')],
+            ...self::introFields(),
             ['type' => 'heading', 'label' => __('Rechtstexte')],
             ['name' => 'privacy', 'label' => __('Datenschutzerklärung'), 'type' => 'link', 'width' => 'half', 'help' => __('Leer = Seite aus den Einstellungen des Kits.')],
             ['name' => 'imprint', 'label' => __('Impressum'), 'type' => 'link', 'width' => 'half'],
@@ -335,6 +364,8 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
             ['name' => 'days', 'label' => __('Gültigkeit der Entscheidung (Tage, höchstens 400)'), 'type' => 'number', 'width' => 'half', 'step' => 1],
             ['name' => 'retention', 'label' => __('Aufbewahrung des Protokolls (Tage, 0 = nie löschen)'), 'type' => 'number', 'width' => 'half', 'step' => 1],
             ['name' => 'reload', 'label' => __('Seite nach Widerruf neu laden (bereits geladene Skripte lassen sich nur so sicher stoppen)'), 'type' => 'bool'],
+            ['name' => 'consent_id', 'label' => __('Kennung im Cookie speichern (verknüpft die Einträge eines Besuchers im Protokoll)'), 'type' => 'bool',
+                'help' => __('Standard aus (DSK-Orientierungshilfe Digitale Dienste, Rn. 84): Der Cookie enthält dann nur die Entscheidung, jeder Protokolleintrag bekommt eine eigene Kennung. Einschalten nur, wenn Sie Entscheidungen einem Browser zuordnen müssen.')],
             ['type' => 'heading', 'label' => __('Signale')],
             ['name' => 'gpc', 'label' => __('Global Privacy Control (Browser-Signal „Sec-GPC“)'), 'type' => 'select', 'required' => true,
                 'options' => ['reject' => __('Als Ablehnung werten – kein Hinweis, optionale Dienste bleiben aus'), 'ask' => __('Trotzdem fragen (mit Anmerkung zum Signal)'), 'ignore' => __('Ignorieren')]],
@@ -364,7 +395,7 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
     public function settings(Request $r): Response
     {
         $this->guard($r);
-        return $this->page('settings', ['title' => __('Einstellungen · Cookie-Einwilligung'), 'values' => Repository::settings()]);
+        return $this->page('settings', ['title' => __('Einstellungen · Cookie-Einwilligung'), 'values' => self::introToFields(Repository::settings())]);
     }
 
     public function saveSettings(Request $r): Response
@@ -374,7 +405,14 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
         $v['days'] = max(1, min(400, (int) ($v['days'] ?? 365)));
         $v['retention'] = max(0, (int) ($v['retention'] ?? 1095));
         $v['gcm_wait'] = max(0, min(10000, (int) ($v['gcm_wait'] ?? 500)));
-        if ($errors) return $this->page('settings', ['title' => __('Einstellungen · Cookie-Einwilligung'), 'values' => $v + Repository::settings(), 'errors' => $errors], 422);
+        $intro = [];
+        foreach ((new Host\Texts())->languages() as $l) {
+            $t = trim((string) ($v['intro_' . $l] ?? ''));
+            if ($t !== '') $intro[$l] = $t;
+            unset($v['intro_' . $l]);
+        }
+        $v['intro'] = $intro;
+        if ($errors) return $this->page('settings', ['title' => __('Einstellungen · Cookie-Einwilligung'), 'values' => self::introToFields($v + Repository::settings()), 'errors' => $errors], 422);
         Repository::saveSettings($v);
         return $this->back('/admin/consent/settings', 'success', __('Einstellungen gespeichert.'));
     }

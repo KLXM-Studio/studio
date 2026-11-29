@@ -115,6 +115,7 @@ final class MemoryPorts implements Store, Texts, Links, Context, Theme
     public function ownHosts(): array { return ['example.org', 'www.example.org']; }
     public function url(string $path): string { return $path; }
     public function asset(string $path): string { return '/assets/consent/' . $path; }
+    public function assetPath(string $path): string { return dirname(__DIR__, 2) . '/assets/' . $path; }
     public function presetsDir(): string { return $this->presets; }
     public function isAdmin(): bool { return false; }
     public function canManage(): bool { return false; }

@@ -66,6 +66,13 @@ final class Context implements \Klxm\ConsentKitBase\Port\Context
         return $x ? $x->asset($path) : \Core\PublicPaths::url('ext', 'consent_kit', $path);
     }
 
+    /** Gebaute (minifizierte) Datei der Erweiterung: public/assets/ext/consent_kit/{path}, sonst die Quelle unter assets/ */
+    public function assetPath(string $path): string
+    {
+        $built = \Core\PublicPaths::dir('ext', 'consent_kit') . '/' . ltrim($path, '/');
+        return is_file($built) ? $built : dirname(__DIR__, 2) . '/assets/' . ltrim($path, '/');
+    }
+
     public function presetsDir(): string
     {
         return site()->storage('consent/presets');

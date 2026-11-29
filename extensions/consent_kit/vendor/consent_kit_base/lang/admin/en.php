@@ -363,4 +363,7 @@ return [
     'Holt die Einwilligung am Platzhalter ein – braucht keinen Hinweis beim Seitenaufruf' => 'Obtains consent at the placeholder – needs no banner on page load',
     'Nur Platzhalter' => 'Placeholder only',
     'Consent-Kit: Selbsttest „Hinweis nur, wenn nötig“ (Einordnung der Vorlagen, Hinweis ja/nein je Konstellation, Platzhalter ohne fremde Adressen)' => 'Consent kit: self-test “Banner only when needed” (template classification, banner yes/no per constellation, placeholder without third-party addresses)',
+    'Einmal geladen (Platzhalter)' => 'Loaded once (placeholder)',
+    'Vorlage der Gruppe „{group}“' => 'preset of the group “{group}”',
+    'lädt von {hosts}' => 'loads from {hosts}',
 ];

@@ -51,6 +51,17 @@ final class Store implements \Klxm\ConsentKitBase\Port\Store
         }
     }
 
+    /** Schritt 3: Drittland je Dienst (third_country) – Dienste aus einer Vorlage übernehmen deren Angabe */
+    public static function migrateThirdCountry(Database $db): void
+    {
+        self::addColumn($db, 'third_country', 'VARCHAR(190)');
+        foreach ($db->fetchAll("SELECT id, preset FROM consent_services WHERE preset IS NOT NULL AND preset <> '' AND (third_country IS NULL OR third_country = '')") as $r) {
+            $p = Presets::get((string) $r['preset']);
+            $tc = is_array($p) ? trim((string) ($p['third_country'] ?? '')) : '';
+            if ($tc !== '') $db->update('consent_services', ['third_country' => mb_substr($tc, 0, 190)], 'id = ?', [(int) $r['id']]);
+        }
+    }
+
     /** Spalte ergänzen, falls sie fehlt (additiv – spätere Felder des Kerns, z. B. Drittland) */
     public static function addColumn(Database $db, string $name, string $type): void
     {
@@ -104,7 +115,9 @@ final class Store implements \Klxm\ConsentKitBase\Port\Store
     public function saveService(int $id, array $data): int
     {
         $row = Schema::encodeService($data);
-        if (isset($row['embed_only']) && (int) app()->settings->get('ext.consent_kit.schema', 0) < 2) unset($row['embed_only']);
+        $schema = (int) app()->settings->get('ext.consent_kit.schema', 0);
+        if (isset($row['embed_only']) && $schema < 2) unset($row['embed_only']);
+        if (isset($row['third_country']) && $schema < 3) unset($row['third_country']);
         $row['updated_at'] = now();
         if ($id > 0) {
             app()->db->update('consent_services', $row, 'id = ?', [$id]);

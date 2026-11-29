@@ -1,5 +1,15 @@
 # Changelog – Erweiterung „consent_kit“
 
+## 2.1.0 (2026-11-29)
+
+- **Rechtliche Prüfliste umgesetzt** (Kern 8f7e038; DSK-Orientierungshilfe Digitale Dienste 1.2, DSGVO, TDDDG, WCAG 2.2):
+  Zusammenfassung in der ersten Ebene (Zwecke, Anbieter, Drittländer), eigener Text je Sprache, Feld „Drittland“ je Dienst
+  (Migration 3, aus der Vorlage übernommen), keine Kennung im Cookie als Standard, Stand mit Texten und Darstellung,
+  „einmal laden“ im Protokoll, schwebende Schaltfläche ohne Fußlink, Fokus nicht verdeckt, Warnung bei Trackern in „Notwendig“.
+- **Vorlagen aktualisiert:** Cookies und Speicher aller 41 Dienste gegen die Doku der Anbieter geprüft (Stand 2026-11-29), mit Quellen.
+- **Im Code festlegen:** `'consent' => ['services' => …, 'settings' => …, 'design' => …]` in der Website-Konfiguration; die
+  Verwaltung zeigt, was im Code festliegt.
+
 ## 2.0.0 (2026-11-29)
 
 - **Gemeinsamer Kern:** Die Erweiterung baut auf [klxm/consent_kit_base](https://github.com/KLXM/consent_kit_base) auf, den auch

@@ -34,6 +34,9 @@ interface Context
     /** Public address of a file of the core (assets/js/consent.js …), with cache buster */
     public function asset(string $path): string;
 
+    /** File path of a file of the core as the host publishes it (e.g. built/minified assets/css/consent.css) */
+    public function assetPath(string $path): string;
+
     /** Absolute path of a writable folder for own presets (JSON) */
     public function presetsDir(): string;
 

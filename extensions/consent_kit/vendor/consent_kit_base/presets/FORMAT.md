@@ -11,6 +11,7 @@ Every `presets/*.json` file holds a list of service presets. All files are merge
       "group": "statistics",
       "provider": "Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland",
       "privacy_url": "https://policies.google.com/privacy",
+      "third_country": "USA",
       "description": {
         "de": "Ein bis zwei neutrale Sätze: was der Dienst tut und wozu Daten verarbeitet werden.",
         "en": "One or two neutral sentences."
@@ -97,3 +98,11 @@ definitions but never the entered values, and leaves out domains, variants,
 status and order. Own template files live in
 `…/data/addons/consent_kit/presets/*.json`, survive updates and override
 bundled presets with the same key.
+
+## third_country
+
+Countries outside the EU/EEA where the provider processes data (e.g. `USA`, `USA, China u. a.`) – shown in the details
+of the service and summarised on the first layer of the banner (DSK OH Digitale Dienste Rn. 53, 119). The bundled
+values are hints taken from the providers' privacy policies at the date in `verified`; **check them against the current
+privacy policy and your contract with the provider** (adequacy decision such as the EU-US Data Privacy Framework,
+standard contractual clauses). Empty = processing within the EU/EEA or not known.

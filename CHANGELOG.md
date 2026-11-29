@@ -10,6 +10,9 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Erweiterung Consent-Kit 2.1: rechtliche Prüfliste
+- Zusammenfassung in der ersten Ebene (Zwecke, Anbieter, Drittländer), Drittland je Dienst, keine Kennung im Cookie als Standard, vollständiger Nachweis im Stand, „einmal laden“ im Protokoll, Widerruf ohne Fußlink, WCAG 2.4.11; Vorlagen gegen die Doku der Anbieter geprüft. Dienste, Einstellungen und Design auch im Code (`'consent'` in der Website-Konfiguration).
+
 ### Erweiterung Consent-Kit 2.0: gemeinsamer Kern mit REDAXO 6
 - consent_kit baut jetzt auf dem gemeinsamen Kern klxm/consent_kit_base auf (Vorlagen, Hinweis, Compiler, Design, Protokoll, Selbsttest); Studio liefert Verwaltung, Block und die Anbindung über sieben Schnittstellen. Daten, Einstellungen und Cookie bleiben gleich – keine Migration nötig.
 - phpstan: mitgelieferte Pakete unter `extensions/*/vendor` sind bekannt (`scanDirectories`), werden aber nicht analysiert.

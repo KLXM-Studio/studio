@@ -11,7 +11,7 @@ namespace Klxm\ConsentKitBase;
  */
 final class Log
 {
-    public const ACTIONS = ['accept_all' => 'Alle akzeptiert', 'reject_all' => 'Alle abgelehnt', 'custom' => 'Auswahl', 'embed' => 'Über Platzhalter erlaubt', 'withdraw' => 'Widerrufen'];
+    public const ACTIONS = ['accept_all' => 'Alle akzeptiert', 'reject_all' => 'Alle abgelehnt', 'custom' => 'Auswahl', 'embed' => 'Über Platzhalter erlaubt', 'embed_once' => 'Einmal geladen (Platzhalter)', 'withdraw' => 'Widerrufen'];
 
     public static function add(string $id, string $action, array $accepted, array $rejected, int $revision, string $domain, bool $gpc, string $lang): void
     {

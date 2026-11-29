@@ -59,8 +59,11 @@ final class Http
         if (!isset(Log::ACTIONS[$action])) {
             return self::json(400, ['ok' => false, 'error' => 'action']);
         }
+        // ID in the cookie only when configured (DSK OH Digitale Dienste Rn. 84); otherwise each log entry gets its own,
+        // unlinkable ID and the cookie carries none
+        $withId = (bool) Consent::settings()['consent_id'];
         $id = (string) ($post['id'] ?? '');
-        if (!preg_match('~^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$~', $id)) {
+        if (!$withId || !preg_match('~^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$~', $id)) {
             $id = self::uuid();
         }
         $lang = self::lang(is_string($post['lang'] ?? null) ? $post['lang'] : null);
@@ -69,6 +72,16 @@ final class Http
         $b = Compiler::build(null, $lang);
         $optional = array_filter($b['services'], static fn (array $c): bool => 'necessary' !== $c['grp']);
         $want = array_map('strval', (array) ($post['accepted'] ?? []));
+        // „Load once“ at a placeholder: only the log, no decision, no cookie
+        if ('embed_once' === $action) {
+            $keys = array_values(array_intersect($want, array_keys($optional)));
+            if ([] === $keys) {
+                return self::json(400, ['ok' => false, 'error' => 'service']);
+            }
+            Log::add($id, $action, $keys, [], Compiler::revision($b), $b['domain'], $gpc, $lang);
+
+            return self::json(200, ['ok' => true, 'state' => null]);
+        }
         $a = $rj = [];
         foreach ($optional as $k => $c) {
             if ('withdraw' !== $action && in_array($k, $want, true)) {
@@ -81,7 +94,7 @@ final class Http
         Log::add($id, $action, array_keys($a), array_keys($rj), $rev, $b['domain'], $gpc, $lang);
 
         $days = max(1, min(400, (int) Consent::settings()['days']));
-        $state = ['id' => $id, 'e' => Consent::epoch(), 'rev' => $rev, 'ts' => time(), 'a' => (object) $a, 'r' => (object) $rj];
+        $state = ['id' => $withId ? $id : '', 'e' => Consent::epoch(), 'rev' => $rev, 'ts' => time(), 'a' => (object) $a, 'r' => (object) $rj];
         $withdraw = 'withdraw' === $action;
         $cookie = Consent::COOKIE . '=' . ($withdraw ? '' : rawurlencode((string) json_encode($state, JSON_UNESCAPED_SLASHES)))
             . '; Max-Age=' . ($withdraw ? 0 : $days * 86400) . '; Path=' . ('' !== $path ? $path : '/') . '; SameSite=Lax' . ($secure ? '; Secure' : '');

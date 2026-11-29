@@ -105,8 +105,13 @@ final class Compiler
     {
         // Schnappschuss ohne Code: was stand zur Auswahl (Nachweis im Protokoll)
         $snapshot = array_map(fn($g) => ['key' => $g['key'], 'name' => $g['name'], 'required' => $g['required'],
-            'services' => array_map(fn($c) => array_intersect_key($c, array_flip(['key', 'name', 'provider', 'privacyUrl', 'description', 'items', 'h'])), $g['services'])], $b['groups']);
-        return Ports::store()->revision($b['domain'], $b['hash'], ['lang' => $b['lang'], 'epoch' => Consent::epoch(), 'groups' => $snapshot]);
+            'services' => array_map(fn($c) => array_intersect_key($c, array_flip(['key', 'name', 'provider', 'privacyUrl', 'thirdCountry', 'description', 'items', 'h'])), $g['services'])], $b['groups']);
+        // Proof (DSK OH Digitale Dienste Rn. 85): also the texts, labels and the presentation the visitor saw
+        $s = Consent::settings();
+        $shown = ['texts' => Consent::texts($b['lang']), 'summary' => Consent::summary($b),
+            'layout' => array_intersect_key($s, array_flip(['layout', 'position', 'theme', 'open_mode', 'only_needed', 'banner_groups', 'gpc', 'consent_id']))];
+        $hash = sha1($b['hash'] . (string) json_encode($shown));
+        return Ports::store()->revision($b['domain'], $hash, ['lang' => $b['lang'], 'epoch' => Consent::epoch(), 'groups' => $snapshot, 'shown' => $shown]);
     }
 
     /** Eigener Eintrag in „Notwendig“: Cookie und Sitzungsspeicher des Hinweises */
@@ -157,7 +162,7 @@ final class Compiler
 
         return [
             'key' => $s['skey'], 'grp' => $s['grp'], 'h' => $h, 'v' => $v,
-            'name' => $s['name'], 'provider' => $s['provider'], 'privacyUrl' => $s['privacy_url'],
+            'name' => $s['name'], 'provider' => $s['provider'], 'privacyUrl' => $s['privacy_url'], 'thirdCountry' => (string) ($s['third_country'] ?? ''),
             'description' => self::pick($s['description'], $lang), 'items' => $items,
             'gcm' => array_values($s['gcm']), 'embed' => array_values($s['embed_hosts']),
             'head' => $head['steps'], 'body' => $body['steps'], 'acc' => $accept !== '', 'rev' => trim($code['js_revoke']) !== '',

@@ -69,4 +69,11 @@ return [
     '{n} Tage' => '{n} giorni',
     '{title} bei {name} öffnen' => 'Apri {title} su {name}',
     'Inhalt' => 'contenuto',
+    'Zwecke: {purposes}. {providers}.' => 'Finalità: {purposes}. {providers}.',
+    '1 Anbieter' => '1 fornitore',
+    '{n} Anbieter' => '{n} fornitori',
+    'Einige Anbieter verarbeiten Daten außerhalb der EU bzw. des EWR ({countries}); dort kann ein geringeres Datenschutzniveau bestehen.' => 'Alcuni fornitori trattano dati al di fuori dell’UE/SEE ({countries}), dove il livello di protezione dei dati può essere inferiore.',
+    'Ein Widerruf wirkt für die Zukunft; die bis dahin erfolgte Verarbeitung bleibt davon unberührt.' => 'La revoca vale per il futuro; il trattamento effettuato prima resta valido.',
+    'Auswahl gespeichert am {date}' => 'Scelta salvata il {date}',
+    'Verarbeitung außerhalb der EU/des EWR' => 'Trattamento al di fuori dell’UE/SEE',
 ];

@@ -32,10 +32,14 @@ export function mount(api) {
     const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
     return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
   };
+  /** Send a decision to the log; if that fails, it is queued and sent again on the next page view (proof without gaps) */
   const post = body => fetch(cfg.endpoint, {
     method: 'POST', credentials: 'same-origin', keepalive: true,
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  }).catch(() => null);
+  }).then(res => { if (!res.ok) throw new Error(res.status); return res; }).catch(() => {
+    store(() => { const q = JSON.parse(localStorage.getItem(cfg.pendingKey) || '[]'); q.push(body); localStorage.setItem(cfg.pendingKey, JSON.stringify(q.slice(-10))); });
+    return null;
+  });
   /** Cookie „cms_consent“ – entsteht erst hier, durch eine Entscheidung (der Server bestätigt ihn per Set-Cookie) */
   const setCookie = v => {
     d.cookie = cfg.cookie + '=' + v + '; Max-Age=' + (v ? cfg.days * 86400 : 0) + '; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
@@ -62,7 +66,7 @@ export function mount(api) {
     const a = {}, r = {};
     for (const s of optional) (keys.includes(s.key) ? a : r)[s.key] = s.h;
     const old = api._.state();
-    api._.setState({ id: old?.id || uuid(), e: cfg.epoch, rev: cfg.rev, ts: Math.floor(Date.now() / 1000), a, r });
+    api._.setState({ id: cfg.withId ? (old?.id || uuid()) : '', e: cfg.epoch, rev: cfg.rev, ts: Math.floor(Date.now() / 1000), a, r });
     if (cfg.preview) { emit('change', action); return; }
     setCookie(encodeURIComponent(JSON.stringify(api._.state())));
     store(() => sessionStorage.removeItem(cfg.dismissKey));
@@ -77,16 +81,29 @@ export function mount(api) {
   }
 
   function withdraw() {
-    const id = api._.state()?.id;
+    const had = api._.state();
+    const id = had?.id || '';
     for (const k of api.accepted()) revoke(services.get(k));
     api._.setState(null);
     setCookie('');
     store(() => sessionStorage.removeItem(cfg.dismissKey));
     emit('change', 'withdraw');
     if (cfg.preview) return;
-    const req = id ? post({ id, action: 'withdraw', accepted: [], gpc, lang: cfg.lang }) : Promise.resolve();
+    const req = had ? post({ id, action: 'withdraw', accepted: [], gpc, lang: cfg.lang }) : Promise.resolve();
     Promise.race([req, sleep(1500)]).then(() => location.reload());
   }
+
+  /* WCAG 2.2 SC 2.4.11 (focus not obscured): while the non-modal banner (box/bar) is open, a focused element of the page
+     that lies behind it is scrolled into the free area. */
+  d.addEventListener('focusin', e => {
+    const dlg = kit?.dialog;
+    if (!dlg || !dlg.isConnected || kit.view !== 'banner' || dlg.hasAttribute('aria-modal') && dlg.getAttribute('aria-modal') === 'true') return;
+    if (e.target === kit || kit.contains(e.target) || !(e.target instanceof Element)) return;
+    const b = dlg.getBoundingClientRect(), r = e.target.getBoundingClientRect();
+    if (!b.height || r.bottom <= b.top || r.top >= b.bottom || r.right <= b.left || r.left >= b.right) return;
+    const free = b.top > innerHeight / 2 ? b.top : innerHeight;
+    scrollBy({ top: b.top > innerHeight / 2 ? r.bottom - free + 16 : r.top - b.bottom - 16, behavior: 'instant' });
+  });
 
   function reset() {
     setCookie('');
@@ -219,7 +236,7 @@ export function mount(api) {
       this.close();
     }
 
-    updateTrigger() { this.trigger.hidden = !(cfg.trigger && this.view === null); }
+    updateTrigger() { this.trigger.hidden = !((cfg.trigger || (api._.state() && !api._.hasOpenLink())) && this.view === null); }
 
     buttons(middle) {
       return `<div class="buttons">
@@ -237,7 +254,7 @@ export function mount(api) {
     bannerHtml() {
       return `<div class="inner">
         <div class="text"><div class="head"><h2 id="ck-title" tabindex="-1">${esc(t.title)}</h2>${cfg.dismiss ? this.closeHtml() : ''}</div>
-        <div class="body"><p>${esc(t.intro)}</p>${this.gpcHtml()}${this.withGroups ? this.groupsHtml(false) : ''}${this.linksHtml()}</div></div>
+        <div class="body"><p>${esc(t.intro)}</p>${cfg.summary ? `<p class="summary">${esc(cfg.summary)}</p>` : ''}${this.gpcHtml()}${this.withGroups ? this.groupsHtml(false) : ''}${this.linksHtml()}</div></div>
         <div class="foot">${this.buttons(this.withGroups ? 'save' : 'settings')}</div>
       </div>`;
     }
@@ -267,19 +284,22 @@ export function mount(api) {
         ? `<div class="table" tabindex="0" role="region" aria-label="${esc(t.storage)}: ${esc(s.name)}"><table><caption>${esc(t.storage)}</caption><thead><tr><th scope="col">${esc(t.col_name)}</th><th scope="col">${esc(t.col_type)}</th><th scope="col">${esc(t.col_host)}</th><th scope="col">${esc(t.col_duration)}</th><th scope="col">${esc(t.col_purpose)}</th></tr></thead><tbody>${rows}</tbody></table></div>`
         : `<p class="muted">${esc(t.no_items)}</p>`;
       const prov = s.provider ? `<dt>${esc(t.provider)}</dt><dd>${esc(s.provider)}</dd>` : '';
+      const third = s.thirdCountry ? `<dt>${esc(t.third_country)}</dt><dd>${esc(s.thirdCountry)}</dd>` : '';
       const priv = s.privacyUrl ? `<dt>${esc(t.privacy_policy)}</dt><dd><a href="${esc(safeUrl(s.privacyUrl))}" target="_blank" rel="noopener noreferrer">${esc(fill(t.privacy_policy_of, { name: s.name }))}<span class="sr"> ${esc(t.new_tab)}</span></a></dd>` : '';
       return `<div class="service" part="service">
         <div class="service-head"><span class="name" id="${id}-name">${esc(s.name)}</span>${toggle}</div>
         ${s.description ? `<p>${esc(s.description)}</p>` : ''}
         <button type="button" class="more" aria-expanded="${open}" aria-controls="${id}" data-expand="${id}" data-open="${esc(t.hide_details)}" data-closed="${esc(t.show_details)}" aria-describedby="${id}-name">${esc(open ? t.hide_details : t.show_details)}</button>
-        <div class="details" id="${id}"${open ? '' : ' hidden'}>${prov || priv ? `<dl>${prov}${priv}</dl>` : ''}${table}</div>
+        <div class="details" id="${id}"${open ? '' : ' hidden'}>${prov || priv || third ? `<dl>${prov}${third}${priv}</dl>` : ''}${table}</div>
       </div>`;
     }
 
     settingsHtml() {
       const st = api._.state();
-      const meta = st ? `<p class="meta">${esc(fill(t.consent_info, { id: st.id, date: new Date(st.ts * 1000).toLocaleString(cfg.lang) }))}</p>
-        <p class="meta"><button type="button" class="more" part="withdraw" data-action="withdraw">${esc(t.withdraw)}</button></p>` : '';
+      const date = st ? new Date(st.ts * 1000).toLocaleString(cfg.lang) : '';
+      const meta = st ? `<p class="meta">${esc(st.id ? fill(t.consent_info, { id: st.id, date }) : fill(t.consent_info_noid, { date }))}</p>
+        <p class="meta"><button type="button" class="more" part="withdraw" data-action="withdraw">${esc(t.withdraw)}</button></p>
+        <p class="meta muted">${esc(t.withdraw_note)}</p>` : '';
       return `<div class="inner">
         <div class="head"><h2 id="ck-title" tabindex="-1">${esc(t.settings_title)}</h2>${this.closeHtml()}</div>
         <div class="body"><p>${esc(t.settings_intro)}</p>${this.gpcHtml()}${this.groupsHtml(true)}${this.linksHtml()}${meta}</div>
@@ -362,7 +382,7 @@ export function mount(api) {
       const root = shadow(this, `<div class="placeholder" part="placeholder" role="group" aria-labelledby="ck-e">${heading}${body}</div><slot></slot>`);
       root.addEventListener('click', e => {
         const a = e.target.closest('button')?.dataset.action;
-        if (a === 'once') this.load(true);
+        if (a === 'once') { this.load(true); if (!cfg.preview) post({ id: '', action: 'embed_once', accepted: [this.getAttribute('service') || ''], gpc, lang: cfg.lang }); }
         if (a === 'always') decide([...new Set([...api.accepted(), key])], 'embed');
         if (a === 'settings') api.open('settings');
       });

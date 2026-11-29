@@ -69,4 +69,11 @@ return [
     '{n} Tage' => '{n} dagen',
     '{title} bei {name} öffnen' => '{title} openen bij {name}',
     'Inhalt' => 'inhoud',
+    'Zwecke: {purposes}. {providers}.' => 'Doeleinden: {purposes}. {providers}.',
+    '1 Anbieter' => '1 aanbieder',
+    '{n} Anbieter' => '{n} aanbieders',
+    'Einige Anbieter verarbeiten Daten außerhalb der EU bzw. des EWR ({countries}); dort kann ein geringeres Datenschutzniveau bestehen.' => 'Sommige aanbieders verwerken gegevens buiten de EU/EER ({countries}), waar het beschermingsniveau lager kan zijn.',
+    'Ein Widerruf wirkt für die Zukunft; die bis dahin erfolgte Verarbeitung bleibt davon unberührt.' => 'Intrekking geldt voor de toekomst; de verwerking tot dat moment blijft rechtmatig.',
+    'Auswahl gespeichert am {date}' => 'Keuze opgeslagen op {date}',
+    'Verarbeitung außerhalb der EU/des EWR' => 'Verwerking buiten de EU/EER',
 ];

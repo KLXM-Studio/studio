@@ -363,4 +363,16 @@ return [
     'Holt die Einwilligung am Platzhalter ein – braucht keinen Hinweis beim Seitenaufruf' => 'Obtains consent at the placeholder – needs no banner on page load',
     'Nur Platzhalter' => 'Placeholder only',
     'Consent-Kit: Selbsttest „Hinweis nur, wenn nötig“ (Einordnung der Vorlagen, Hinweis ja/nein je Konstellation, Platzhalter ohne fremde Adressen)' => 'Consent kit: self-test “Banner only when needed” (template classification, banner yes/no per constellation, placeholder without third-party addresses)',
+    // 2.1.0: rechtliche Prüfliste, Konfiguration im Code
+    'Zusammenfassung im Hinweis: Zwecke, Zahl der Anbieter, Drittländer' => 'Summary in the notice: purposes, number of providers, third countries',
+    'Empfohlen (DSK-Orientierungshilfe Digitale Dienste, Rn. 53 und 119): Schon die erste Ebene nennt, wofür eingewilligt wird, wie viele Anbieter beteiligt sind und ob Daten in Drittländer gehen.' => 'Recommended (German DSK guidance on digital services, para. 53 and 119): the first layer already states what consent is given for, how many providers are involved and whether data goes to third countries.',
+    'Eigener Text im Hinweis ({lang})' => 'Own text in the notice ({lang})',
+    'Eigener Text im Hinweis' => 'Own text in the notice',
+    'Leer = mitgelieferter Text. Die Zwecke, Anbieter und Drittländer ergänzt die Zusammenfassung von selbst.' => 'Empty = bundled text. The summary adds purposes, providers and third countries by itself.',
+    'Kennung im Cookie speichern (verknüpft die Einträge eines Besuchers im Protokoll)' => 'Store an ID in the cookie (links one visitor\'s entries in the log)',
+    'Standard aus (DSK-Orientierungshilfe Digitale Dienste, Rn. 84): Der Cookie enthält dann nur die Entscheidung, jeder Protokolleintrag bekommt eine eigene Kennung. Einschalten nur, wenn Sie Entscheidungen einem Browser zuordnen müssen.' => 'Off by default (German DSK guidance on digital services, para. 84): the cookie then only holds the decision and every log entry gets its own ID. Switch on only if you need to attribute decisions to one browser.',
+    'Drittland (Übermittlung außerhalb der EU/des EWR)' => 'Third country (transfer outside the EU/EEA)',
+    'Z. B. „USA (EU-US Data Privacy Framework)“ – leer, wenn Daten in der EU bleiben. Erscheint in der Zusammenfassung des Hinweises.' => 'E.g. “USA (EU-US Data Privacy Framework)” – empty if data stays in the EU. Shown in the summary of the notice.',
+    'Im Code festgelegt (Konfiguration der Website) und hier nicht änderbar: {list}.' => 'Set in code (website configuration), cannot be changed here: {list}.',
+    'Dienst „{key}“' => 'Service “{key}”',
 ];

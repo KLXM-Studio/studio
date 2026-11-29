@@ -68,6 +68,7 @@ $p = $s['preset'] ? \Klxm\ConsentKitBase\Presets::get($s['preset']) : null;
     <?php endif; ?>
     <div class="adm-fields">
       <div class="f"><label for="ck-prov"><?= e(__('Anbieter (Name und Anschrift)')) ?></label><textarea id="ck-prov" name="s[provider]" rows="2"><?= e((string) $s['provider']) ?></textarea></div>
+      <div class="f"><label for="ck-tc"><?= e(__('Drittland (Übermittlung außerhalb der EU/des EWR)')) ?></label><input id="ck-tc" type="text" name="s[third_country]" maxlength="190" value="<?= e((string) ($s['third_country'] ?? '')) ?>" aria-describedby="ck-tc-h"><small id="ck-tc-h"><?= e(__('Z. B. „USA (EU-US Data Privacy Framework)“ – leer, wenn Daten in der EU bleiben. Erscheint in der Zusammenfassung des Hinweises.')) ?></small></div>
       <div class="f<?= isset($errors['privacy_url']) ? ' f--error' : '' ?>"><label for="ck-priv"><?= e(__('Datenschutzerklärung des Anbieters (https://…)')) ?></label><input id="ck-priv" type="url" name="s[privacy_url]" value="<?= e((string) $s['privacy_url']) ?>"<?= $inv('privacy_url') ?>><?= $err('privacy_url') ?></div>
       <div class="f f--half"><label for="ck-dde"><?= e(__('Beschreibung (Deutsch)')) ?></label><textarea id="ck-dde" name="s[description_de]" rows="3"><?= e((string) ($s['description']['de'] ?? '')) ?></textarea></div>
       <div class="f f--half"><label for="ck-den"><?= e(__('Beschreibung (Englisch)')) ?></label><textarea id="ck-den" name="s[description_en]" rows="3"><?= e((string) ($s['description']['en'] ?? '')) ?></textarea></div>

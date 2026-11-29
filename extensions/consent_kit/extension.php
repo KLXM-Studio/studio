@@ -56,7 +56,7 @@ if (!function_exists('consent_has')) {
 return [
     'name' => 'consent_kit',
     'label' => 'Consent-Kit (Cookie-Einwilligung)',
-    'version' => '2.0.0',
+    'version' => '2.1.0',
     'requires' => '>=1.0.0',
     'description' => 'Einwilligungsverwaltung: Dienste aus geprüften Vorlagen, barrierefreier Hinweis im Design der Website, 2-Klick-Platzhalter, Google Consent Mode v2, GPC, Protokoll ohne IP-Adresse. Port des REDAXO-AddOns consent_kit (MIT).',
     'author' => 'KLXM Crossmedia GmbH and contributors',
@@ -73,8 +73,17 @@ return [
         // Kern klxm/consent_kit_base an Studio anbinden (Speicher, Sprachen, Links, Anfrage, Design, Sanitizer, Einbettungen)
         Klxm\ConsentKitBase\Ports::register(new Klxm\Consent\Host\Store(), new Klxm\Consent\Host\Texts(), new Klxm\Consent\Host\Links(),
             new Klxm\Consent\Host\Context(), new Klxm\Consent\Host\Theme(), new Klxm\Consent\Host\Sanitizer(), new Klxm\Consent\Host\Embeds());
+        // Im Code festgelegt (gewinnt über die Verwaltung): config/sites/{key}.php bzw. config/config.local.php →
+        // 'consent' => ['services' => ['matomo' => ['params' => [...]], …], 'settings' => [...], 'design' => [...]].
+        // Erweiterungen melden eigene Dienste direkt mit Klxm\ConsentKitBase\Config::service() in ihrem boot().
+        $cc = (array) app()->config->get('consent', []);
+        foreach ((array) ($cc['services'] ?? []) as $key => $data) Klxm\ConsentKitBase\Config::service((string) $key, (array) $data);
+        if (!empty($cc['settings'])) Klxm\ConsentKitBase\Config::settings((array) $cc['settings']);
+        if (!empty($cc['design'])) Klxm\ConsentKitBase\Config::design((array) $cc['design']);
         $x->migration(1, fn(Core\Database $db) => Klxm\Consent\Host\Store::migrate($db));
         $x->migration(2, fn(Core\Database $db) => Klxm\Consent\Host\Store::migrateEmbedOnly($db));
+        // Schritt 3 (Kern 8264425, rechtliche Prüfliste): Drittland je Dienst – additiv, aus der Vorlage übernommen
+        $x->migration(3, fn(Core\Database $db) => Klxm\Consent\Host\Store::migrateThirdCountry($db));
         // Ruhiger Hinweis (Einrichtung): Banner wäre nicht nötig, „Hinweis nur, wenn nötig“ ist aber aus
         $x->health(fn() => Klxm\ConsentKitBase\Consent::health(), 'setup');
         // Reine Konfiguration → Sammelseite Administration → Einstellungen → Einstellungen der Funktionen (Core\AdminPages)

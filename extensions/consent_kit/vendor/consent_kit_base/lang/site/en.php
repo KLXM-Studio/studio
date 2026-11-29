@@ -69,4 +69,11 @@ return [
     '{n} Tage' => '{n} days',
     '{title} bei {name} öffnen' => 'Open {title} on {name}',
     'Inhalt' => 'content',
+    'Zwecke: {purposes}. {providers}.' => 'Purposes: {purposes}. {providers}.',
+    '1 Anbieter' => '1 provider',
+    '{n} Anbieter' => '{n} providers',
+    'Einige Anbieter verarbeiten Daten außerhalb der EU bzw. des EWR ({countries}); dort kann ein geringeres Datenschutzniveau bestehen.' => 'Some providers process data outside the EU/EEA ({countries}), where the level of data protection may be lower.',
+    'Ein Widerruf wirkt für die Zukunft; die bis dahin erfolgte Verarbeitung bleibt davon unberührt.' => 'Withdrawal applies to the future; processing carried out before remains unaffected.',
+    'Auswahl gespeichert am {date}' => 'Choice saved on {date}',
+    'Verarbeitung außerhalb der EU/des EWR' => 'Processing outside the EU/EEA',
 ];

@@ -115,6 +115,30 @@ final class Consent
         return $any;
     }
 
+    /**
+     * Services in „Necessary“ that look like they need consent (they load without asking!): foreign hosts in their code,
+     * Google Consent Mode signals, or a preset of the groups statistics/marketing. [key => reason]
+     *
+     * @return array<string, string>
+     */
+    public static function necessaryIssues(array $b): array
+    {
+        $out = [];
+        foreach ($b['services'] as $k => $c) {
+            if ($c['grp'] !== 'necessary') continue;
+            $preset = Presets::get((string) $k);
+            $hosts = array_values(array_unique(array_merge(...array_values($c['hosts'] ?: [[]]))));
+            $why = match (true) {
+                $preset !== null && in_array($preset['group'] ?? '', ['statistics', 'marketing'], true) => I18n::admin('Vorlage der Gruppe „{group}“', ['group' => I18n::admin(Schema::GROUPS[$preset['group']][0])]),
+                $c['gcm'] !== [] => I18n::admin('Google Consent Mode'),
+                $hosts !== [] => I18n::admin('lädt von {hosts}', ['hosts' => implode(', ', $hosts)]),
+                default => null,
+            };
+            if ($why !== null) $out[(string) $k] = $why;
+        }
+        return $out;
+    }
+
     /** Health (Einrichtung): ruhiger Hinweis, wenn der Hinweis nicht nötig wäre, die Einstellung aber aus ist */
     public static function health(): array
     {
@@ -186,6 +210,8 @@ final class Consent
             'embedOnly' => self::bannerless($b, $s),
             'gcm' => $b['gcm'] ? ['redaction' => (bool) $s['gcm_redaction'], 'passthrough' => (bool) $s['gcm_passthrough'], 'wait' => max(0, (int) $s['gcm_wait'])] : null,
             'def' => $b['default'] !== '',
+            'withId' => (bool) $s['consent_id'], 'pendingKey' => 'cms_consent_pending',
+            'summary' => !empty($s['summary']) ? self::summary($b) : '',
             'links' => $links, 'embeds' => (object) $b['embeds'],
             'texts' => self::texts($lang), 'groups' => $groups,
         ];
@@ -198,12 +224,38 @@ final class Consent
         return Ports::links()->legal($which, $v, $lang ?? Ports::texts()->currentLanguage());
     }
 
+    /**
+     * First layer in one sentence (DSK OH Digitale Dienste Rn. 53, 119): purposes, number of providers, third countries.
+     * Empty when no optional service is active.
+     */
+    public static function summary(array $b): string
+    {
+        $lang = $b['lang'];
+        $purposes = $providers = $third = [];
+        foreach ($b['groups'] as $g) {
+            if ($g['required']) continue;
+            $purposes[] = $g['name'];
+            foreach ($g['services'] as $c) {
+                $providers[trim((string) ($c['provider'] ?: $c['name']))] = true;
+                if (($c['thirdCountry'] ?? '') !== '') $third[] = (string) $c['thirdCountry'];
+            }
+        }
+        if (!$purposes) return '';
+        $n = count($providers);
+        $out = Compiler::t('Zwecke: {purposes}. {providers}.', $lang, ['purposes' => implode(', ', $purposes),
+            'providers' => $n === 1 ? Compiler::t('1 Anbieter', $lang) : Compiler::t('{n} Anbieter', $lang, ['n' => $n])]);
+        if ($third) $out .= ' ' . Compiler::t('Einige Anbieter verarbeiten Daten außerhalb der EU bzw. des EWR ({countries}); dort kann ein geringeres Datenschutzniveau bestehen.', $lang, ['countries' => implode(', ', array_unique($third))]);
+        return $out;
+    }
+
     public static function texts(string $lang): array
     {
         $t = fn(string $x) => Compiler::t($x, $lang);
+        $own = (array) (self::settings()['intro'] ?? []);
+        $intro = trim((string) ($own[$lang] ?? $own[substr($lang, 0, 2)] ?? ''));
         return [
             'title' => $t('Datenschutz-Einstellungen'),
-            'intro' => $t('Wir verwenden Cookies und ähnliche Technologien. Einige sind für den Betrieb der Website notwendig, andere werden nur mit Ihrer Einwilligung eingesetzt. Sie können Ihre Auswahl jederzeit über „Datenschutz-Einstellungen“ ändern oder widerrufen.'),
+            'intro' => $intro !== '' ? $intro : $t('Wir verwenden Cookies und ähnliche Technologien. Einige sind für den Betrieb der Website notwendig, andere werden nur mit Ihrer Einwilligung eingesetzt. Sie können Ihre Auswahl jederzeit über „Datenschutz-Einstellungen“ ändern oder widerrufen.'),
             'accept_all' => $t('Alle akzeptieren'), 'reject_all' => $t('Alle ablehnen'), 'settings' => $t('Einstellungen'), 'save' => $t('Auswahl speichern'),
             'close' => $t('Schließen, ohne zu entscheiden'), 'settings_title' => $t('Dienste auswählen'),
             'settings_intro' => $t('Hier können Sie jeden Dienst einzeln zulassen oder ablehnen. Notwendige Dienste sind immer aktiv.'),
@@ -215,6 +267,9 @@ final class Consent
             'col_name' => $t('Name'), 'col_type' => $t('Art'), 'col_host' => $t('Domain'), 'col_duration' => $t('Laufzeit'), 'col_purpose' => $t('Zweck'),
             'trigger' => $t('Datenschutz-Einstellungen'), 'consent_info' => $t('Einwilligungs-ID: {id} · gespeichert am {date}'),
             'withdraw' => $t('Einwilligung widerrufen'),
+            'withdraw_note' => $t('Ein Widerruf wirkt für die Zukunft; die bis dahin erfolgte Verarbeitung bleibt davon unberührt.'),
+            'consent_info_noid' => $t('Auswahl gespeichert am {date}'),
+            'third_country' => $t('Verarbeitung außerhalb der EU/des EWR'),
             'gpc_notice' => $t('Ihr Browser sendet das Signal „Global Privacy Control“. Optionale Dienste wurden deshalb nicht aktiviert.'),
             'embed_title' => $t('Externer Inhalt von {name}'),
             'embed_text' => $t('Zum Anzeigen dieses Inhalts werden Daten an {name} übertragen. Details finden Sie in den Datenschutz-Einstellungen.'),
@@ -369,6 +424,9 @@ final class Consent
             $out[] = "Domain $label: " . count($b['services']) . ' aktive Dienste' . (!self::needed($b) ? ' – kein Hinweis (nichts einwilligungspflichtig)'
                 : (self::bannerless($b) ? ' – kein Hinweis beim Seitenaufruf (nur Einbettungen mit Platzhalter, „Hinweis nur, wenn nötig“)'
                 : ' – Hinweis wird angezeigt' . (($req = self::bannerRequired($b)) ? ' (wegen: ' . implode(', ', $req) . ')' : '')));
+            foreach (self::necessaryIssues($b) as $k => $why) {
+                $out[] = '  WARNUNG: „Notwendig“ lädt ohne Einwilligung – ' . $k . ': ' . $why;
+            }
             foreach ($b['services'] as $k => $c) {
                 $hosts = array_values(array_unique(array_merge(...array_values($c['hosts']))));
                 $out[] = sprintf('  %-22s %-12s fp=%s  %s  CSP nach Einwilligung: %s', $k, $c['grp'], $c['h'], ($c['_eo'] ?? ['?']) === [] ? 'Platzhalter' : 'Hinweis   ', $hosts ? implode(' ', $hosts) : "nur 'self'");
