@@ -10572,4 +10572,18 @@ return [
     'Sprungmarke und Navigation' => 'Anchor and navigation',
     'Hilfe zu „{label}“' => 'Help for “{label}”',
     'Hochformat 9:16 (Story)' => 'Portrait 9:16 (story)',
+    // Eigener Stil je Seite oder Bereich (Core\DesignAreas, Werkzeug „Design“)
+    'Bereich „{page}“ (gilt hier)' => 'Area “{page}” (applies here)',
+    'Design gespeichert – gilt für „{page}“.' => 'Design saved – applies to “{page}”.',
+    'Eigenen Stil entfernen' => 'Remove own style',
+    'Eigener Stil entfernt – hier gilt wieder das Design darüber.' => 'Own style removed – the design above applies again.',
+    'Ein eigener Stil gibt einer Seite oder einem Bereich eigene Farben, Schriften, Kopf und Fuß – und auf Wunsch ein eigenes Logo.' => 'An own style gives a page or an area its own colours, fonts, header and footer – and its own logo if you like.',
+    'Für „{page}“ und alle Unterseiten' => 'For “{page}” and all subpages',
+    'Hier gilt der eigene Stil von „{page}“. Änderungen gelten für den ganzen Bereich – oder wählen Sie oben einen eigenen Stil nur für hier.' => 'The own style of “{page}” applies here. Changes apply to the whole area – or choose an own style just for here above.',
+    'Logo der Website' => 'Website logo',
+    'Logo für dunklen Hintergrund' => 'Logo for dark backgrounds',
+    'Nur diese Seite („{page}“)' => 'Only this page (“{page}”)',
+    'Nur für „{page}“' => 'Only for “{page}”',
+    'Wählen …' => 'Choose …',
+    '„{page}“ und alle Unterseiten' => '“{page}” and all subpages',
 ];

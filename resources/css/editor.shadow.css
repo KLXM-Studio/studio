@@ -719,6 +719,9 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:none}
 .dl-wait,.dl-err{margin:12px 16px}.dl-err{color:var(--adm-err,#B3261E);font-weight:600}
 .dl-help{margin:0 0 10px;font-size:12px;color:var(--adm-t3,#5A6461)}
 .dl-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:0 0 6px}
+.dl-logo__row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dl-logo__row img{width:80px;height:40px;object-fit:contain;border:1px solid var(--adm-line,#E6E6E9);border-radius:6px;background:#fff}
+.dl-logo__none{font-size:12px;color:var(--adm-t3,#5A6461)}
 .dl-preset{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;margin:0;padding:8px 10px;border:1px solid var(--adm-line,#E6E6E9);border-radius:10px;background:var(--adm-card,#fff);color:inherit;font:600 12px/1.25 var(--adm-font,system-ui);text-align:left;cursor:pointer}
 .dl-preset:hover{border-color:var(--adm-line2,#C9CDD3);background:var(--adm-fill,#EEF0F4)}
 .dl-preset[aria-pressed=true]{border-color:var(--adm-a,#314164);box-shadow:0 0 0 1px var(--adm-a,#314164)}

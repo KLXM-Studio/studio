@@ -14,7 +14,8 @@
  * Sitzung (Design::applySessionPreview), die Seite lädt neu und rendert vollständig, das Werkzeug öffnet sich wieder
  * (sessionStorage „cms-tool-reopen“). „Speichern“ übernimmt für alle, „Abbrechen“/Schließen verwirft die Vorschau (Neuladen).
  * Im Bearbeiten-Modus nur ohne ungespeicherte Änderungen am Inhalt.
- * „Standard“ = Werte des Kits, „Abbrechen“ (und Schließen) = gespeicherter Stand wieder live, „Speichern“ = für die ganze Website.
+ * „Standard“ = Werte des Kits, „Abbrechen“ (und Schließen) = gespeicherter Stand wieder live, „Speichern“ = für den gewählten
+ * Geltungsbereich: ganze Website, nur diese Seite oder diese Seite mit allen Unterseiten (Core\DesignAreas, eigenes Logo möglich).
  */
 import { convertSheet, dropSheet } from './_cq.js';
 import { esc } from './_html.js';
@@ -37,8 +38,16 @@ let base = null;       // Live-Stand der gespeicherten Werte (für „Abbrechen�
 let tokens = {};       // name → Token
 let timer = 0, seq = 0, sheet = null, styleEl = null, optAnchor = null, busy = false;
 let C = null;          // ctx des Werkzeugs (Texte, Seitenleiste)
+let area = null;       // Geltungsbereich (Core\DesignAreas): {page, title, scope, inherited, logo, logo_dark} – null ohne Seite
+let scope = 'site', logo = null, logoDark = null, areaDirty = false;
 
-const isDirty = () => Object.keys(saved).some(k => String(values[k]) !== String(saved[k]));
+const isDirty = () => areaDirty || Object.keys(saved).some(k => String(values[k]) !== String(saved[k]));
+/** Seite der Werkzeugleiste für alle Anfragen (Werte ihres Bereichs) */
+const pq = ctx => (ctx.page?.id ? { page: ctx.page.id } : {});
+/** Wahl „Gilt für“ und Logos über das Neuladen der Vorschau (Kopf-/Fußvariante) hinweg merken */
+const AREA_KEY = 'cms-design-area';
+const keepArea = ctx => { try { sessionStorage.setItem(AREA_KEY, JSON.stringify({ page: ctx.page?.id || 0, scope, logo, logoDark })); } catch { /* */ } };
+const dropArea = () => { try { sessionStorage.removeItem(AREA_KEY); } catch { /* */ } };
 
 // ------------------------------------------------------------------ Auf der Seite anwenden
 function setCss(css) {
@@ -103,7 +112,8 @@ async function markupPreview(ctx) {
     return;
   }
   try {
-    await ctx.fetch(ctx.tool.data.endpoint, { json: { v: values, preview: 1 } });
+    await ctx.fetch(ctx.tool.data.endpoint, { json: { v: values, preview: 1, ...pq(ctx) } });
+    if (areaDirty) keepArea(ctx);
     try { sessionStorage.setItem('cms-tool-reopen', ctx.tool.id || 'design'); } catch { /* */ }
     location.reload();
   } catch (e) { ctx.toast(e.message, 'error'); }
@@ -112,7 +122,7 @@ async function preview(ctx) {
   if ((S.markup || []).some(n => String(values[n]) !== String(rendered[n]))) return markupPreview(ctx);
   const my = ++seq;
   try {
-    const res = await ctx.fetch(ctx.tool.data.endpoint, { json: { v: values } });
+    const res = await ctx.fetch(ctx.tool.data.endpoint, { json: { v: values, ...pq(ctx) } });
     if (my === seq) apply(res);
   } catch (e) {
     if (my === seq) ctx.toast(e.message, 'error');
@@ -160,6 +170,7 @@ function render(ctx) {
   };
   P.innerHTML = `<form class="dl" data-dl novalidate>
     <div class="dl-main">
+      ${area ? `<details class="dl-group" open><summary>${esc(T('scope'))}</summary><div class="dl-group__body" data-dl-area></div></details>` : ''}
       ${presets.length ? `<details class="dl-group" open><summary>${esc(T('presets'))}</summary><div class="dl-group__body">
         <p class="dl-help">${esc(T('presetsHelp'))}</p>
         <div class="dl-presets">${presets.map(([k, p]) => `<button type="button" class="dl-preset" data-preset="${esc(k)}" aria-pressed="false"${p.description ? ` title="${esc(p.description)}"` : ''}>
@@ -175,13 +186,62 @@ function render(ctx) {
         <button type="button" class="adm-btn adm-btn--small" data-dl-cancel>${esc(T('cancel'))}</button>
         <button type="submit" class="adm-btn adm-btn--small adm-btn--primary" data-dl-save>${esc(T('save'))}</button>
       </span>
-      <small>${esc(T('all'))}</small>
+      <small data-dl-scope-note>${esc(T('all'))}</small>
     </div>
   </form>`;
   // Farbpunkte per CSSOM (CSP: keine style-Attribute)
   P.querySelectorAll('.dl-dot[data-c]').forEach(el => { if (el.dataset.c) el.style.setProperty('background', el.dataset.c); });
   bind(ctx);
+  renderArea(ctx);
   marks(ctx);
+}
+
+/** Abschnitt „Gilt für“: ganze Website, nur diese Seite, diese Seite mit Unterseiten – dazu eigenes Logo, „Eigenen Stil entfernen“ */
+function renderArea(ctx) {
+  const box = ctx.panel.body.querySelector('[data-dl-area]');
+  const note = ctx.panel.body.querySelector('[data-dl-scope-note]');
+  if (note) note.textContent = scope === 'site' ? tx(ctx, 'all') : tx(ctx, scope === 'branch' ? 'forBranch' : 'forPage', { page: area?.title || '' });
+  if (!box || !area) return;
+  const T = ctx.t;
+  const opt = (v, l) => `<option value="${v}"${scope === v ? ' selected' : ''}>${esc(l)}</option>`;
+  const logoRow = (key, cur, label) => `<div class="dl-f dl-logo"><span class="dl-l">${esc(label)}</span>
+      <span class="dl-logo__row">${cur?.thumb ? `<img src="${esc(cur.thumb)}" alt="" width="80" height="40" loading="lazy">` : `<span class="dl-logo__none">${esc(T('logoSite'))}</span>`}
+      <button type="button" class="adm-btn adm-btn--small" data-dl-logo="${key}">${esc(T('logoPick'))}</button>
+      ${cur ? `<button type="button" class="adm-btn adm-btn--small adm-btn--ghost" data-dl-logo-clear="${key}">${esc(T('logoClear'))}</button>` : ''}</span></div>`;
+  box.innerHTML = `<div class="dl-f"><label for="dl-scope" class="sr-only">${esc(T('scope'))}</label><select id="dl-scope" data-dl-scope>
+      ${area.inherited ? opt('area', T('scopeArea', { page: area.inherited })) : ''}
+      ${opt('site', T('scopeSite'))}${opt('page', T('scopePage', { page: area.title }))}${opt('branch', T('scopeBranch', { page: area.title }))}</select>
+      <small>${esc(T('scopeHelp'))}</small></div>
+    ${area.inherited && scope === 'area' ? `<p class="dl-help">${esc(T('inherited', { page: area.inherited }))}</p>` : ''}
+    ${scope === 'page' || scope === 'branch' ? logoRow('logo', logo, T('logo')) + (logo ? logoRow('logo_dark', logoDark, T('logoDark')) : '') : ''}
+    ${area.scope !== 'site' ? `<p><button type="button" class="adm-btn adm-btn--small adm-btn--ghost" data-dl-remove>${esc(T('removeArea'))}</button></p>` : ''}`;
+  box.querySelector('[data-dl-scope]').addEventListener('change', e => {
+    const was = scope;
+    scope = e.target.value; areaDirty = scope !== area.scope;
+    // Wechsel zwischen „Ganze Website“ und dem Bereich: die Regler zeigen die Werte dessen, was gespeichert würde
+    const own = area.scope === 'page' || area.scope === 'branch';
+    if (S.siteValues && scope === 'site' && was !== 'site') { values = { ...S.siteValues }; saved = { ...S.siteValues }; sync(ctx); schedule(ctx); }
+    else if (S.siteValues && was === 'site' && scope !== 'site' && (scope === 'area' || own)) { values = { ...S.values }; saved = { ...S.values }; sync(ctx); schedule(ctx); }
+    renderArea(ctx);
+  });
+  box.querySelectorAll('[data-dl-logo]').forEach(b => b.addEventListener('click', async () => {
+    const m = await window.CMSAdmin?.openMediaPicker?.('image');
+    if (!m) return;
+    const v = { id: m.id, thumb: m.thumb || '' };
+    if (b.dataset.dlLogo === 'logo') logo = v; else logoDark = v;
+    areaDirty = true; renderArea(ctx);
+  }));
+  box.querySelectorAll('[data-dl-logo-clear]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.dlLogoClear === 'logo') { logo = null; logoDark = null; } else logoDark = null;
+    areaDirty = true; renderArea(ctx);
+  }));
+  box.querySelector('[data-dl-remove]')?.addEventListener('click', async () => {
+    try {
+      await ctx.fetch(ctx.tool.data.endpoint, { json: { remove_area: 1, ...pq(ctx) } });
+      window.CMSAdmin?.toastNext?.(tx(ctx, 'removed'));
+      location.reload();
+    } catch (e) { ctx.toast(e.message, 'error'); }
+  });
 }
 
 /** Regler auf die aktuellen Werte setzen (nach Vorlage, Standard, Abbrechen) */
@@ -261,11 +321,12 @@ function revert(ctx, say = false) {
   clearTimeout(timer); seq++;
   // Persönliche Vorschau einer Kopf-/Fußvariante aktiv: verwerfen und mit den gespeicherten Werten neu laden
   if ((S.markup || []).some(n => String(rendered[n]) !== String(saved[n]))) {
-    ctx.fetch(ctx.tool.data.endpoint, { json: { clear: 1 } }).finally(() => location.reload());
+    ctx.fetch(ctx.tool.data.endpoint, { json: { clear: 1, ...pq(ctx) } }).finally(() => location.reload());
     return;
   }
   const was = isDirty();
   values = { ...saved };
+  if (area) { scope = area.scope; logo = area.logo || null; logoDark = area.logo_dark || null; areaDirty = false; renderArea(ctx); }
   if (base) apply(base);
   sync(ctx); marks(ctx);
   ctx.panel.body.querySelectorAll('.dl-preset').forEach(b => b.setAttribute('aria-pressed', 'false'));
@@ -279,7 +340,8 @@ async function save(ctx) {
   btn.setAttribute('aria-busy', 'true'); btn.textContent = tx(ctx, 'saving');
   const before = { ...saved };
   try {
-    const res = await ctx.fetch(ctx.tool.data.endpoint, { json: { v: values, save: 1 } });
+    const res = await ctx.fetch(ctx.tool.data.endpoint, { json: { v: values, save: 1, ...pq(ctx), scope, logo: logo?.id || 0, logo_dark: logoDark?.id || 0 } });
+    if (res.area) { area = res.area; areaDirty = false; renderArea(ctx); }
     saved = { ...res.values }; values = { ...res.values }; base = res;
     const wasPreview = (S.markup || []).some(n => String(rendered[n]) !== String(saved[n]) || String(before[n]) !== String(saved[n]));
     rendered = { ...saved };
@@ -289,11 +351,11 @@ async function save(ctx) {
     // Markup-Varianten geändert: Seite neu laden (Meldung erscheint danach) – nicht, solange der Editor Ungespeichertes hat
     const markupChanged = wasPreview || (S.markup || []).some(n => String(before[n]) !== String(saved[n]));
     if (markupChanged && !window.CMSAdmin?.bar?.dirty) {
-      window.CMSAdmin?.toastNext?.(tx(ctx, 'saved'));
+      window.CMSAdmin?.toastNext?.(tx(ctx, scope === 'site' ? 'saved' : 'savedArea', { page: area?.title || '' }));
       location.reload();
       return;
     }
-    ctx.toast(tx(ctx, 'saved') + (markupChanged ? ' ' + tx(ctx, 'reload') : ''), 'ok', 6000);
+    ctx.toast(tx(ctx, scope === 'site' ? 'saved' : 'savedArea', { page: area?.title || '' }) + (markupChanged ? ' ' + tx(ctx, 'reload') : ''), 'ok', 6000);
   } catch (e) {
     ctx.toast(e.message, 'error');
   } finally {
@@ -314,7 +376,7 @@ export default {
     if (blockDrawerOpen(ctx)) { P.innerHTML = `<p class="dl-err" role="alert">${esc(tx(ctx, 'drawerBusy'))}</p>`; return; }
     P.innerHTML = `<p class="dl-wait" role="status">${esc(tx(ctx, 'loading'))}</p>`;
     try {
-      S = await ctx.fetch(ctx.tool.data.endpoint);
+      S = await ctx.fetch(ctx.tool.data.endpoint, { query: pq(ctx) });
     } catch (e) {
       P.innerHTML = `<p class="dl-err" role="alert">${esc(tx(ctx, 'loadErr'))} ${esc(e.message || '')}</p>`;
       return;
@@ -322,6 +384,13 @@ export default {
     tokens = {};
     S.schema.groups.forEach(g => g.tokens.forEach(t => { tokens[t.name] = t; }));
     saved = { ...S.values }; values = { ...(S.pending || S.values) }; base = S.saved;
+    area = S.area || null; scope = area?.scope || 'site'; logo = area?.logo || null; logoDark = area?.logo_dark || null; areaDirty = false;
+    // Vorschau einer Kopf-/Fußvariante: die vorher gewählte Geltung gilt weiter (sonst speicherte „Speichern“ für die Website)
+    try {
+      const k = JSON.parse(sessionStorage.getItem(AREA_KEY) || 'null');
+      if (k && area && S.pending && k.page === area.page) { scope = k.scope; logo = k.logo; logoDark = k.logoDark; areaDirty = true; }
+    } catch { /* */ }
+    dropArea();
     rendered = { ...(S.pending || S.values) };
     adopt(S.current || base);
     render(ctx);

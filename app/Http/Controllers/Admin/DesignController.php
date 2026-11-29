@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Core\Http\Controllers\Admin;
 
 use Core\Design;
+use Core\DesignAreas;
 use Core\Features;
 use Core\Http\HttpException;
 use Core\Http\Request;
@@ -120,13 +121,42 @@ final class DesignController extends AdminController
     {
         $this->guard($r);
         if (!Design::enabled()) return Response::fail(__('Dieses Kit hat keine Design-Einstellungen.'), 404);
-        $values = Design::values();
+        // Seite der Werkzeugleiste: eigener Stil dieser Seite bzw. ihres Bereichs (Core\DesignAreas) statt des Website-Designs
+        $page = $this->areaPage($r);
+        $area = $page ? DesignAreas::forPage($page) : null;
+        $values = $area ? Design::normalize($area['values']) : Design::siteValues();
         // Persönliche Vorschau (Kopf-/Fußvariante): die Seite ist damit gerendert – Werkzeug zeigt diese Werte als ungespeichert
         $pending = app()->session->get(Design::PREVIEW_KEY);
         $pending = is_array($pending) && ($pending['_kit'] ?? '') === app()->theme->name ? Design::normalize(array_diff_key($pending, ['_kit' => 1])) : null;
         return Response::json(['ok' => true, 'schema' => self::translatedSchema(), 'values' => $values, 'defaults' => Design::defaults(),
             'markup' => Design::markupTokens(), 'saved' => Design::live($values), 'pending' => $pending,
-            'current' => $pending !== null ? Design::live($pending) : null]);
+            'current' => $pending !== null ? Design::live($pending) : null, 'area' => $this->areaInfo($page, $area),
+            'siteValues' => $area ? Design::siteValues() : null]);
+    }
+
+    /** Seite aus ?page= / page (Werkzeugleiste) – nur Seiten der aktuellen Website */
+    private function areaPage(Request $r): ?array
+    {
+        $id = (int) $r->input('page', 0);
+        return $id > 0 ? Pages::find($id) : null;
+    }
+
+    /**
+     * Angaben zum Geltungsbereich für das Werkzeug: scope site|page|branch (eigener Eintrag dieser Seite), inherited = Titel
+     * der Seite, deren Bereich hier gilt (eigener Stil weiter oben), logo/logo_dark mit Vorschaubild.
+     */
+    private function areaInfo(?array $page, ?array $area): ?array
+    {
+        if (!$page) return null;
+        $own = DesignAreas::own($page);
+        $thumb = static fn(?int $id): ?array => $id && ($m = \Core\Media::find($id)) ? ['id' => $id, 'thumb' => \Core\Media::url($m, 160)] : null;
+        return [
+            'page' => (int) $page['id'], 'title' => (string) ($page['title'] ?? ''),
+            // area = der Bereich einer Seite darüber gilt hier (Speichern ändert ihn)
+            'scope' => $own ? ($own['branch'] ? 'branch' : 'page') : ($area ? 'area' : 'site'),
+            'inherited' => $area && !$own ? DesignAreas::label($area) : null,
+            'logo' => $thumb($own['logo'] ?? null), 'logo_dark' => $thumb($own['logo_dark'] ?? null),
+        ];
     }
 
     /**
@@ -143,6 +173,13 @@ final class DesignController extends AdminController
             app()->session->forget(Design::PREVIEW_KEY);
             return Response::json(['ok' => true]);
         }
+        // „Eigenen Stil entfernen“: die Seite folgt wieder dem Bereich darüber bzw. der Website
+        if (!empty($r->post['remove_area']) && ($page = $this->areaPage($r))) {
+            app()->session->forget(Design::PREVIEW_KEY);
+            DesignAreas::remove($page);
+            $this->changed();
+            return Response::json(['ok' => true]);
+        }
         $values = Design::normalize(is_array($r->post['v'] ?? null) ? $r->post['v'] : []);
         $out = ['ok' => true, 'values' => $values];
         // Varianten mit anderem Markup (Kopf, Fuß …): Werte für diese Sitzung merken, das Werkzeug lädt die Seite neu
@@ -153,10 +190,28 @@ final class DesignController extends AdminController
         if (!empty($r->post['save'])) {
             app()->session->forget(Design::PREVIEW_KEY);
             @set_time_limit(180);
+            // Geltungsbereich: site = ganze Website, page = nur diese Seite, branch = diese Seite mit allen Unterseiten
+            $scope = (string) ($r->post['scope'] ?? 'site');
+            $page = $this->areaPage($r);
+            if ($page && $scope === 'area' && ($a = DesignAreas::forPage($page)) && ($owner = Pages::find((int) $a['from']))) {
+                // Bereich einer Seite darüber: dessen Werte ändern, Geltung und Logo bleiben
+                DesignAreas::save($owner, $a['branch'], $values, $a['logo'], $a['logo_dark']);
+                $this->changed();
+                $out['fontsFailed'] = [];
+                $out['area'] = $this->areaInfo($page, DesignAreas::forPage($page));
+                return Response::json($out + Design::live($values));
+            }
+            if ($page && in_array($scope, ['page', 'branch'], true)) {
+                DesignAreas::save($page, $scope === 'branch', $values, (int) ($r->post['logo'] ?? 0) ?: null, (int) ($r->post['logo_dark'] ?? 0) ?: null);
+                $this->changed();
+                $out['fontsFailed'] = [];
+                $out['area'] = $this->areaInfo($page, DesignAreas::forPage($page));
+                return Response::json($out + Design::live($values));
+            }
             $fonts = Design::save($values, __('Werkzeugleiste der Website'));
             $this->changed();
             $out['fontsFailed'] = array_keys(array_filter($fonts, fn($f) => !$f['ok']));
-            $values = Design::values();
+            $values = Design::siteValues();
             $out['values'] = $values;
             return Response::json($out + Design::live($values));
         }
@@ -164,7 +219,9 @@ final class DesignController extends AdminController
         // Markup der Seite nicht mehr zu Klassen und Stylesheets; sie erscheinen nach dem Speichern (die Seite lädt dann neu)
         // Bezug: was die Seite gerade zeigt – gespeicherte Werte bzw. die persönliche Vorschau der Sitzung
         $pv = app()->session->get(Design::PREVIEW_KEY);
-        $saved = is_array($pv) && ($pv['_kit'] ?? '') === app()->theme->name ? Design::normalize(array_diff_key($pv, ['_kit' => 1])) : Design::values();
+        $area = ($page = $this->areaPage($r)) ? DesignAreas::forPage($page) : null;
+        $saved = is_array($pv) && ($pv['_kit'] ?? '') === app()->theme->name ? Design::normalize(array_diff_key($pv, ['_kit' => 1]))
+            : ($area ? Design::normalize($area['values']) : Design::siteValues());
         foreach (Design::markupTokens() as $n) $values[$n] = $saved[$n] ?? $values[$n];
         return Response::json($out + Design::live($values));
     }

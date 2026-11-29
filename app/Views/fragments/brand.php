@@ -1,7 +1,8 @@
 <?php
 /**
  * Kern-Fragment „brand“ (überschreibbar: kits/{kit}/fragments/brand.php, project/overrides/kits/{kit}/fragments/brand.php):
- * Logo (hell/dunkel) oder Wortmarke, Link zur Startseite. Landing-Domain (Core\Landings): eigenes Logo bzw. eigener Name.
+ * Logo (hell/dunkel) oder Wortmarke, Link zur Startseite. Landing-Domain (Core\Landings): eigenes Logo bzw. eigener Name;
+ * Seite mit eigenem Stil (Core\DesignAreas): eigenes Logo.
  * Klassen: .brand (+ $class) · .brand__logo (--light/--dark) · .brand__img · .brand__mark · .brand__dot · .brand__name
  *
  * Optionen des Kits (theme.php → 'fragments' → 'brand'):
@@ -13,8 +14,10 @@
  */
 $o = ($options ?? []) + ['mark' => 'monogram', 'logo_width' => '240px'];
 $lp = landing();
-$logo = $lp?->logo ?: ((int) setting('logo') ?: null);
-$logoDark = $lp?->logo ? null : ((int) setting('logo_dark') ?: null);
+// Eigener Stil je Seite oder Bereich (Core\DesignAreas): eigenes Logo (hell/dunkel) statt dem der Website
+$area = \Core\DesignAreas::current();
+$logo = $lp?->logo ?: ($area['logo'] ?? null) ?: ((int) setting('logo') ?: null);
+$logoDark = $lp?->logo ? null : (!empty($area['logo']) ? ($area['logo_dark'] ?? null) : ((int) setting('logo_dark') ?: null));
 $name = $lp?->name ?? org_name(true);
 $light = $logo ? img($logo, (string) $o['logo_width'], ['eager' => true, 'alt' => '', 'class' => 'brand__img']) : '';
 $dark = $light !== '' && $logoDark ? img($logoDark, (string) $o['logo_width'], ['eager' => true, 'alt' => '', 'class' => 'brand__img']) : '';

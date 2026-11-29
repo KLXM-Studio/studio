@@ -676,7 +676,8 @@ final class Fonts
         $tokens = array_filter(Design::tokens(), fn($t) => ($t['type'] ?? '') === 'font');
         if (!$tokens) return [];
         $fonts = Design::fonts();
-        $sets = [Design::values(), Design::defaults()];
+        $sets = [Design::siteValues(), Design::defaults()];
+        foreach (DesignAreas::all() as $a) $sets[] = $a['values'];   // eigene Stile je Bereich
         $keys = [];
         foreach (array_keys($tokens) as $n) {
             foreach ($sets as $vals) $keys[(string) ($vals[$n] ?? '')] = true;

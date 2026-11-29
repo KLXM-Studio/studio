@@ -10,6 +10,10 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Design: eigener Stil je Seite oder Bereich
+- Im Werkzeug „Design“ wählt **Gilt für** zwischen ganzer Website, nur dieser Seite und dieser Seite mit allen Unterseiten. Ein Bereich bekommt alle Design-Werte des Kits – Farben, Schriften, Formen, Kopf- und Fußvariante – und auf Wunsch ein eigenes Logo (hell und dunkel); er gilt in allen Sprachfassungen. Auf Unterseiten ist der Bereich vorausgewählt, „Eigenen Stil entfernen“ führt zum Design darüber zurück.
+- Technisch `Core\DesignAreas` (Einstellung `design_areas.{kit}`), `Design::values()` liefert auf der Seite die Werte ihres Bereichs, `Design::siteValues()` die der Website; Kits brauchen keine Änderung, das Logo kommt über das Kern-Fragment `brand`.
+
 ### Kit NativeCSS: Erzählen beim Scrollen, NativeCSS 1.5.0
 - NativeCSS 1.5.0: In der Navigation ist immer nur ein Untermenü offen, Klick daneben und Escape schließen es (Fokus zurück auf den Menüpunkt).
 - Karten mit den neuen Varianten **„Gestapelt beim Scrollen“** (Karten gleiten übereinander, höchstens zwölf) und **„Querlauf beim Scrollen“** (die Reihe läuft seitwärts); Zitat **„Aufdecken beim Scrollen“** (ein großer Satz, Wort für Wort). Weitere Darstellungen bestehender Blöcke, keine neuen Blöcke; beim Bearbeiten als Raster bzw. ohne Effekt, bei „Bewegung reduzieren“ ohne Bewegung.

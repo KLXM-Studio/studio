@@ -8,8 +8,9 @@ namespace Core;
 /**
  * „Design“: Style-Editor als Werkzeug der Werkzeugleiste auf der Website (Core\FrontendTools) – Vorlagen und alle
  * Design-Werte des Kits (Core\Design) in einer Seitenleiste rechts; die Website wird schmaler (body.has-tdrawer) und zeigt jede
- * Änderung sofort auf der aktuellen Seite (ohne iframe, ohne Neuladen). „Speichern“ gilt für die ganze Website, „Abbrechen“
- * stellt den gespeicherten Stand wieder her. Gleiche Werte wie Verwaltung → Design.
+ * Änderung sofort auf der aktuellen Seite (ohne iframe, ohne Neuladen). „Speichern“ gilt für den gewählten Bereich – ganze
+ * Website, nur diese Seite oder diese Seite mit Unterseiten (Core\DesignAreas) –, „Abbrechen“ stellt den gespeicherten Stand
+ * wieder her. Gleiche Werte wie Verwaltung → Design.
  *
  * Nur mit Recht design.edit und eingeschalteter Funktion „design“, beim Ansehen und Bearbeiten. Modul resources/js/design-live.mjs,
  * Endpunkt /admin/api/design-live (Admin\DesignController::live / liveApply – prüft Recht und CSRF selbst).
@@ -46,6 +47,16 @@ final class DesignTool
                 'drawerBusy' => __('Bitte zuerst die Seitenleiste des Blocks schließen.'),
                 'fontsFailed' => __('Schrift {fonts} konnte nicht installiert werden – bis dahin zeigt die Website die Ersatzschrift.'),
                 'all' => __('Für die ganze Website'),
+                // Geltungsbereich (Core\DesignAreas)
+                'scope' => __('Gilt für'), 'scopeSite' => __('Ganze Website'), 'scopeArea' => __('Bereich „{page}“ (gilt hier)'), 'scopePage' => __('Nur diese Seite („{page}“)'),
+                'scopeBranch' => __('„{page}“ und alle Unterseiten'),
+                'scopeHelp' => __('Ein eigener Stil gibt einer Seite oder einem Bereich eigene Farben, Schriften, Kopf und Fuß – und auf Wunsch ein eigenes Logo.'),
+                'inherited' => __('Hier gilt der eigene Stil von „{page}“. Änderungen gelten für den ganzen Bereich – oder wählen Sie oben einen eigenen Stil nur für hier.'),
+                'logo' => __('Logo'), 'logoDark' => __('Logo für dunklen Hintergrund'), 'logoPick' => __('Wählen …'), 'logoClear' => __('Entfernen'),
+                'logoSite' => __('Logo der Website'), 'removeArea' => __('Eigenen Stil entfernen'),
+                'removed' => __('Eigener Stil entfernt – hier gilt wieder das Design darüber.'),
+                'savedArea' => __('Design gespeichert – gilt für „{page}“.'),
+                'forPage' => __('Nur für „{page}“'), 'forBranch' => __('Für „{page}“ und alle Unterseiten'),
             ],
         ];
     }

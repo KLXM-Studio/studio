@@ -38,6 +38,8 @@ namespace Core;
 final class Design
 {
     private static ?array $values = null;
+    /** @var array<string, array> Werte je Bereich (Core\DesignAreas) */
+    private static array $areaValues = [];
     private static ?array $override = null;
     /** Bereits ausgegebene <link rel="preload"> dieser Anfrage (keine Doppelten aus Kit-Layout und design_head) */
     private static array $preloaded = [];
@@ -133,10 +135,20 @@ final class Design
         return $schema;
     }
 
-    /** Gespeicherte Werte der Website (theme-bezogen), ergänzt um Standardwerte */
+    /**
+     * Gespeicherte Werte (theme-bezogen), ergänzt um Standardwerte – auf einer Seite mit eigenem Stil (Core\DesignAreas) die Werte
+     * ihres Bereichs, sonst die der Website (siteValues()).
+     */
     public static function values(): array
     {
         if (self::$override !== null) return self::$override;
+        if (($a = DesignAreas::current()) !== null) return self::$areaValues[$a['key']] ??= self::normalize($a['values']);
+        return self::siteValues();
+    }
+
+    /** Werte der Website – auch auf Seiten mit eigenem Stil */
+    public static function siteValues(): array
+    {
         if (self::$values !== null) return self::$values;
         $saved = (array) app()->settings->get('design.' . app()->theme->name, []);
         return self::$values = self::normalize($saved);
