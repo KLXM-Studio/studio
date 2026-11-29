@@ -28,5 +28,5 @@ This project bundles third-party assets under their own licenses:
 - vendor/webawesome/ - Web Awesome (see vendor/webawesome/LICENSE.md)
 
 NativeCSS 1.5.0 c3d854b (2026-11-29) – https://github.com/skerbis/nativecss
-Übernommen mit kits/native/tools/ncss-update.php am 2026-11-28 aus /Users/thomas/Documents/nativecss @ v1.5.0
+Übernommen mit kits/native/tools/ncss-update.php am 2026-11-29 aus /Users/thomas/Documents/nativecss @ v1.5.0
 Nur die Dateien, die das Kit verwendet (NCSS_FILES in tools/ncss-update.php), unverändert.

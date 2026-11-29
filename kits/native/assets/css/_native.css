@@ -159,6 +159,21 @@
     .fd-compact :is(.nv-footer__list, .nv-footer__legal) a { min-block-size: 2.75rem; }
   }
 
+  /* ------------------------------------------------------------------ Kopf & Fuß: Varianten (Design → Kopf & Fuß)
+     Klassen am <html> aus dem Design: hdr-{variante}, hdr-sticky, hsc-hide (.ncss-hide-on-scroll im Template), hbg-*, nl-*, hh-*,
+     meta-*, ft-*, fbg-*, fl-*. Gleiches Schaltermuster wie oben (--ncss-nav-compact): jede Variante ändert nur die Zeilen-Ansicht,
+     kompakt bleibt die Menü-Schaltfläche. Nach fluid_plus (NativeCSS-Rahmen von fluid für REDAXO 6).
+     Die Varianten selbst laden nur, wenn gewählt: css/nv-*.css (theme.php → design → option_css). */
+  html:not(.hdr-sticky) .nv-topbar { position: relative; }
+  /* Ausblenden beim Scrollen (css/ncss-hide-on-scroll.css): das Weggleiten am Fuß würde um translate konkurrieren */
+  .nv-topbar.ncss-hide-on-scroll { animation: none; }
+  .nv-topbar { --nv-h-ink: var(--f-ink); }
+  .nv-topbar .nv-brand, .nv-topbar .nv-tools, .nv-topbar .nv-nav:not(:has(dialog[open])) { color: var(--nv-h-ink); }
+  /* Das Zeilen-Menü liegt im selben <dialog> wie das Menü-Blatt: normale Farben nur kompakt; Aufklappmenüs immer */
+  .nv-topbar dialog { --_dc: var(--ncss-nav-compact) var(--f-text); color: var(--_dc, currentColor); }
+  .nv-topbar .ncss-nav-submenu { --nv-h-ink: var(--f-ink); color: var(--f-text); }
+  .nv-topbar .nv-nav :is(.ncss-nav-list > .ncss-nav-item > a, .ncss-nav-list > .ncss-nav-item > details > summary) { --_hc: var(--ncss-nav-compact) var(--f-text); color: var(--_hc, var(--nv-h-ink)); }
+
   /* ------------------------------------------------------------------ Blöcke von fluid im Stil von NativeCSS */
   .feat.card, .card { border-radius: var(--ncss-radius-lg); }
   .eyebrow { letter-spacing: .06em; }

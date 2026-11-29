@@ -9,6 +9,9 @@
  * Escape schließt den Dialog, der Fokus kehrt zur Schaltfläche zurück (Browser).
  * Werkzeuge: Kopfbereich-Aktionen (Suche, Handlungsaufruf …, Core\HeaderActions), Sprachen (ab drei als Aufklappmenü – Kern),
  * Hell/Dunkel-Schalter (Design), Darstellungs-Knopf für Besucher (Design, Standard aus).
+ * Design → Kopf & Fuß: Variante (Klassen hdr-* am <html>, CSS in _native.css) – Leiste, Zentriert (Menü in eigener Zeile), Geteilt,
+ * Schwebend, Minimal (immer die Menü-Schaltfläche), Seitenleiste (ab 64rem links, feste Schwelle statt Messen); „Beim Runterscrollen
+ * ausblenden“ (.ncss-hide-on-scroll von NativeCSS); Infoleiste über dem Kopf (topbar).
  * @var bool $prefs
  */
 $menu = \Core\HeaderActions::menu(fluid_menu());   // Stil „Menüpunkt“: Ziel des Handlungsaufrufs nicht doppelt im Menü
@@ -42,14 +45,32 @@ $item = static function (array $m) use ($cur, $sub, $ovw): string {
     return '<li class="ncss-nav-item"><details class="ncss-nav-dropdown" name="ncss-nav"' . ($m['active'] ? ' data-active' : '') . '><summary>' . e($m['label']) . '</summary>'
         . '<ul class="ncss-nav-submenu">' . $ovw($m) . $sub($m['children'], 2) . '</ul></details></li>';
 };
-?>
-<header class="ncss-topbar nv-topbar" data-header>
+$hdr = (string) design('header');
+$hideOnScroll = native_hide_on_scroll();   // CSS: css/ncss-hide-on-scroll.css über option_css, Ersatzskript: templates/layout.php
+// Infoleiste (Design → „Infoleiste über dem Kopfbereich“): kurzer Text, Telefon, E-Mail, Social Media – scrollt weg, der Kopf bleibt
+if (($meta = (string) design('topbar')) !== '' && $meta !== 'off'):
+    $mText = trim((string) setting('topbar_text')); $mPhone = fluid_phone(); $mTel = fluid_phone_href(); $mMail = fluid_email(); $mSocial = fluid_social(); ?>
+<div class="nv-meta" role="region" aria-label="<?= e(lt('Kontakt')) ?>"><div class="nv-meta__in">
+  <?php if ($mText !== ''): ?><p class="nv-meta__text"><?= fluid_title($mText) ?></p><?php endif; ?>
+  <ul class="nv-meta__list" role="list">
+    <?php if ($mPhone !== '' && $mTel): ?><li><a href="<?= e($mTel) ?>"><?= icon('phone') ?><span><?= e($mPhone) ?></span></a></li><?php endif; ?>
+    <?php if ($mMail !== ''): ?><li class="nv-meta__mail"><a href="mailto:<?= e($mMail) ?>"><?= icon('envelope-simple') ?><span><?= e($mMail) ?></span></a></li><?php endif; ?>
+    <?php foreach ($mSocial as $so): ?><li class="nv-meta__social"><a href="<?= e($so['url']) ?>" target="_blank" rel="noopener me"><?= e($so['label']) ?><span class="sr-only"> <?= e(lt('(öffnet in neuem Tab)')) ?></span></a></li><?php endforeach; ?>
+  </ul>
+</div></div>
+<?php endif; ?>
+<header class="ncss-topbar nv-topbar<?= $hideOnScroll ? ' ncss-hide-on-scroll' : '' ?>" data-header>
   <div class="ncss-topbar-inner">
     <?= app()->theme->partial('brand', ['href' => $brandHref, 'class' => 'ncss-topbar-brand nv-brand']) ?>
     <?= header_actions('center') ?>
     <?php if ($menu): ?>
-    <?php $fit = native_nav_fit($menu, $langs, $prefs); ?>
-    <nav class="ncss-nav nv-nav<?= $fit === 0 ? ' ncss-nav--compact' : '' ?>" aria-label="<?= e(lt('Hauptnavigation')) ?>"<?= $fit ? ' data-ncss-nav-fit="' . $fit . '"' : '' ?>>
+    <?php
+    // Zentriert: Menü in eigener Zeile; Seitenleiste: senkrecht ab 64rem (feste Schwelle); Minimal: immer die Schaltfläche
+    $fit = in_array($hdr, ['centered', 'rail', 'minimal'], true) ? null : native_nav_fit($menu, $langs, $prefs);
+    // zwei Zeilen bzw. eine Spalte hielte js/nav.js für „passt nicht“ – dort nicht messen
+    $navAttr = (in_array($hdr, ['rail', 'centered'], true) ? ' data-ncss-nav-auto="off"' : '') . ($fit ? ' data-ncss-nav-fit="' . $fit . '"' : '');
+    ?>
+    <nav class="ncss-nav nv-nav<?= $fit === 0 || $hdr === 'minimal' ? ' ncss-nav--compact' : '' ?>" aria-label="<?= e(lt('Hauptnavigation')) ?>"<?= $navAttr ?>>
       <button type="button" class="ncss-nav-toggle nv-nav__toggle" command="show-modal" commandfor="nv-menu" aria-haspopup="dialog"><?= icon('list') ?><span class="sr-only"><?= e(lt('Menü')) ?></span></button>
       <dialog id="nv-menu" class="ncss-nav-panel ncss-offcanvas ncss-offcanvas--start" aria-label="<?= e(lt('Menü')) ?>">
         <button type="button" class="ncss-dialog-close nv-nav__close" command="close" commandfor="nv-menu"><?= icon('x') ?><span class="sr-only"><?= e(lt('Menü schließen')) ?></span></button>

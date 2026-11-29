@@ -1,0 +1,11 @@
+/* Kit NativeCSS – Design → Kopf & Fuß: Menüpunkte (unterstrichen, Pille, Versalien, Punkt) – nur Zeilen-Ansicht, das Menü-Blatt
+   behält seine Liste. Lädt nur, wenn gewählt (theme.php → design → option_css). */
+@layer tokens, reset, base, fluid, helpers, components, native;
+@layer native {
+  .nl-underline .nv-nav :is(.ncss-nav-item > a, .ncss-nav-item > details > summary) { --_td: var(--ncss-nav-compact) none; text-decoration: var(--_td, underline 2px transparent); text-underline-offset: .5em; transition: text-decoration-color .2s; }
+  .nl-underline .nv-nav :is(.ncss-nav-item > a:hover, .ncss-nav-item > a[aria-current="page"], .ncss-nav-item > a[data-active], .ncss-nav-item > details[data-active] > summary) { text-decoration-color: currentColor; }
+  .nl-pill .nv-nav :is(.ncss-nav-item > a, .ncss-nav-item > details > summary) { border-radius: 999px; }
+  .nl-pill .nv-nav :is(.ncss-nav-item > a[aria-current="page"], .ncss-nav-item > a[data-active], .ncss-nav-item > details[data-active] > summary) { --_pb: var(--ncss-nav-compact) transparent; background: var(--_pb, color-mix(in oklch, currentColor 10%, transparent)); }
+  .nl-caps .nv-nav :is(.ncss-nav-list > .ncss-nav-item > a, .ncss-nav-list > .ncss-nav-item > details > summary) { --_tt: var(--ncss-nav-compact) none; text-transform: var(--_tt, uppercase); letter-spacing: .08em; font-size: .85em; font-weight: 650; }
+  .nl-dot .nv-nav :is(.ncss-nav-list > .ncss-nav-item > a[aria-current="page"], .ncss-nav-list > .ncss-nav-item > a[data-active], .ncss-nav-list > .ncss-nav-item > details[data-active] > summary) { --_dot: var(--ncss-nav-compact) none; background: var(--_dot, radial-gradient(circle, var(--f-a) 0 2.5px, transparent 3px) 50% calc(100% - .1rem) / 6px 6px no-repeat); }
+}

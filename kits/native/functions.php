@@ -55,7 +55,7 @@ function native_nav_fit(array $menu, array $langs, bool $prefs): ?int
     $em = static fn(string $s, float $size = 1.0): float => mb_strlen($s) * .57 * $size;
     $nav = 0.0;
     foreach ($menu as $m) $nav += $em((string) $m['label']) + .9 + ($m['children'] ? 1.3 : 0);
-    $brand = (int) setting('logo') ? 11.5 : 2.1 + .6 + $em(fluid_name(true), 1.25);
+    $brand = (int) (\Core\DesignAreas::current()['logo'] ?? setting('logo')) ? 11.5 : 2.1 + .6 + $em(fluid_name(true), 1.25);   // Logo des Bereichs (Stil je Bereich) oder der Website
     $tools = \Core\HeaderActions::widthRem()
         + ($langs ? (count($langs) >= 3 ? 4.5 : count($langs) * 2.4 + .6) : 0)
         + (fluid_scheme_toggle() ? 3.5 : 0)
@@ -63,6 +63,13 @@ function native_nav_fit(array $menu, array $langs, bool $prefs): ?int
     $gaps = 3 * 1.5;                                                        // Marke | Menü | Werkzeuge (+ Puffer)
     $step = (int) (ceil(($brand + $nav + $tools + $gaps) / 4) * 4);
     return $step > 120 ? 0 : max(24, $step);
+}
+
+/** Kopfbereich „Beim Runterscrollen ausblenden“ (Design → Kopf & Fuß): nur haftend und nicht als Seitenleiste */
+function native_hide_on_scroll(?array $values = null): bool
+{
+    $v = $values ?? ['header_scroll' => design('header_scroll'), 'header_sticky' => design('header_sticky'), 'header' => design('header')];
+    return ($v['header_scroll'] ?? 'stay') === 'hide' && !empty($v['header_sticky']) && ($v['header'] ?? '') !== 'rail';
 }
 
 /**

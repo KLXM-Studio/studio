@@ -1,0 +1,10 @@
+/* Kit NativeCSS – Design → Kopf & Fuß: Kopfbereich „Zentriert“ – Logo mittig in der ersten Zeile, Menü zentriert in der zweiten,
+   Werkzeuge oben rechts. Lädt nur, wenn gewählt (theme.php → design → option_css). */
+@layer tokens, reset, base, fluid, helpers, components, native;
+@layer native {
+  .hdr-centered .nv-topbar .ncss-topbar-inner { position: relative; flex-wrap: wrap; row-gap: .25rem; padding-block: .5rem .25rem; }
+  .hdr-centered .nv-topbar .nv-brand { --_bf: var(--ncss-nav-compact) 0 1 auto; flex: var(--_bf, 1 0 100%); --_bj: var(--ncss-nav-compact) flex-start; justify-content: var(--_bj, center); }
+  .hdr-centered .nv-topbar .nv-nav { --_f: var(--ncss-nav-compact) 0 0 auto; flex: var(--_f, 1 1 100%); --_m: var(--ncss-nav-compact) 0; margin-inline-start: var(--_m, 0); justify-content: center; }
+  .hdr-centered .nv-nav .ncss-nav-list { --_j: var(--ncss-nav-compact) flex-start; justify-content: var(--_j, center); }
+  .hdr-centered .nv-topbar .nv-tools { --_pos: var(--ncss-nav-compact) static; position: var(--_pos, absolute); inset-block-start: .75rem; inset-inline-end: var(--f-gutter); }
+}

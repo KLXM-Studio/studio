@@ -35,13 +35,35 @@ $defaults = array_combine($colorKeys, $light) + [
 $darkDefaults = array_combine($colorKeys, $dark) + ['secondary' => '#9DB0D8', 'on_secondary' => '#0A1628'];
 
 $design = require \Core\Kit::dir('fluid') . '/design.php';
-// „Kopf & Fuß“ gehört zum Seitenrahmen von fluid – der Rahmen dieses Kits kommt aus NativeCSS. Es bleiben die Seiten-Optionen
-// (Seitenhintergrund, Abschnitte, Lesefortschritt, „Nach oben“, Seitenwechsel, Zurück-Link, Dichte des Fußbereichs) als Gruppe „Seite“.
-$keep = ['pagebg', 'sections', 'progress', 'totop', 'transitions', 'back_nav', 'footer_density', 'nav_overview'];   // Dichte des Fußes: CSS in _native.css
+// „Kopf & Fuß“: was der Rahmen von NativeCSS umsetzt (templates/partials/header.php, footer.php, CSS in _native.css) – Kopfvariante
+// (Leiste, Zentriert, Geteilt, Schwebend, Minimal, Seitenleiste), sichtbar halten oder beim Runterscrollen ausblenden, Hintergrund,
+// Menüpunkte, Höhe, Logo-Größe, Infoleiste, Fußvariante, -hintergrund und -linie; dazu die Seiten-Optionen (Seitenhintergrund,
+// Abschnitte, Lesefortschritt, „Nach oben“, Seitenwechsel, Zurück-Link, Dichte des Fußbereichs). Nicht: Menübaum und Banner der
+// Seitenleiste von fluid, Feinheiten des Menüs (Pfeile, Größe, Markierung).
+$keep = ['header', 'header_sticky', 'header_scroll', 'header_bg', 'nav_style', 'header_height', 'logo_size', 'topbar',
+    'footer', 'footer_bg', 'footer_line', 'footer_line_color', 'footer_line_width',
+    'pagebg', 'sections', 'progress', 'totop', 'transitions', 'back_nav', 'footer_density', 'nav_overview'];
+$headerOptions = ['inline', 'centered', 'split', 'floating', 'minimal', 'rail'];
 foreach ($design['groups'] as &$group) {
     if (($group['id'] ?? '') === 'navigation') {
-        $group['label'] = 'Seite';
-        $group['tokens'] = array_values(array_filter($group['tokens'], static fn(array $t) => in_array($t['name'] ?? '', $keep, true)));
+        $tokens = [];
+        foreach ($group['tokens'] as $t) {
+            $name = (string) ($t['name'] ?? '');
+            if (!in_array($name, $keep, true)) continue;
+            if ($name === 'header') {
+                $t['options'] = array_intersect_key((array) $t['options'], array_flip($headerOptions));
+                $t['options']['rail'] = 'Seitenleiste – Logo und Menü links (breite Fenster)';
+                $t['thumbs'] = array_intersect_key((array) ($t['thumbs'] ?? []), array_flip($headerOptions));
+            }
+            $tokens[] = $t;
+            if ($name === 'header_sticky') {
+                // NativeCSS .ncss-hide-on-scroll (scroll-state-Abfrage, Ersatzskript für ältere Browser)
+                $tokens[] = ['name' => 'header_scroll', 'label' => 'Kopfbereich beim Scrollen', 'type' => 'choice', 'class' => 'hsc-{value}', 'default' => 'stay',
+                    'options' => ['stay' => 'Immer sichtbar', 'hide' => 'Beim Runterscrollen ausblenden, beim Hochscrollen zeigen'],
+                    'help' => 'Nur wenn der Kopfbereich sichtbar bleibt und nicht als Seitenleiste steht. Mehr Platz für den Inhalt auf kleinen Bildschirmen.'];
+            }
+        }
+        $group['tokens'] = $tokens;
     }
     foreach ($group['tokens'] as &$token) {
         $name = (string) ($token['name'] ?? '');
@@ -80,6 +102,27 @@ $design['presets'] = [
             ['secondary' => '#314164', 'on_secondary' => '#FFFFFF', 'secondary@dark' => '#9DB0D8', 'on_secondary@dark' => '#0A1628',
                 'font_body' => 'inter', 'font_head' => 'inter', 'heading_weight' => 650, 'heading_tracking' => -2, 'radius' => 8, 'eyebrow' => 'plain'])],
 ] + $design['presets'];
+// Varianten-Stylesheets (Core\Design::optionCss, templates/layout.php): von fluid nur die Seiten- und Blockoptionen – Kopf, Fuß, Menü
+// und Infoleiste haben hier eigenes Markup, ihr CSS sind die css/nv-*.css dieses Kits
+$design['option_css'] = static function (array $values): array {
+    $out = [];
+    foreach (['pagebg', 'buttons', 'eyebrow', 'cards', 'dividers', 'palette', 'sections', 'transitions'] as $n) {
+        $out[] = 'css/opt-' . $n . '-' . preg_replace('~[^a-z]~', '', (string) ($values[$n] ?? '')) . '.css';
+    }
+    // Kopf & Fuß dieses Kits: nur gewählte Varianten (Standard „Leiste“, Fläche wie die Seite, Spalten kosten nichts)
+    $h = (string) ($values['header'] ?? 'inline');
+    if (in_array($h, ['centered', 'split', 'floating', 'rail'], true)) $out[] = 'css/nv-hdr-' . $h . '.css';
+    if (($values['header_bg'] ?? 'page') !== 'page') $out[] = 'css/nv-hbg.css';
+    if (($values['nav_style'] ?? 'plain') !== 'plain') $out[] = 'css/nv-nav-style.css';
+    if (in_array($values['header_height'] ?? 'auto', ['tall', 'xtall'], true)) $out[] = 'css/nv-hh.css';
+    $meta = ($values['topbar'] ?? 'off') !== 'off';
+    if ($meta || in_array($values['footer_bg'] ?? 'surface', ['accent', 'secondary', 'dark', 'page'], true)) $out[] = 'css/nv-zone.css';
+    if ($meta) $out[] = 'css/nv-meta.css';
+    if (in_array($values['footer'] ?? 'columns', ['simple', 'centered', 'statement'], true)) $out[] = 'css/nv-footer-variants.css';
+    if (native_hide_on_scroll($values)) $out[] = 'css/ncss-hide-on-scroll.css';   // Ersatzskript: templates/layout.php
+    if (($values['footer_line'] ?? 'auto') !== 'auto' || ($values['footer_line_color'] ?? 'auto') !== 'auto' || ($values['footer_line_width'] ?? 'auto') !== 'auto') $out[] = 'css/nv-footer-line.css';
+    return $out;
+};
 // Standardwerte weichen vom CSS des Eltern-Kits ab → Design-Datei immer ausgeben (Core\Design::head)
 $design['emit_defaults'] = true;
 

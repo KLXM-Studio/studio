@@ -14,12 +14,9 @@ $lang = \Core\Lang::current();
 $ogLocale = ['de' => 'de_DE', 'en' => 'en_GB', 'fr' => 'fr_FR', 'it' => 'it_IT', 'es' => 'es_ES', 'nl' => 'nl_NL'][$lang] ?? str_replace('-', '_', $lang);
 $notice = notice_on(); // Core\Notice: Schalter, Zeitraum, Darstellung
 $extraCss = array_values(array_unique($extraCss ?? []));
-// Design-Optionen mit eigenem Stylesheet von fluid – ohne Kopf/Fuß (eigener Rahmen)
-$optCss = [];
-foreach (['pagebg', 'buttons', 'eyebrow', 'cards', 'dividers', 'palette', 'sections', 'transitions'] as $opt) {
-    $file = 'css/opt-' . $opt . '-' . preg_replace('~[^a-z]~', '', (string) design($opt)) . '.css';
-    if ($theme->hasAsset($file)) $optCss[] = theme_asset($file);
-}
+// Design-Optionen mit eigenem Stylesheet – Liste theme.php → design → option_css: die von fluid ohne Kopf/Fuß (eigener Rahmen),
+// dazu Kopf- und Fuß-Varianten dieses Kits (css/nv-*.css); dieselbe Liste nutzt die Live-Vorschau des Werkzeugs „Design“
+$optCss = \Core\Design::optionCss();
 if ($editor || is_editing()) $optCss[] = theme_asset('css/editing.css');
 // Darstellungs-Knopf für Besucher (<ncss-preferences>, Schalter und Dateien von fluid): nur, wenn eingeschaltet
 $prefs = fluid_prefs_on() && !$editor;
@@ -73,6 +70,8 @@ $prefs = fluid_prefs_on() && !$editor;
 <?php if (!$editor && !is_editing() && design('transitions') === 'morph'): ?><script src="<?= e(theme_asset('js/vt.js')) ?>"></script><?php /* Seitenwechsel: pagereveal vor dem ersten Bild */ ?>
 <?php endif; ?>
 <script src="<?= e(theme_asset('js/native.js')) ?>" defer></script>
+<?php if (!$editor && native_hide_on_scroll()): /* Kopfbereich beim Runterscrollen ausblenden: Ersatz für Browser ohne scroll-state (prüft sich selbst) */ ?><script src="<?= e(theme_asset('js/ncss-hide-on-scroll.js')) ?>" defer></script>
+<?php endif; ?>
 <?php if ($prefs): ?><script src="<?= e(theme_asset('js/preferences.js')) ?>" defer></script>
 <?php endif; ?>
 <?php if (!$editor): ?><script src="<?= e(theme_asset('js/site.js')) ?>" defer></script>

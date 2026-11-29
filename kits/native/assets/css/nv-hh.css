@@ -1,0 +1,9 @@
+/* Kit NativeCSS – Design → Kopf & Fuß: Höhe des Kopfbereichs (für große Logos; nicht in der Seitenleiste).
+   Lädt nur, wenn gewählt (theme.php → design → option_css). */
+@layer tokens, reset, base, fluid, helpers, components, native;
+@layer native {
+  .hh-tall:not(.hdr-rail) .nv-topbar .ncss-topbar-inner { min-block-size: 5.5rem; }
+  .hh-xtall:not(.hdr-rail) .nv-topbar .ncss-topbar-inner { min-block-size: 7rem; }
+  .hh-tall .nv-topbar .nv-brand .brand__img { block-size: 3rem; max-inline-size: 18rem; }
+  .hh-xtall .nv-topbar .nv-brand .brand__img { block-size: 4rem; max-inline-size: 20rem; }
+}

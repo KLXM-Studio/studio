@@ -33,4 +33,10 @@ return [
     'Beschriftung nachher' => 'Label after',
     'Alternativtext in der Mediathek beschreibt den Zustand, z. B. „Küche vor dem Umbau: alte Fliesen, dunkle Schränke“.' => 'The alt text in the media library describes the state, e.g. “Kitchen before the conversion: old tiles, dark cupboards”.',
     'Bildunterschrift (optional)' => 'Caption (optional)',
+    // Design → Kopf & Fuß (NativeCSS-Rahmen)
+    'Seitenleiste – Logo und Menü links (breite Fenster)' => 'Sidebar – logo and menu on the left (wide windows)',
+    'Kopfbereich beim Scrollen' => 'Header while scrolling',
+    'Immer sichtbar' => 'Always visible',
+    'Beim Runterscrollen ausblenden, beim Hochscrollen zeigen' => 'Hide when scrolling down, show when scrolling up',
+    'Nur wenn der Kopfbereich sichtbar bleibt und nicht als Seitenleiste steht. Mehr Platz für den Inhalt auf kleinen Bildschirmen.' => 'Only when the header stays visible and is not a sidebar. More room for the content on small screens.',
 ];

@@ -10,6 +10,10 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Kit NativeCSS: Kopf- und Fuß-Varianten
+- Design → **Kopf & Fuß** jetzt auch im Kit NativeCSS: Kopf als Leiste, Zentriert, Geteilt, Schwebend, Minimal oder Seitenleiste; Hintergrund (getönt, Akzent, Zweitfarbe, dunkel, Verlauf – Logo auf Farbe weiß), Menüpunkte, Höhe; neu **„Beim Runterscrollen ausblenden, beim Hochscrollen zeigen“** (`.ncss-hide-on-scroll` von NativeCSS 1.5.0, Ersatzskript für Browser ohne scroll-state). Infoleiste über dem Kopf; Fuß Schlicht, Zentriert oder Großer Schriftzug, Hintergrund und Linie.
+- Das CSS jeder Option lädt nur, wenn sie gewählt ist (`css/nv-*.css` über `design → option_css`); die Startseiten-CSS wächst um 0,6 KB. Zusammen mit „Stil je Bereich“ bekommt ein Bereich auch eigenen Kopf und Fuß.
+
 ### Design: eigener Stil je Seite oder Bereich
 - Im Werkzeug „Design“ wählt **Gilt für** zwischen ganzer Website, nur dieser Seite und dieser Seite mit allen Unterseiten. Ein Bereich bekommt alle Design-Werte des Kits – Farben, Schriften, Formen, Kopf- und Fußvariante – und auf Wunsch ein eigenes Logo (hell und dunkel); er gilt in allen Sprachfassungen. Auf Unterseiten ist der Bereich vorausgewählt, „Eigenen Stil entfernen“ führt zum Design darüber zurück.
 - Technisch `Core\DesignAreas` (Einstellung `design_areas.{kit}`), `Design::values()` liefert auf der Seite die Werte ihres Bereichs, `Design::siteValues()` die der Website; Kits brauchen keine Änderung, das Logo kommt über das Kern-Fragment `brand`.

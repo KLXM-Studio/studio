@@ -1,0 +1,27 @@
+/* Kit NativeCSS – Design → Kopf & Fuß: Hintergrund des Kopfbereichs (getönt, Akzent, Zweitfarbe, dunkel, Verlauf).
+   Lädt nur, wenn gewählt (theme.php → design → option_css). */
+@layer tokens, reset, base, fluid, helpers, components, native;
+@layer native {
+  .hbg-surface .nv-topbar { background: var(--f-surface); }
+  .hbg-accent .nv-topbar { background: var(--f-a); --nv-h-ink: var(--f-a-on); }
+  .hbg-secondary .nv-topbar { background: var(--f-b); --nv-h-ink: var(--f-b-on); }
+  .hbg-dark .nv-topbar { background: var(--f-dark); --nv-h-ink: var(--f-on-dark); }
+  .hbg-gradient .nv-topbar { background: linear-gradient(100deg, color-mix(in oklch, var(--f-a) 16%, var(--f-bg)), color-mix(in oklch, var(--f-b) 16%, var(--f-bg))); }
+  .hbg-dark .nv-topbar .nv-brand .brand__logo--light { display: none; }
+  .hbg-dark .nv-topbar .nv-brand .brand__logo.brand__logo--dark { display: block; }
+  /* Auf Akzent- oder Zweitfarbe verschwände das Logo oft (gleiche Farbe): weiße Silhouette – geht mit jedem Logo */
+  :is(.hbg-accent, .hbg-secondary) .nv-topbar .nv-brand .brand__img { filter: brightness(0) invert(1); }
+  :is(.hbg-accent, .hbg-secondary) .nv-topbar .nv-brand .brand__logo--dark { display: none; }
+  :is(.hbg-accent, .hbg-secondary) .nv-topbar .nv-brand .brand__logo--light { display: block; }
+  :is(.hbg-accent, .hbg-secondary) .nv-topbar .nv-brand .brand__mark { background: var(--nv-h-ink); color: var(--f-a); }
+  :is(.hbg-accent, .hbg-secondary, .hbg-dark) .nv-topbar .nv-nav :is(.ncss-nav-list > .ncss-nav-item > a[aria-current="page"], .ncss-nav-list > .ncss-nav-item > a[data-active], .ncss-nav-list > .ncss-nav-item > [data-active] > summary) {
+    --_ac: var(--ncss-nav-compact) var(--f-link); color: var(--_ac, inherit);
+    --_acb: var(--ncss-nav-compact) revert-layer; background: var(--_acb, color-mix(in oklch, currentColor 16%, transparent)); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .45em; }
+  /* Zeigen im farbigen Kopf: Fläche in Schriftfarbe statt der hellen Fläche von NativeCSS (Kontrast) */
+  :is(.hbg-accent, .hbg-secondary, .hbg-dark) .nv-topbar .nv-nav :is(.ncss-nav-list > .ncss-nav-item > a:hover, .ncss-nav-list > .ncss-nav-item > details > summary:hover) {
+    --_hb: var(--ncss-nav-compact) revert-layer; background: var(--_hb, color-mix(in oklch, currentColor 16%, transparent)); color: var(--_ac2, inherit); }
+}
+/* Knöpfe in der Leiste (Suche, Menü, Darstellung, Hell/Dunkel): Schriftfarbe des Kopfes statt der dunklen Standardfarbe – ohne
+   Layer, weil die Kopfbereich-Aktionen des Kerns (Suche) ihre Farbe ebenfalls ohne Layer setzen */
+:is(.hbg-accent, .hbg-secondary, .hbg-dark) .nv-topbar :is(.nv-nav__toggle, .hsearch__btn, .scheme-btn, .nv-tools > ncss-preferences, .nv-prefs) {
+  color: var(--nv-h-ink); border-color: color-mix(in srgb, var(--nv-h-ink) 45%, transparent); background-color: transparent; }

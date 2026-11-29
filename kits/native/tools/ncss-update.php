@@ -40,6 +40,8 @@ const NCSS_FILES = [
     // Erzählen beim Scrollen: Karten „Gestapelt“ und „Querlauf“, Zitat „Aufdecken“ (ab NativeCSS 1.5.0)
     'components/scroll-stack.css', 'js/scroll-stack-fallback.js',
     'components/scroll-horizontal.css', 'js/scroll-horizontal.js',
+    // Kopfleiste „beim Runterscrollen ausblenden“ (Design → Kopf & Fuß): Ersatz für Browser ohne scroll-state-Abfragen
+    'js/hide-on-scroll-fallback.js',
     'components/text-reveal.css', 'js/text-reveal.js',
     // Listenformate im Fließtext (Core\TextFormats, theme.php → 'text' → 'lists'): Punkte, Striche, Trennlinien, Schritte
     'components/lists.css',

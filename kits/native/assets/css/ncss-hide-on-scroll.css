@@ -1,0 +1,14 @@
+/* Kopfbereich „Beim Runterscrollen ausblenden“ (Design → Kopf & Fuß, theme.php → design → option_css, native_hide_on_scroll()).
+   Regel aus NativeCSS helpers/scroll.css (1.5.0, MIT, © Thomas Skerbis / KLXM Crossmedia) – nur dieser Teil, nicht die ganze Datei.
+   Ohne scroll-state-Abfragen übernimmt js/ncss-hide-on-scroll.js (vendor/ncss/js/hide-on-scroll-fallback.js) per CSSOM. */
+@layer tokens, reset, base, fluid, helpers, components, native;
+@layer helpers {
+  :root { container-type: scroll-state; }
+  .ncss-hide-on-scroll { translate: 0 0; transition: translate var(--ncss-motion-duration-slow, .35s) var(--ncss-motion-easing, ease); }
+  @supports (container-type: scroll-state) {
+    @container scroll-state(scrolled: block-end) {
+      .ncss-hide-on-scroll { translate: 0 -100%; }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { .ncss-hide-on-scroll { transition: none; } }
+}
