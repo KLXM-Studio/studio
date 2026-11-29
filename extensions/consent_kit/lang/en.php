@@ -375,4 +375,9 @@ return [
     'Z. B. „USA (EU-US Data Privacy Framework)“ – leer, wenn Daten in der EU bleiben. Erscheint in der Zusammenfassung des Hinweises.' => 'E.g. “USA (EU-US Data Privacy Framework)” – empty if data stays in the EU. Shown in the summary of the notice.',
     'Im Code festgelegt (Konfiguration der Website) und hier nicht änderbar: {list}.' => 'Set in code (website configuration), cannot be changed here: {list}.',
     'Dienst „{key}“' => 'Service “{key}”',
+    'Gezeigt' => 'Shown',
+    'Überschrift' => 'Heading',
+    'Text der ersten Ebene' => 'First-layer text',
+    'Zusammenfassung' => 'Summary',
+    'Schaltflächen' => 'Buttons',
 ];
