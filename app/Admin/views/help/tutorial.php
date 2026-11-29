@@ -18,7 +18,11 @@ $video = function (array $m, string $label, string $class = '') use ($en): strin
     if ($m['mp4']) $h .= '<source src="' . e($m['mp4']) . '" type="video/mp4">';
     if ($m['de']) $h .= '<track kind="subtitles" srclang="de" label="Deutsch" src="' . e($m['de']) . '"' . ($en && $m['en'] ? '' : ' default') . '>';
     if ($m['en']) $h .= '<track kind="subtitles" srclang="en" label="English" src="' . e($m['en']) . '"' . ($en ? ' default' : '') . '>';
-    return $h . '<a href="' . e($m['mp4'] ?: $m['webm']) . '">' . e(__('Video herunterladen')) . '</a></video>';
+    // Zwei Spuren: iOS 18 spielt das Video sonst nicht ab – resources/js/media-tracks.js legt sie per Skript an (einmal je Seite)
+    static $tracksJs = false;
+    $js = $m['de'] && $m['en'] && !$tracksJs ? '<script src="' . e(asset('js/media-tracks.js')) . '" defer></script>' : '';
+    $tracksJs = $tracksJs || $js !== '';
+    return $h . '<a href="' . e($m['mp4'] ?: $m['webm']) . '">' . e(__('Video herunterladen')) . '</a></video>' . $js;
 };
 $link = fn(?string $s) => $s ? '<a href="' . e(url('/admin/hilfe/tutorials/' . $s)) . '">' . e($tutorials[$s]['title']) . '</a>' : '';
 ?>

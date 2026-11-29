@@ -10,6 +10,14 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Videos mit mehreren Untertitelspuren auf iOS 18
+
+iOS 18 (Safari) spielt ein `<video>` mit zwei oder mehr `<track>`-Elementen nicht ab (MEDIA_ERR_SRC_NOT_SUPPORTED,
+videojs/video.js#9648). `Core\MediaTracks::script()` lädt bei mehreren Spuren `js/media-tracks.js`: Es legt die Spuren per
+`addTextTrack()` an, lädt die WebVTT-Dateien selbst und nimmt die Elemente heraus – Untertitel-Menü und Standardspur bleiben.
+`transcriptHtml()` gibt das Skript mit aus; Kits, die nur `trackTags()` nutzen, hängen `MediaTracks::script()` nach dem
+`</video>` an (Kit foto, Tutorials der Hilfe). Kit native: NativeCSS 1.5.2 (gleiches Verfahren im eigenen Player).
+
 ### Erweiterung Consent-Kit 2.2: Werkzeuge
 - Texte je Sprache, Cookie-Scanner mit Open Cookie Database, Übernahme von Diensten aus consent_kit- und consent_manager-Exporten, Block „Cookie-Übersicht“ für die Datenschutzerklärung, Einbettungen automatisch hinter Platzhalter.
 

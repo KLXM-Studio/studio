@@ -468,15 +468,34 @@ final class MediaTracks
             $out .= '<track kind="' . e($t['kind']) . '" src="' . e($url) . '" srclang="' . e($t['lang']) . '" label="'
                 . e($t['label'] !== '' ? $t['label'] : self::defaultLabel($t['kind'], $t['lang'])) . '"' . ($isDef ? ' default' : '') . '>';
         }
+        if (substr_count($out, '<track ') > 1) self::$multi = true;
         return $out;
+    }
+
+    /** Wurde in dieser Anfrage ein Medium mit mehreren Spuren ausgegeben (→ script())? Ist das Skript schon ausgegeben? */
+    private static bool $multi = false;
+    private static bool $scriptDone = false;
+
+    /**
+     * <script> für Videos mit mehreren Spuren (resources/js/media-tracks.js) – nach dem </video> ausgeben, einmal je Seite und
+     * nur, wenn trackTags() zwei oder mehr Spuren geliefert hat. transcriptHtml() gibt es mit aus; wer nur trackTags() nutzt,
+     * hängt script() selbst an. Grund: iOS 18 spielt ein <video> mit mehreren <track>-Kindern
+     * nicht ab (videojs/video.js#9648); das Skript legt die Spuren per addTextTrack() an und nimmt die Elemente heraus.
+     */
+    public static function script(): string
+    {
+        if (!self::$multi || self::$scriptDone) return '';
+        self::$scriptDone = true;
+        return '<script src="' . e(asset('js/media-tracks.js')) . '" defer></script>';
     }
 
     /** „Transkript anzeigen“ (<details>) – nur mit veröffentlichtem Transkript; Sprache der Seite, sonst Standardsprache */
     public static function transcriptHtml(?array $m, string $class = 'media-transcript'): string
     {
-        if (!$m || !self::enabled() || !self::supports($m)) return '';
+        $js = self::script();   // steht direkt nach dem </video>: Skript für mehrere Spuren (iOS 18) gleich mitliefern
+        if (!$m || !self::enabled() || !self::supports($m)) return $js;
         $all = array_filter(self::transcripts($m), fn($t) => ($t['status'] ?? '') === 'published' && trim((string) ($t['text'] ?? '')) !== '');
-        if (!$all) return '';
+        if (!$all) return $js;
         $cur = Lang::current();
         $lang = isset($all[$cur]) ? $cur : (isset($all[Lang::default()]) ? Lang::default() : (string) array_key_first($all));
         $paras = '';
@@ -484,7 +503,7 @@ final class MediaTracks
             if (trim($p) !== '') $paras .= '<p>' . nl2br(e(trim($p)), false) . '</p>';
         }
         $title = Media::title($m);
-        return '<details class="' . e($class) . '"><summary>' . e(lt('Transkript anzeigen'))
+        return $js . '<details class="' . e($class) . '"><summary>' . e(lt('Transkript anzeigen'))
             . ($title !== '' ? '<span class="' . e($class) . '__for">: ' . e($title) . '</span>' : '') . '</summary>'
             . '<div class="' . e($class) . '__text"' . ($lang !== $cur ? ' lang="' . e($lang) . '"' : '') . '>' . $paras . '</div></details>';
     }

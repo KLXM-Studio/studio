@@ -668,7 +668,7 @@ function foto_video(array $m, array $o): string
     $caption = trim((string) $o['caption']);
     $video = fn(string $cls, string $preload) => '<video class="' . $cls . '" controls playsinline preload="' . $preload . '"' . ($posterUrl !== '' ? ' poster="' . e($posterUrl) . '"' : '')
         . ($title !== '' ? ' aria-label="' . e($title) . '"' : '') . '><source src="' . e(\Core\Media::url($m)) . '" type="' . e((string) $m['mime']) . '">'
-        . \Core\MediaTracks::trackTags($m) . '</video>';
+        . \Core\MediaTracks::trackTags($m) . '</video>' . \Core\MediaTracks::script();   // mehrere Spuren: iOS 18
     $cap = $caption !== '' || ($o['capEdit'] !== '' && is_editing()) ? '<figcaption class="ph__cap"' . $o['capEdit'] . '>' . foto_title($caption) . '</figcaption>' : '';
     $frame = 'ph__img ' . foto_ratio_class($ratio);
     if ($o['lightbox'] && !is_editing()) {
