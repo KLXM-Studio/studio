@@ -69,6 +69,10 @@ dialog.box.bottom-left { left: 1rem; bottom: calc(1rem + var(--cms-consent-lift,
 dialog.box.bottom-right { right: 1rem; bottom: calc(1rem + var(--cms-consent-lift, var(--cms-chat-lift, 0px))); }
 dialog.box.top-left { left: 1rem; top: 1rem; }
 dialog.box.top-right { right: 1rem; top: 1rem; }
+/* WCAG 2.2 SC 2.4.11: the non-modal box covers at most half of the viewport, its body scrolls */
+dialog.box.banner { max-height: min(calc(100dvh - 2rem), max(50dvh, 18rem)); }
+dialog.box.banner .inner { max-height: inherit; }
+dialog.box.banner .body { overflow-y: auto; min-height: 0; }
 dialog.bar { left: 0; right: 0; width: 100%; border-radius: 0; border-width: var(--_bw) 0 0; }
 dialog.bar.bottom-left, dialog.bar.bottom-right { bottom: var(--cms-consent-lift, var(--cms-chat-lift, 0px)); }
 dialog.bar.top-left, dialog.bar.top-right { top: 0; border-width: 0 0 var(--_bw); }

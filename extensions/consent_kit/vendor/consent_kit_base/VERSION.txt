@@ -1,2 +1,2 @@
-consent_kit_base 8f7e038 (2026-11-29) – https://github.com/KLXM/consent_kit_base
+consent_kit_base 9b7d8a4 (2026-11-29) – https://github.com/KLXM/consent_kit_base
 Übernommen mit extensions/consent_kit/tools/base-update.php am 2026-11-29 @ main – unverändert.

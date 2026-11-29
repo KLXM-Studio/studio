@@ -99,10 +99,17 @@ export function mount(api) {
     const dlg = kit?.dialog;
     if (!dlg || !dlg.isConnected || kit.view !== 'banner' || dlg.hasAttribute('aria-modal') && dlg.getAttribute('aria-modal') === 'true') return;
     if (e.target === kit || kit.contains(e.target) || !(e.target instanceof Element)) return;
-    const b = dlg.getBoundingClientRect(), r = e.target.getBoundingClientRect();
-    if (!b.height || r.bottom <= b.top || r.top >= b.bottom || r.right <= b.left || r.left >= b.right) return;
-    const free = b.top > innerHeight / 2 ? b.top : innerHeight;
-    scrollBy({ top: b.top > innerHeight / 2 ? r.bottom - free + 16 : r.top - b.bottom - 16, behavior: 'instant' });
+    const covered = () => {
+      const b = dlg.getBoundingClientRect(), r = e.target.getBoundingClientRect();
+      return b.height && !(r.bottom <= b.top || r.top >= b.bottom || r.right <= b.left || r.left >= b.right) ? [b, r] : null;
+    };
+    const hit = covered();
+    if (!hit) return;
+    const [b, r] = hit;
+    // first try to scroll the element into the free area (above a box/bar at the bottom, below one at the top)
+    scrollBy({ top: b.top > innerHeight / 2 ? r.bottom - b.top + 16 : r.top - b.bottom - 16, behavior: 'instant' });
+    // still covered (e.g. at the top of the page): fold the banner into the small button – it reopens the banner
+    if (covered()) kit.minimize();
   });
 
   function reset() {
@@ -132,7 +139,7 @@ export function mount(api) {
       const root = shadow(this, `<dialog part="dialog" aria-labelledby="ck-title"></dialog><button type="button" class="trigger ${esc(cfg.position.includes('right') ? 'bottom-right' : 'bottom-left')}" part="trigger button" hidden aria-label="${esc(t.trigger)}" title="${esc(t.trigger)}">${cookieIcon}</button>`);
       this.dialog = root.querySelector('dialog');
       this.trigger = root.querySelector('.trigger');
-      this.trigger.addEventListener('click', () => this.open('settings'));
+      this.trigger.addEventListener('click', () => { const v = this.minimized ? 'banner' : 'settings'; this.minimized = false; this.open(v); });
       this.dialog.addEventListener('click', e => this.onClick(e));
       this.dialog.addEventListener('change', e => this.onChange(e));
       this.dialog.addEventListener('cancel', e => { e.preventDefault(); if (this.view === 'settings' || cfg.dismiss) this.dismiss(); });
@@ -208,6 +215,15 @@ export function mount(api) {
       });
     }
 
+    /** Fold the open banner into the floating button (focus on the page would be covered); the button reopens it */
+    minimize() {
+      if (this.view !== 'banner') return;
+      this.hide();
+      this.view = null;
+      this.minimized = true;
+      this.trigger.hidden = false;
+    }
+
     hide() {
       this.dialog.style.removeProperty('height');
       this.dialog.removeAttribute('aria-modal');
@@ -236,7 +252,7 @@ export function mount(api) {
       this.close();
     }
 
-    updateTrigger() { this.trigger.hidden = !((cfg.trigger || (api._.state() && !api._.hasOpenLink())) && this.view === null); }
+    updateTrigger() { this.trigger.hidden = !((this.minimized || cfg.trigger || (api._.state() && !api._.hasOpenLink())) && this.view === null); }
 
     buttons(middle) {
       return `<div class="buttons">

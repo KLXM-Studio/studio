@@ -2,6 +2,9 @@
 
 ## 2.1.0 (2026-11-29)
 
+- **Box barrierefrei (Kern 9b7d8a4, WCAG 2.4.11):** höchstens halb so hoch wie der Bildschirm, der Inhalt scrollt; landet der Fokus hinter der Box und lässt sich nicht freiscrollen, klappt der Hinweis zur Schaltfläche zusammen (ohne Entscheidung).
+- Stand in der Verwaltung zeigt, was Besucher gesehen haben (Texte, Zusammenfassung, Darstellung).
+
 - **Rechtliche Prüfliste umgesetzt** (Kern 8f7e038; DSK-Orientierungshilfe Digitale Dienste 1.2, DSGVO, TDDDG, WCAG 2.2):
   Zusammenfassung in der ersten Ebene (Zwecke, Anbieter, Drittländer), eigener Text je Sprache, Feld „Drittland“ je Dienst
   (Migration 3, aus der Vorlage übernommen), keine Kennung im Cookie als Standard, Stand mit Texten und Darstellung,
