@@ -60,6 +60,7 @@ final class EditorProfilesSelfTest
         ], [true, true, true, true]);
         $eq('Ausgabe zweimal = einmal', RichText::tables($out), $out);
         $eq('leere Zeilen fallen weg', Sanitizer::block('<table><tr><td>a</td></tr><tr><td></td><td>&nbsp;</td></tr></table><table><tr><td></td></tr></table>', 'selftest-table'), '<table><tr><td>a</td></tr></table>');
+        $eq('ol type/start', Sanitizer::block('<ol type="a" start="3"><li>x</li></ol><ol type="disc" start="1"><li>y</li></ol>'), '<ol type="a" start="3"><li>x</li></ol><ol><li>y</li></ol>');
         return ['ok' => $ok, 'fails' => $fails];
     }
 }

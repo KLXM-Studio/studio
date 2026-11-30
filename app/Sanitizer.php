@@ -231,8 +231,16 @@ final class Sanitizer
                 self::$styled = true;
                 if ($cls !== null && in_array($cls, self::P_EXTRA, true)) self::$extra = true;
             }
+            // Nummerierte Liste: Zählweise (type 1/a/A/i/I, ohne CSS) und Startnummer
+            $olAttr = '';
+            if ($tag === 'ol') {
+                $ty = $child->getAttribute('type');
+                if (in_array($ty, ['a', 'A', 'i', 'I'], true)) $olAttr .= ' type="' . $ty . '"';
+                $st = (int) $child->getAttribute('start');
+                if ($st > 1) $olAttr .= ' start="' . min(100000, $st) . '"';
+            }
             // Listen mit Format (list-style: none in den Kit-Stilen): role="list", sonst verlieren einige Screenreader die Listen-Semantik
-            $out .= $cls !== null ? "<$tag class=\"$cls\"" . (in_array($tag, ['ul', 'ol'], true) ? ' role="list"' : '') . ">$inner</$tag>" : "<$tag>$inner</$tag>";
+            $out .= $cls !== null ? "<$tag class=\"$cls\"$olAttr" . (in_array($tag, ['ul', 'ol'], true) ? ' role="list"' : '') . ">$inner</$tag>" : "<$tag$olAttr>$inner</$tag>";
         }
         return $out;
     }

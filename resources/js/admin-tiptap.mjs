@@ -284,6 +284,7 @@ export function create(el, opts = {}) {
         superscript: editor.isActive('superscript'), subscript: editor.isActive('subscript'),
         link: editor.isActive('link'), linkClass: attr('link', 'class'),
         table: !!editor.schema.nodes.table && editor.isActive('table'), tableClass: attr('table', 'class'),
+        olType: editor.isActive('orderedList') ? attr('orderedList', 'type') || '1' : '', olStart: editor.isActive('orderedList') ? +(editor.getAttributes('orderedList').start || 1) : 0,
         headerRow: !!editor.schema.nodes.table && editor.isActive('table') && rowIsHeader(),
         color: attr('textColor', 'color'),
       };
@@ -340,6 +341,8 @@ export function create(el, opts = {}) {
         return ch().updateAttributes(n, { class: hasClass(cls, n) ? null : cls }).run();
       }
       if (cmd.startsWith('table:')) return tableCmd(cmd.slice(6));
+      if (cmd.startsWith('oltype:')) return editor.isActive('orderedList') && ch().updateAttributes('orderedList', { type: cmd.slice(7) === '1' ? null : cmd.slice(7) }).run();
+      if (cmd.startsWith('olstart:')) return editor.isActive('orderedList') && ch().updateAttributes('orderedList', { start: Math.max(1, parseInt(cmd.slice(8), 10) || 1) }).run();
       if (cmd === 'indent') return ch().sinkListItem('listItem').run();
       if (cmd === 'outdent') return ch().liftListItem('listItem').run();
       if (cmd === 'paragraph') {

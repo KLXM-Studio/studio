@@ -310,9 +310,14 @@ function barHtml(mode, profName) {
       + ti('delRow', 'Zeile löschen', 'trash') + ti('delCol', 'Spalte löschen', 'trash') + ti('delete', 'Tabelle löschen', 'trash'))
     + '</span></span>';
   const listGroup = lists.length ? `<span class="rte-group rte-wide">${lists.map(([c, l, ti]) => btn(c, l, ti, { pressed: 1 })).join('')}</span>` : '';
+  // Nummerierte Liste (Tiptap): Zählweise und Startnummer
+  const olItems = has('ordered') && Rich.kind() === 'tiptap' ? '<span class="rte-menu__sep" role="separator"></span>'
+    + [['1', 'Zählweise 1, 2, 3'], ['a', 'Zählweise a, b, c'], ['A', 'Zählweise A, B, C'], ['i', 'Zählweise i, ii, iii'], ['I', 'Zählweise I, II, III']]
+      .map(([v, l]) => item('oltype:' + v, l, { radio: 1, pre: `<span class="rte-mi__i">${icon('ordered')}</span>` })).join('')
+    + item('olstart', 'Beginnt bei …', { pre: `<span class="rte-mi__i">${icon('ordered')}</span>`, hint: 'Startnummer der Liste, z. B. um eine Aufzählung fortzusetzen' }) : '';
   const listItems = !lists.length ? fmtItems : `<span class="rte-narrow">${lists.map(([c, , ti]) => item(c, ti, { radio: 1, pre: `<span class="rte-mi__i">${icon(c === 'checklist' ? 'check' : c === 'insertOrderedList' ? 'ordered' : 'bullet')}</span>` })).join('')}</span>`
     + item('indent', 'Einrücken (Tab)', { pre: `<span class="rte-mi__i">${icon('indent')}</span>` }) + item('outdent', 'Ausrücken (Umschalt+Tab)', { pre: `<span class="rte-mi__i">${icon('outdent')}</span>` })
-    + fmtItems + '<span class="rte-menu__sep" role="separator"></span>';
+    + olItems + fmtItems + '<span class="rte-menu__sep" role="separator"></span>';
   return style + inl + listGroup + tableGroup + more(listItems) + ai;
 }
 
@@ -820,6 +825,10 @@ async function ttExec(area, cmd) {
       intro: mode === 'inline' ? t('Dieses Feld kennt nur fett, kursiv, Links und Zeilenumbrüche – Überschriften und Listen werden zu Textzeilen.') : '' });
     tt.focus();
     if (res) { const { html } = toHtml(res.text, { mode }); if (html) tt.insertHtml(html); }
+  } else if (cmd === 'olstart') {
+    const n = await askNumber(t('Liste beginnt bei'), tt.state().olStart || 1, area);
+    tt.focus();
+    if (n) tt.exec('olstart:' + n);
   } else if (cmd.startsWith('linkfmt:')) tt.setLinkFormat(cmd.slice(8));
   else tt.exec(cmd);
   if (area._rteBar) Rich.state(area, area._rteBar);
@@ -873,6 +882,23 @@ function linkBubble(area, st) {
   bubble.style.top = (top + scrollY) + 'px';
   bubble.style.left = (Math.max(8, Math.min(c.left - 12, innerWidth - w - 8)) + scrollX) + 'px';
 }
+/** Kleiner Dialog mit Zahlenfeld (Startnummer einer Liste) – Ergebnis Zahl oder null */
+function askNumber(label, value, returnFocus) {
+  return new Promise(resolve => {
+    const dlg = d.createElement('dialog');
+    dlg.className = 'adm-dialog adm-dialog--small rte-numdlg';
+    dlg.innerHTML = `<form method="dialog"><label class="rte-numdlg__l">${esc(label)} <input type="number" min="1" max="100000" step="1" value="${+value || 1}" required></label>`
+      + `<p class="rte-numdlg__b"><button type="button" class="adm-btn" value="cancel">${esc(t('Abbrechen'))}</button> <button class="adm-btn adm-btn--primary" value="ok">${esc(t('Übernehmen'))}</button></p></form>`;
+    layerBox().append(dlg);
+    const inp = dlg.querySelector('input');
+    let res = null;
+    dlg.querySelector('[value=cancel]').addEventListener('click', () => dlg.close());
+    dlg.querySelector('form').addEventListener('submit', () => { res = Math.max(1, parseInt(inp.value, 10) || 1); });
+    dlg.addEventListener('close', () => { dlg.remove(); returnFocus?.focus?.(); resolve(res); });
+    dlg.showModal();
+    inp.select();
+  });
+}
 function ttState(area, bar) {
   const st = area._tt.state();
   linkBubble(area, st);
@@ -897,6 +923,13 @@ function ttState(area, bar) {
   $$('[data-cmd^="style:"]', bar).forEach(b => { if (!/^style:(p|h[2-4]|blockquote)$/.test(b.dataset.cmd)) b.setAttribute('aria-disabled', inList ? 'true' : 'false'); });
   $$('[data-cmd^="hstyle:"]', bar).forEach(b => b.setAttribute('aria-disabled', st.heading ? 'false' : 'true'));
   $$('[data-cmd^="linkfmt:"]', bar).forEach(b => b.setAttribute('aria-disabled', st.link ? 'false' : 'true'));
+  // Nummerierte Liste: Zählweise/Startnummer nur in einer nummerierten Liste
+  $$('[data-cmd^="oltype:"], [data-cmd="olstart"]', bar).forEach(b => {
+    b.setAttribute('aria-disabled', st.olType ? 'false' : 'true');
+    if (b.dataset.cmd.startsWith('oltype:')) b.setAttribute('aria-checked', st.olType === b.dataset.cmd.slice(7) ? 'true' : 'false');
+  });
+  const os = bar.querySelector('[data-cmd="olstart"] .rte-mi__t');
+  if (os) os.textContent = st.olType && st.olStart > 1 ? t('Beginnt bei {n} …', { n: st.olStart }) : t('Beginnt bei …');
   // Tabelle: Befehle nur in einer Tabelle; Einfügen nicht in einer Tabelle
   $$('[data-cmd^="table:"]', bar).forEach(b => b.setAttribute('aria-disabled', (b.dataset.cmd === 'table:insert') === !!st.table ? 'true' : 'false'));
   const tcls = String(st.tableClass || '').split(/\s+/);

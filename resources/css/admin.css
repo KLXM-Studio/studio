@@ -4175,3 +4175,7 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 .rte-bubble button{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .rte-bubble button:hover,.rte-bubble button:focus-visible{background:var(--adm-surface,#EEF0F4)}
 .rte-bubble .rte-icon{width:16px;height:16px}
+.rte-numdlg form{display:grid;gap:14px;padding:18px}
+.rte-numdlg__l{display:grid;gap:6px;font-weight:600}
+.rte-numdlg__l input{width:8em}
+.rte-numdlg__b{display:flex;justify-content:flex-end;gap:8px;margin:0}
