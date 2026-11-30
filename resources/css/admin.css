@@ -4353,3 +4353,6 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 .rte-bar.rte-ctx{position:absolute;z-index:2147483150;display:block;width:auto;min-height:0;padding:0;margin:0;border:0;background:none;box-shadow:none}
 .rte-bar.rte-ctx[hidden]{display:none}
 .rte-bar.rte-ctx > .rte-menu{position:static;display:grid}
+/* Bild füllt die Figur (wie auf der Website, css/rich-media.css): „Voll“ = volle Breite, Klein/Mittel/zentriert über die Figur */
+.ProseMirror figure.rt-media img{width:100%;max-width:none}
+.ProseMirror figure.rt-media.rt-center:not(.rt-size-s):not(.rt-size-m){margin-inline:0}

@@ -472,3 +472,6 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .ProseMirror .cms-note-tt{background:color-mix(in srgb,#F2C063 35%,transparent);border-bottom:1px dashed #8A4B00;color:inherit}
 .ProseMirror .cms-note-tt__btn{display:inline-block;margin:0 3px 0 0;padding:0 6px;border:0;border-radius:4px;background:#8A4B00;color:#fff;font:600 11px/1.6 system-ui,sans-serif;vertical-align:.15em;cursor:pointer;user-select:none}
 .ProseMirror .cms-note-tt__btn:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+/* Bild füllt die Figur (wie auf der Website, css/rich-media.css): „Voll“ = volle Breite, Klein/Mittel/zentriert über die Figur */
+.ProseMirror figure.rt-media img{width:100%;max-width:none}
+.ProseMirror figure.rt-media.rt-center:not(.rt-size-s):not(.rt-size-m){margin-inline:0}
