@@ -10,6 +10,16 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Seitenleiste: Links in Safari, Bildunterschrift am Bild, Bildfeld aufgeräumt
+
+- Safari: Links (und KI, Farben, Listen) in der Seitenleiste auf der Website griffen nicht, weil Safari die Auswahl im Shadow DOM
+  nicht über `getSelection()` meldet – jetzt `selOf()` in `resources/js/_shadow.js` (`getComposedRanges()`). Der markierte Text
+  bleibt sichtbar, solange der Link-Dialog offen ist.
+- Bildunterschrift, Bildnachweis, „Vorher/Nachher“ und Videoadresse stehen im Formular direkt am Medium – in allen Kits und
+  Erweiterungen (`Theme::captionFields()`, Seitenleiste: `Fields::MEDIA_FIELDS` bzw. `'with_media' => true` am Feld).
+- Bildfeld: „Anpassen …“ und „Rahmen …“ liegen im Menü „Bild bearbeiten“; was an der Stelle eingestellt ist, steht als Zeile darunter.
+  Hilfe-Knopf (?) neben der Beschriftung, Zeichenzähler im Feld.
+
 ### Datenliste mit Filterleiste beim Bearbeiten
 
 Im Bearbeiten-Modus fehlten Stile, die erst das Rendern anmeldet (`css/list-filter.css`, `nearby.css`, `rich-table.css`,

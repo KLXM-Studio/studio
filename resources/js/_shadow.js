@@ -209,3 +209,41 @@ export function topInset() {
 
 // Polyfill sofort (vor allen anderen Modulen, die die Werkzeugleiste abfragen)
 upgradeDSD();
+
+/**
+ * Auswahl im Dokument – oder im Shadow DOM des Knotens (Seitenleiste auf der Website). Chromium kennt shadowRoot.getSelection();
+ * Safari und Firefox melden dort nur den Host – sie liefern die echten Stellen über getComposedRanges() und setzen sie mit setBaseAndExtent().
+ */
+export function selOf(node) {
+  const root = node?.getRootNode?.(), s = getSelection();
+  if (!root || root === document || !root.host) return s;
+  if (typeof root.getSelection === 'function') return root.getSelection();
+  if (typeof s.getComposedRanges !== 'function') return s;
+  const now = () => {
+    let r = null;
+    try { r = s.getComposedRanges({ shadowRoots: [root] })[0]; } catch {}
+    // Safari 17 erwartet die Wurzeln als einzelne Argumente (die Objektform liefert dort nur den Host)
+    if (!r || !root.contains(r.startContainer)) { try { r = s.getComposedRanges(root)[0] || r; } catch {} }
+    return r && root.contains(r.startContainer) && root.contains(r.endContainer) ? r : null;
+  };
+  const live = () => {
+    const r = now(); if (!r) return null;
+    const x = document.createRange(); x.setStart(r.startContainer, r.startOffset); x.setEnd(r.endContainer, r.endOffset); return x;
+  };
+  const back = () => s.direction === 'backward';
+  const point = end => { const r = now(); return !r ? [null, 0] : end ? [r.endContainer, r.endOffset] : [r.startContainer, r.startOffset]; };
+  const set = (a, ao, f, fo) => s.setBaseAndExtent(a, ao, f, fo);
+  return {
+    get rangeCount() { return now() ? 1 : 0; },
+    get isCollapsed() { const r = now(); return !r || r.collapsed; },
+    get anchorNode() { return point(back())[0]; },
+    get anchorOffset() { return point(back())[1]; },
+    get focusNode() { return point(!back())[0]; },
+    get focusOffset() { return point(!back())[1]; },
+    getRangeAt: () => live(),
+    removeAllRanges: () => s.removeAllRanges(),
+    addRange: r => set(r.startContainer, r.startOffset, r.endContainer, r.endOffset),
+    extend: (n, o) => { const [a, ao] = point(back()); if (a) set(a, ao, n, o); },
+    toString: () => live()?.toString() || '',
+  };
+}

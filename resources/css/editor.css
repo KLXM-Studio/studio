@@ -436,6 +436,8 @@ html:not(.cms-entry-editing) .cms-mt-edit{display:none}
 .ProseMirror { position: relative; word-wrap: break-word; white-space: pre-wrap; white-space: break-spaces; font-variant-ligatures: none; font-feature-settings: "liga" 0; }
 .ProseMirror li { position: relative; }
 .ProseMirror-hideselection *::selection { background: transparent; }
+/* Markierter Text bleibt sichtbar, solange der Link-Dialog offen ist (_rte.js heldSel) */
+::highlight(rte-sel) { background-color: #b4d2ff; color: #10203a; }
 .ProseMirror-hideselection { caret-color: transparent; }
 .ProseMirror [draggable][contenteditable=false] { user-select: text; }
 .ProseMirror-selectednode { outline: 2px solid color-mix(in srgb, currentColor 40%, transparent); }

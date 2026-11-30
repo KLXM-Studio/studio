@@ -257,16 +257,19 @@ a.adm-stat:hover{box-shadow:0 0 0 2px var(--adm-a);color:inherit}
 /* Medien */
 /* Bild-/Dateifeld als ruhige Karte: Vorschau links (feste Größe, Ausschnitt), daneben Name (2 Zeilen) und darunter die Knöpfe;
    Entfernen als Symbol am Ende. Schmal (Seitenleiste): gleiche Anordnung, Knöpfe brechen um */
-.media-field{display:grid;grid-template-columns:104px minmax(0,1fr);gap:6px 12px;align-items:center;padding:8px;border:1px solid var(--adm-line);border-radius:10px;background:var(--adm-bg,#fff)}
+.media-field{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px 14px;align-items:center;padding:10px;border:1px solid var(--adm-line);border-radius:12px;background:var(--adm-ctl-bg,#fff)}
 .media-field>input[type=hidden]{display:none}
 .media-field-preview{display:contents;font-size:12.5px;color:var(--adm-t3)}
-.media-field-preview>img,.media-field-preview>.media-vthumb,.media-field-preview>.fx-vthumb,.media-field-preview>.media-empty{grid-column:1;grid-row:1/span 2;width:104px;height:70px;border-radius:7px;background:var(--adm-fill)}
+.media-field-preview>img,.media-field-preview>.media-vthumb,.media-field-preview>.fx-vthumb,.media-field-preview>.media-empty{grid-column:1;grid-row:1/span 2;width:112px;height:76px;border-radius:8px;background:var(--adm-fill)}
 .media-field-preview>img,.media-field-preview>.media-vthumb{object-fit:cover}
-.media-field-preview>span:not(.media-empty):not(.fx-vthumb){grid-column:2;grid-row:1;align-self:end;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;overflow-wrap:anywhere}
+.media-field-preview>span:not(.media-empty):not(.fx-vthumb){color:var(--adm-ink);font-weight:600;grid-column:2;grid-row:1;align-self:end;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;overflow-wrap:anywhere}
 .media-field-preview>.media-empty{display:grid;place-items:center;padding:6px;border:1.5px dashed var(--adm-in);background:transparent;text-align:center;font-size:11.5px;line-height:1.25}
 .mf-actions{grid-column:2;grid-row:2;align-self:start;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .media-field-preview:has(>.media-empty)+.mf-actions,.media-field:not(:has(.media-field-preview>span:not(.media-empty))) .mf-actions{grid-row:1/span 2;align-self:center}
-.mf-actions .mf-clear{order:9;margin-left:auto;padding:0 8px!important}
+.mf-actions .mf-clear:not(#\#){order:9;margin-left:auto;min-width:28px;padding:0 6px;background:transparent;box-shadow:none;color:var(--adm-t3)}
+.mf-actions .mf-clear:not(#\#):hover{background:var(--adm-fill);color:var(--adm-err)}
+.mf-state{grid-column:1/-1;padding:6px 2px 0;border-top:1px solid var(--adm-line);font-size:12px;color:var(--adm-t2)}
+.mf-state[hidden]{display:none}
 .mf-actions .mf-clear svg{width:15px;height:15px}
 .mf-actions .mf-tools{display:contents}
 .adm-filter{display:flex;gap:6px;margin:0 0 14px}
@@ -4121,6 +4124,8 @@ html.adm-ui .adm-tabs-form--side .adm-secnav a[aria-current=page] .adm-tabs__bad
 .mf-tools{display:inline-flex;flex-wrap:wrap;gap:6px;vertical-align:middle}
 .mf-more{position:relative;display:inline-block}
 .mf-more>summary{list-style:none;cursor:pointer}
+.mf-more>summary::after{content:"";width:6px;height:6px;margin:-3px 0 0 8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.mf-more[hidden]{display:none}
 .mf-more>summary::-webkit-details-marker{display:none}
 .mf-more__pop{position:absolute;z-index:30;top:calc(100% + 4px);left:0;display:grid;min-width:15rem;padding:4px;border:1px solid var(--adm-line);border-radius:8px;background:var(--adm-card);box-shadow:0 8px 24px rgba(0,0,0,.14)}
 .mf-more__pop button{all:unset;box-sizing:border-box;padding:8px 10px;border-radius:6px;font-size:14px;cursor:pointer}
@@ -4141,6 +4146,8 @@ html.adm-ui .adm-tabs-form--side .adm-secnav a[aria-current=page] .adm-tabs__bad
 .ProseMirror { position: relative; word-wrap: break-word; white-space: pre-wrap; white-space: break-spaces; font-variant-ligatures: none; font-feature-settings: "liga" 0; }
 .ProseMirror li { position: relative; }
 .ProseMirror-hideselection *::selection { background: transparent; }
+/* Markierter Text bleibt sichtbar, solange der Link-Dialog offen ist (_rte.js heldSel) */
+::highlight(rte-sel) { background-color: #b4d2ff; color: #10203a; }
 .ProseMirror-hideselection { caret-color: transparent; }
 .ProseMirror [draggable][contenteditable=false] { user-select: text; }
 .ProseMirror-selectednode { outline: 2px solid color-mix(in srgb, currentColor 40%, transparent); }

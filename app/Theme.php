@@ -112,6 +112,10 @@ final class Theme
             if (isset($b['background']) && !isset($this->backgrounds()[$b['background']])) unset($b['background']);
             $this->blocks[$type] ??= $b + ['type' => $type, 'label' => $type];
         }
+        // Bildunterschrift und Bildnachweis stehen im Formular direkt am Medium – auch in Kind-Kits, Erweiterungen und Wiederholungen
+        foreach ($this->blocks as $type => $b) {
+            if (empty($b['custom'])) $this->blocks[$type]['fields'] = self::captionFields((array) ($b['fields'] ?? []));
+        }
         // Video-Links in der Lightbox (Core\VideoLinks): an Link-Feldern „Ohne Lightbox öffnen“ – nur bei eingeschalteter Einstellung
         if (VideoLinks::on()) {
             foreach ($this->blocks as $type => $b) $this->blocks[$type]['fields'] = VideoLinks::blockFields((array) ($b['fields'] ?? []));
@@ -308,6 +312,33 @@ final class Theme
                 $f += ['show_if' => ['source' => ['manual', '']]];
                 if ($fileSub) $f += ['pick_many' => $fileSub];
             }
+        }
+        return $fields;
+    }
+
+    /**
+     * Felder der Unterschrift (caption, caption_credit, credit) hinter das vorhergehende Bild- oder Dateifeld ziehen: Einstellungen
+     * dazwischen (Format, Ausrichtung …) und Wiederholungen rücken dahinter. Textfelder und Zwischenüberschriften sind die Grenze;
+     * ohne Medium davor bleibt die Reihenfolge. Auch in Wiederholungen.
+     */
+    public static function captionFields(array $fields): array
+    {
+        $fields = array_values($fields);
+        foreach ($fields as &$f) {
+            if (is_array($f['fields'] ?? null)) $f['fields'] = self::captionFields($f['fields']);
+        }
+        unset($f);
+        $isCap = function (int $i) use (&$fields): bool { return in_array($fields[$i]['name'] ?? '', ['caption', 'caption_credit', 'credit'], true); };
+        $isMedia = function (int $i) use (&$fields): bool { return in_array($fields[$i]['type'] ?? '', ['media', 'file', 'hotspots'], true); };
+        $option = ['select', 'bool', 'number', 'repeater', 'color', 'choice'];
+        for ($i = 1; $i < count($fields); $i++) {
+            if (!$isCap($i) || $isCap($i - 1) || $isMedia($i - 1)) continue;
+            $at = $i - 1;
+            while ($at >= 0 && !$isCap($at) && !$isMedia($at) && in_array($fields[$at]['type'] ?? '', $option, true)) $at--;
+            // Grenze: das Medium selbst, eine schon stehende Unterschrift oder ein kurzes Textfeld hinter dem Medium („Vorher“/„Nachher“)
+            if ($at < 0 || !($isCap($at) || $isMedia($at) || ($fields[$at]['type'] ?? '') === 'text' && array_filter(range(0, $at), $isMedia))) continue;
+            $cap = array_splice($fields, $i, 1);
+            array_splice($fields, $at + 1, 0, $cap);
         }
         return $fields;
     }

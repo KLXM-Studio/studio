@@ -1824,7 +1824,7 @@ window.CMSEditor.fit = {
   },
 };
 
-/** Seitenleiste: Knopf „Anpassen …“ an jedem Bild-Feld mit gewähltem Bild (Tastatur-Zugang, gleiche Einstellung wie am Bild) */
+/** Seitenleiste: „Anpassen …“ und „Rahmen …“ im Menü „Bild bearbeiten“ jedes Bildfelds (Tastatur-Zugang, gleiche Einstellung wie am Bild) */
 function fxFieldButtons(form, tool) {
   if (!window.CMSMedia?.adjust) return;
   $$('.media-field[data-accept="image"]', form).forEach(mf => {
@@ -1835,43 +1835,29 @@ function fxFieldButtons(form, tool) {
     const reps = []; for (let n = mf.parentElement; n && n !== form; n = n.parentElement) if (n.classList?.contains('rep-item')) reps.unshift(n);
     let ri = 0;
     const path = m[1].split('][').map(k => /^(\d+|n\d+)$/.test(k) ? (reps[ri] ? [...reps[ri].parentElement.children].filter(c => c.classList.contains('rep-item')).indexOf(reps[ri++]) : k) : k).join('.');
-    let btn = $('[data-media-fx]', mf);
-    if (!btn) {
-      btn = d.createElement('button');
-      btn.type = 'button'; btn.className = 'btn btn--small btn--ghost'; btn.dataset.mediaFx = '';
-      mf.append(' ', btn);
-      btn.addEventListener('click', () => {
-        const id = +$('input[type=hidden]', mf).value;
-        if (!id) return;
-        // Wie am Bild: alle Stellen dieses Blocks mit demselben Bild (die Anzeige unterscheidet sie nicht)
-        const all = mediaPaths(tool.def.fields, tool.data, id);
-        openFx(tool, all.includes(btn.dataset.path) ? all : [btn.dataset.path], id).then(() => fxFieldButtons(form, tool));
-      });
-    }
-    btn.dataset.path = path;
-    btn.hidden = !inp.value;
-    const cur = tool.data._fx?.[path];
-    btn.textContent = cur ? CMSAdmin.t('Angepasst: {label}', { label: window.CMSMedia.fxLabel(cur) }) + ' …' : CMSAdmin.t('Anpassen …');
-    btn.setAttribute('aria-label', CMSAdmin.t('Bild anpassen – nur an dieser Stelle'));
-    // Darstellung im Rahmen (füllen, einpassen, Originalformat) – nur an dieser Stelle
-    if (!window.CMSMedia.fit) return;
-    let fb = $('[data-media-fit]', mf);
-    if (!fb) {
-      fb = d.createElement('button');
-      fb.type = 'button'; fb.className = 'btn btn--small btn--ghost'; fb.dataset.mediaFit = '';
-      btn.after(' ', fb);
-      fb.addEventListener('click', () => {
-        const id = +$('input[type=hidden]', mf).value;
-        if (!id) return;
-        // Nur diese Stelle – Bild im Rahmen unterscheidet Feldpfade (dasselbe Bild zweimal, verschieden eingepasst)
-        openFit(tool, [fb.dataset.path], id).then(() => fxFieldButtons(form, tool));
-      });
-    }
-    fb.dataset.path = path;
-    fb.hidden = !inp.value;
-    const fc = tool.data._fit?.[path];
-    fb.textContent = fc ? CMSAdmin.t('Rahmen: {label}', { label: window.CMSMedia.fitLabel(fc) }) + ' …' : CMSAdmin.t('Rahmen …');
-    fb.setAttribute('aria-label', CMSAdmin.t('Darstellung im Rahmen (füllen, einpassen, Originalformat) – nur an dieser Stelle'));
+    // Einträge „Anpassen …“ / „Rahmen …“ im Menü „Bild bearbeiten“ (admin.js initMedia) gelten hier für diese Einbindung
+    const tools = $('.mf-tools', mf), id = () => +inp.value;
+    if (!tools) return;
+    const cur = tool.data._fx?.[path], fc = tool.data._fit?.[path], M = window.CMSMedia, T = CMSAdmin.t;
+    mf._mfFx = () => {
+      // Wie am Bild: alle Stellen dieses Blocks mit demselben Bild (die Anzeige unterscheidet sie nicht)
+      const all = mediaPaths(tool.def.fields, tool.data, id());
+      return openFx(tool, all.includes(path) ? all : [path], id()).then(() => fxFieldButtons(form, tool));
+    };
+    // Nur diese Stelle – Bild im Rahmen unterscheidet Feldpfade (dasselbe Bild zweimal, verschieden eingepasst)
+    mf._mfFit = () => openFit(tool, [path], id()).then(() => fxFieldButtons(form, tool));
+    const fxL = cur ? T('Angepasst: {label}', { label: M.fxLabel(cur) }) : '', fitL = fc && M.fitLabel ? T('Rahmen: {label}', { label: M.fitLabel(fc) }) : '';
+    const fx = $('[data-mf=fx]', tools), fit = $('[data-mf=fit]', tools);
+    fx.textContent = fxL ? fxL + ' …' : T('Anpassen …');
+    fx.title = T('Bild anpassen – nur an dieser Stelle');
+    fit.textContent = fitL ? fitL + ' …' : T('Rahmen …');
+    fit.title = T('Darstellung im Rahmen (füllen, einpassen, Originalformat) – nur an dieser Stelle');
+    fit.hidden = !M.fit;
+    // Was an dieser Stelle eingestellt ist, steht als Zeile in der Karte
+    let st = $('.mf-state', mf);
+    if (!st) { st = d.createElement('span'); st.className = 'mf-state'; mf.append(st); }
+    st.textContent = [fxL, fitL].filter(Boolean).join(' · ');
+    st.hidden = !st.textContent || !inp.value;
   });
 }
 

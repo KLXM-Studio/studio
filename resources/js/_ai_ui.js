@@ -14,7 +14,7 @@
  * Konfiguration: <script type="application/json" id="cms-ai"> (Core\AI\Assist::clientScript) – fehlt sie, bleibt alles aus.
  * Laden: Dieser Teil steckt nicht in admin.js, sondern in admin-ai.mjs und lädt nur mit Konfiguration (_ai.js → lazy()).
  */
-import { layerBox, IN_ADMIN } from './_shadow.js';
+import { layerBox, IN_ADMIN, selOf } from './_shadow.js';
 import { t } from './_i18n.js';
 import { esc, csrf } from './_html.js';
 import { ask } from './_bar.js';   // gestaltete Rückfrage statt window.confirm()
@@ -182,8 +182,7 @@ const ACTIONS = () => [['improve', t('Verbessern')], ['shorten', t('Kürzen')], 
 /** Aufruf aus Rich.exec(area, 'ai') – Rich-Text-Bereich (Seitenleiste, Formular oder direkt im Text) */
 export function aiExec(area) {
   const mode = area.closest('.rte')?.dataset.mode || area.dataset.editMode || 'rich';
-  const root = area.getRootNode();
-  const sel = root !== d && typeof root.getSelection === 'function' ? root.getSelection() : getSelection();
+  const sel = selOf(area);
   let range = null, selHtml = '';
   if (sel?.rangeCount && !sel.isCollapsed && area.contains(sel.anchorNode) && area.contains(sel.focusNode)) {
     range = sel.getRangeAt(0).cloneRange();

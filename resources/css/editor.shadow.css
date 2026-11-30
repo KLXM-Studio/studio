@@ -388,11 +388,15 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:none}
 .cms-drawer .f{position:relative}
 .cms-tab .f.has-help>.f-help,.cms-drawer [data-drawer-tunes] .f.has-help>.f-help{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .cms-tab .f.has-help.is-help>.f-help,.cms-drawer [data-drawer-tunes] .f.has-help.is-help>.f-help{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;margin:6px 0 2px;padding:8px 10px;border-radius:8px;background:var(--adm-info-bg,#EEF1F8);font-size:12.5px;color:var(--adm-ink)}
-.cms-drawer .f.has-help>:is(label,.f-label,legend){display:inline-block;width:auto}
+.cms-drawer .f.has-help>:is(label,.f-label,legend){display:inline-block;width:auto;max-width:calc(100% - 26px)}
+/* .f ist eine Flex-Spalte: mit (?) als umbrechende Reihe, damit der Knopf neben der Beschriftung steht */
+.cms-drawer .f.has-help:not(fieldset){flex-flow:row wrap;align-items:center}
+.cms-drawer .f.has-help:not(fieldset)>:not(label,.f-label,.f-helpbtn){flex:1 1 100%;min-width:0}
+.cms-drawer .f.has-help>.f-helpbtn{flex:none;margin-left:0}
 .f-helpbtn{display:inline-grid;place-items:center;width:18px;height:18px;margin:0 0 0 6px;padding:0;border:1px solid var(--adm-line-strong,#B9C0BD);border-radius:50%;background:none;color:var(--adm-t3);font:700 11px/1 var(--adm-font);vertical-align:1px;cursor:pointer}
 .f-helpbtn:hover,.f-helpbtn[aria-expanded="true"]{border-color:var(--adm-a);color:var(--adm-a-ink);background:var(--adm-info-bg,#EEF1F8)}
 .f-helpbtn:focus-visible{outline:2px solid var(--adm-a);outline-offset:1px}
-.cms-tab .f-count{position:absolute;right:10px;margin:0;padding:0 4px;border-radius:4px;background:var(--adm-ctl-bg,#fff);font-size:11px;line-height:16px;pointer-events:none;visibility:hidden;transform:translateY(-120%)}
+.cms-tab .f-count{position:absolute;right:10px;margin:0;padding:0 4px;border-radius:4px;background:var(--adm-ctl-bg,#fff);font-size:11px;line-height:16px;pointer-events:none;visibility:hidden;bottom:4px}
 .cms-tab .f:focus-within .f-count,.cms-tab .f-count.is-over{visibility:visible}
 /* Button-/Link-Zeilen (Core\Fields::renderLinkRows, resources/js/_lrows.js) */
 .f-lrows{display:grid;gap:8px;margin:6px 0 10px}
@@ -1041,6 +1045,8 @@ button.pp-fold:focus-visible{outline:2px solid var(--adm-a,#314164);outline-offs
 .ProseMirror { position: relative; word-wrap: break-word; white-space: pre-wrap; white-space: break-spaces; font-variant-ligatures: none; font-feature-settings: "liga" 0; }
 .ProseMirror li { position: relative; }
 .ProseMirror-hideselection *::selection { background: transparent; }
+/* Markierter Text bleibt sichtbar, solange der Link-Dialog offen ist (_rte.js heldSel) */
+::highlight(rte-sel) { background-color: #b4d2ff; color: #10203a; }
 .ProseMirror-hideselection { caret-color: transparent; }
 .ProseMirror [draggable][contenteditable=false] { user-select: text; }
 .ProseMirror-selectednode { outline: 2px solid color-mix(in srgb, currentColor 40%, transparent); }

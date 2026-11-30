@@ -526,6 +526,12 @@ function initMedia(scope = d) {
       + `<button type="button" data-mf="fx">${esc(t('Anpassen …'))}</button><button type="button" data-mf="fit">${esc(t('Rahmen …'))}</button></span></details>`;
     $('[data-media-clear]', mf).after(tools);
     const more = $('.mf-more', tools);
+    // Menü schließen: Klick daneben oder Escape
+    more.addEventListener('toggle', () => {
+      if (!more.open) return;
+      const off = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !e.composedPath().includes(more)) { if (e.type === 'keydown') { e.stopPropagation(); $('summary', more).focus(); } more.open = false; d.removeEventListener('pointerdown', off, true); d.removeEventListener('keydown', off, true); } };
+      d.addEventListener('pointerdown', off, true); d.addEventListener('keydown', off, true);
+    });
     syncTools = () => { more.hidden = !input.value || !$('img', prev); };
     syncTools();
     input.addEventListener('input', syncTools);
@@ -546,8 +552,8 @@ function initMedia(scope = d) {
       const im = onPage(id);
       if (b.dataset.mf === 'crop') await M.cropAt(id, im?.dataset.ratio || '');
       else if (b.dataset.mf === 'edit') await M.editAt(id);
-      else if (b.dataset.mf === 'fx') await (im && M.inline?.adjust ? M.inline.adjust(im) : M.adjustAll(id));
-      else if (b.dataset.mf === 'fit') await (im && M.inline?.fit ? M.inline.fit(im) : M.fitAll(id));
+      else if (b.dataset.mf === 'fx') await (mf._mfFx ? mf._mfFx() : im && M.inline?.adjust ? M.inline.adjust(im) : M.adjustAll(id));
+      else if (b.dataset.mf === 'fit') await (mf._mfFit ? mf._mfFit() : im && M.inline?.fit ? M.inline.fit(im) : M.fitAll(id));
     });
   });
 }

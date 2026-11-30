@@ -16,7 +16,7 @@
 import { t } from './_i18n.js';
 import { aiBarHtml, aiExec } from './_ai.js';
 import { openLinkPicker, normalizeTel } from './_links.js';
-import { layerBox } from './_shadow.js';
+import { layerBox, selOf } from './_shadow.js';
 import { looksLike, htmlIsPlain, toHtml, openImport, pasteTip, hideTip } from './_markdown.js';
 import { esc } from './_html.js';
 import { icon } from './_rte_icons.js';
@@ -120,8 +120,6 @@ const MOD = isMac ? '⌘' : 'Strg+';
 const kbd = (k, shift) => `${MOD}${shift ? (isMac ? '⇧' : 'Umschalt+') : ''}${k}`;
 const ariaKeys = (k, shift) => `Meta+${shift ? 'Shift+' : ''}${k} Control+${shift ? 'Shift+' : ''}${k}`;
 
-// Auswahl im Dokument – oder im Shadow DOM des Feldes (Seitenleiste „Eintrag bearbeiten“ auf der Website)
-const selOf = n => { const r = n?.getRootNode?.(); return r && r !== d && typeof r.getSelection === 'function' ? r.getSelection() : getSelection(); };
 const rangeIn = area => { const s = selOf(area); if (!s.rangeCount) return null; const r = s.getRangeAt(0); return area.contains(r.commonAncestorContainer) ? r : null; };
 const up = (area, test) => { let n = selOf(area).anchorNode; while (n && n !== area) { if (n.nodeType === 1 && test(n)) return n; n = n.parentNode; } return null; };
 const unwrap = el => { const p = el.parentNode; if (!p) return; while (el.firstChild) p.insertBefore(el.firstChild, el); el.remove(); };
@@ -478,6 +476,12 @@ function paintColors(bar, area) {
 }
 
 // ------------------------------------------------------------------ Auswahl merken (Tastatur in Menüs)
+/** Auswahl sichtbar halten, solange ein Dialog den Fokus hat (CSS Custom Highlight, ::highlight(rte-sel)); ohne Unterstützung bleibt es wie bisher */
+async function heldSel(area, range, work) {
+  const hl = range && !range.collapsed && 'highlights' in CSS && 'Highlight' in window;
+  if (hl) CSS.highlights.set('rte-sel', new Highlight(range.cloneRange()));
+  try { return await work(); } finally { if (hl) CSS.highlights.delete('rte-sel'); }
+}
 function keepSel(area) { const r = rangeIn(area); if (r) area._rteRange = r.cloneRange(); }
 function restoreSel(area) {
   if (rangeIn(area) || !area._rteRange) return;
@@ -605,7 +609,7 @@ const Rich = {
       area.dispatchEvent(new Event('input', { bubbles: true }));
       return;
     }
-    const res = await openLinkPicker({ mode: 'rich', current: cur, text: range ? range.toString() : '' });
+    const res = await heldSel(area, range, () => openLinkPicker({ mode: 'rich', current: cur, text: range ? range.toString() : '' }));
     area.focus();
     if (range) { sel.removeAllRanges(); sel.addRange(range); }
     if (!res || res.keep && !a) return;
@@ -930,7 +934,7 @@ async function ttExec(area, cmd) {
     const text = tt.selectedText();
     const picked = !cur && text ? hrefFor(text, true) : null;
     if (picked) { tt.setLink({ href: picked, label: text.trim() }); return; }
-    const res = await openLinkPicker({ mode: 'rich', current: cur, text });
+    const res = await heldSel(area, rangeIn(tt.editor.view.dom), () => openLinkPicker({ mode: 'rich', current: cur, text }));
     tt.focus();
     if (!res || (res.keep && !cur)) return;
     tt.setLink(res);

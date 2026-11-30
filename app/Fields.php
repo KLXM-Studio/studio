@@ -657,7 +657,10 @@ final class Fields
     public const DESIGN_FIELDS = ['ratio', 'size', 'cols', 'columns', 'layout', 'style', 'height', 'width', 'valign', 'align', 'split', 'measure',
         'dropcap', 'reveal', 'scrollspy', 'overlay', 'video_toggle', 'bleed_height', 'bleed_motion', 'card_pos', 'marker', 'colors', 'motion',
         'title_lines', 'text_lines', 'image_fit', 'form_width', 'form_align', 'zoom', 'transition', 'stacked', 'stack', 'single_size', 'tile',
-        'reverse', 'lightbox', 'captions', 'caption_credit', 'card_link', 'view', 'table_view', 'theme', 'tone', 'density', 'shape', 'corners'];
+        'reverse', 'lightbox', 'captions', 'card_link', 'view', 'table_view', 'theme', 'tone', 'density', 'shape', 'corners'];
+
+    /** Gehören zum Medium und wandern in der Seitenleiste mit ihm nach oben (drawerSplit) – weitere Felder mit 'with_media' => true */
+    public const MEDIA_FIELDS = ['caption', 'caption_credit', 'credit', 'before_label', 'after_label', 'video_url', 'video_file', 'audio'];
 
     public static function isDesignField(array $f): bool
     {
@@ -670,7 +673,8 @@ final class Fields
     /**
      * Felder eines Blocks für die Reiter der Seitenleiste: [Inhalt, Darstellung]. Aufklappbare Abschnitte (Überschrift mit
      * 'collapse') bleiben zusammen und gehen mit dem 'tab' ihrer Überschrift (Standard Inhalt). Im Inhalt stehen Bilder vor den
-     * Texten (Reihenfolge der Ausgabe: zuerst sieht man das Bild) – nur Bildfelder außerhalb der Abschnitte, Bilder volle Breite.
+     * Texten (Reihenfolge der Ausgabe: zuerst sieht man das Bild) – nur Bildfelder außerhalb der Abschnitte, Bilder volle Breite;
+     * Unterschrift, Bildnachweis, Videoadresse … (MEDIA_FIELDS) bleiben beim Medium.
      */
     public static function drawerSplit(array $fields): array
     {
@@ -696,11 +700,12 @@ final class Fields
             $media = [];
             foreach ($content as $i => $f) {
                 if (($f['type'] ?? '') === 'heading') break;
-                if ($i > $firstText && ($f['type'] ?? '') === 'media') $media[$i] = $f;
+                $with = $f['with_media'] ?? in_array($f['name'] ?? '', self::MEDIA_FIELDS, true);
+                if ($i > $firstText && (($f['type'] ?? '') === 'media' || $with)) $media[$i] = $f;
             }
-            if ($media) {
+            if (array_filter($media, fn($f) => ($f['type'] ?? '') === 'media')) {
                 $rest = array_values(array_diff_key($content, $media));
-                $media = array_map(function (array $f) { unset($f['width']); return $f; }, array_values($media));
+                $media = array_map(function (array $f) { if (($f['type'] ?? '') === 'media') unset($f['width']); return $f; }, array_values($media));
                 array_splice($rest, $firstText, 0, $media);
                 $content = $rest;
             }
