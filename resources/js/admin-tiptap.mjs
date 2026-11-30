@@ -555,7 +555,10 @@ export function create(el, opts = {}) {
     /** Link-Format (Klasse des Links), wie „Link als Button“ */
     setLinkFormat(cls) {
       const cur = editor.getAttributes('link').class || '';
-      return ch().extendMarkRange('link').updateAttributes('link', { class: cur === cls ? null : cls }).run();
+      const { from, to, empty } = editor.state.selection;
+      // ganzen Link umformatieren, danach die Schreibmarke wie vorher (Link-Blase bleibt sichtbar)
+      const c = ch().extendMarkRange('link').updateAttributes('link', { class: cur === cls ? null : cls });
+      return (empty ? c.setTextSelection(from) : c.setTextSelection({ from, to })).run();
     },
     /** Aktueller Link für die Linkauswahl (gleiche Form wie _rte.js) */
     currentLink() {
