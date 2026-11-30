@@ -380,7 +380,12 @@ final class Assistant
         $proposals = array_values(array_filter($proposals, fn($p) => !self::isRead($p['action'])));
         [$text, $cited] = VisitorChat::cite($text, $sources);
         $cards = [];
-        foreach (array_slice($proposals, 0, 3) as $p) $cards[] = self::prepare($p['action'], $p['args']);
+        foreach (array_slice($proposals, 0, 3) as $p) {
+            $card = self::prepare($p['action'], $p['args']);
+            // Leere Vorschläge (keine Angaben, z. B. bei einer reinen Wie-Frage) nicht als „nicht möglich“-Karte zeigen
+            if (!$card['allowed'] && !array_filter((array) $p['args'], fn($v) => $v !== null && $v !== '' && $v !== [])) continue;
+            $cards[] = $card;
+        }
         $conv = self::track($conv, $ctx['route'], count($cards));
         Assist::log('assistant', 'ask', mb_substr($ctx['route'], 0, 120), 'suggested', $r['model'], $ms);
         return ['text' => $text, 'sources' => $cited, 'actions' => $cards, 'conv' => $conv, 'model' => $r['model'], 'ms' => $ms, 'quota' => Assist::quota()['left']];
