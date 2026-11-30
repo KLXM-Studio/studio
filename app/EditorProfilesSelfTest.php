@@ -76,6 +76,9 @@ final class EditorProfilesSelfTest
         $eq('Ausgabe ohne Datei: Figur fällt weg', RichText::media('<figure class="rt-media" data-media="999999999" data-kind="image"><img src="" alt=""></figure>'), '');
         $eq('Ausrichtung + Stil', Sanitizer::block('<p class="t-lead ta-center">a</p><h2 class="ta-right x">b</h2><p class="ta-left">c</p>'), '<p class="t-lead ta-center">a</p><h2 class="ta-right">b</h2><p>c</p>');
         $eq('Ausrichtung ohne Profil-Werkzeug', Sanitizer::block('<p class="ta-center">a</p>', 'minimal'), '<p>a</p>');
+        // Beim Bearbeiten (conditionalCss(null)) melden nachträglich gerenderte Vorschauen keine Merkmale – die Stile müssen trotzdem da sein
+        $editCss = implode(' ', app()->theme->conditionalCss(null));
+        $eq('Bearbeiten lädt Filter-, Nähe-, Tabellen- und Medien-Stile', array_map(fn($f) => str_contains($editCss, '/' . $f), ['list-filter.css', 'nearby.css', 'rich-table.css', 'rich-media.css']), [true, true, true, true]);
         return ['ok' => $ok, 'fails' => $fails];
     }
 }

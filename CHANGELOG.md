@@ -10,6 +10,11 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Datenliste mit Filterleiste beim Bearbeiten
+
+Im Bearbeiten-Modus fehlten Stile, die erst das Rendern anmeldet (`css/list-filter.css`, `nearby.css`, `rich-table.css`,
+`rich-media.css`) – Symbole der Filterleiste erschienen riesig. `Theme::conditionalCss(null)` lädt sie jetzt immer mit.
+
 ### KI-Assistent kann alles, was MCP kann
 
 Der Assistent der Redaktion nutzt dieselben Werkzeuge wie der MCP-Server (`Core\Api\McpTools`, Kern und Erweiterungen) mit

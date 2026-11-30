@@ -939,9 +939,10 @@ final class Theme
         // Wissensbereich (Core\Data\Knowledge): Rahmen der Detailseite ('@knowledge') bzw. Suche/Filter/Kapitel der Datenliste ('@kfilter')
         // – nur über den Kit-Vertrag --kit-*; ein Kit kann css/knowledge.css bzw. css/list-filter.css mitbringen. Nicht beim Bearbeiten.
         if (($types !== null && in_array('@knowledge', $types, true)) || ($types === null && \Core\Data\Knowledge::$framed)) $out[] = $this->coreCss('knowledge.css');   // auch im Modus „Bearbeiten“
-        if ($types !== null && in_array('@kfilter', $types, true)) $out[] = $this->coreCss('list-filter.css');
+        // Merkmale meldet erst das Rendern – beim Bearbeiten ($types === null) kommen Blöcke nachträglich als Vorschau: immer laden
+        if ($types === null || in_array('@kfilter', $types, true)) $out[] = $this->coreCss('list-filter.css');
         // Netzwerk: „In deiner Nähe“ (Core\Data\Nearby::form) und Herkunft (Core\Data\Network::originNote) – Kit kann css/nearby.css mitbringen
-        if ($types !== null && in_array('@nearby', $types, true)) $out[] = $this->coreCss('nearby.css');
+        if ($types === null || in_array('@nearby', $types, true)) $out[] = $this->coreCss('nearby.css');
         // Termin-Aktionen (Block event_actions; Fragment event-actions meldet sich auch aus „Datensatz-Felder“) – Kit kann css/event-actions.css mitbringen
         if ($types === null || in_array('event_actions', $types, true)) $out[] = $this->coreCss('event-actions.css');
         // Kalender-Blöcke (Monatsübersicht, Nächste Termine) – Theme kann css/calendar.css mitbringen
@@ -993,9 +994,9 @@ final class Theme
         // Sortierbare Tabellen (Datenliste → „Spalten sortierbar“, Merkmal '@tablesort'; nicht im Editor) – eigene css/table-sort.css des Kits ersetzt sie
         if ($types !== null && in_array('@tablesort', $types, true)) $out[] = $this->coreCss('table-sort.css');
         // Tabellen im formatierten Text (Core\RichText::tables, Merkmal '@richtable') – eigene css/rich-table.css des Kits ersetzt sie
-        if ($types !== null && in_array('@richtable', $types, true)) $out[] = $this->coreCss('rich-table.css');
+        if ($types === null || in_array('@richtable', $types, true)) $out[] = $this->coreCss('rich-table.css');
         // Bilder/Videos im formatierten Text (Core\RichText::media, Merkmal '@richmedia')
-        if ($types !== null && in_array('@richmedia', $types, true)) $out[] = $this->coreCss('rich-media.css');
+        if ($types === null || in_array('@richmedia', $types, true)) $out[] = $this->coreCss('rich-media.css');
         // Einstieg als Slider (Merkmal '@heroslider', Core\Blocks\HeroSlider) – eigene css/hero-slider.css des Kits ersetzt sie
         if ($types !== null && in_array('@heroslider', $types, true)) $out[] = $this->coreCss('hero-slider.css');
         // Video (Zwei-Klick-Lösung): neutrale Grundlage nur für Kits ohne eigene Stile für .vembed – eigene css/embed.css ersetzt sie
