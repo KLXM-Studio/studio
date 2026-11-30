@@ -1260,7 +1260,8 @@ final class CmsService
             }
         };
         $from = $parse('from', 'today');
-        $to = $parse('to', $from->modify('+1 month')->format('Y-m-d H:i'));
+        // Ohne Ende: einen Monat voraus – mit kleiner Anzahl („die nächsten 3“) ein Jahr, damit auch seltene Termine kommen
+        $to = $parse('to', $from->modify(!empty($o['limit']) && (int) $o['limit'] <= 20 ? '+365 days' : '+1 month')->format('Y-m-d H:i'));
         if (preg_match('~^\d{4}-\d{2}-\d{2}$~', trim((string) ($o['to'] ?? '')))) $to = $to->modify('+1 day');   // Enddatum einschließlich
         if ($to <= $from) throw new ApiError(422, '„to“ muss nach „from“ liegen.');
         if ($from->diff($to)->days > 366) throw new ApiError(422, 'Zeitraum höchstens 366 Tage.');

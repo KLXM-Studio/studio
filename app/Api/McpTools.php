@@ -102,8 +102,8 @@ final class McpTools
             $schema(['table' => $str('Kurzname der Tabelle'), 'entry' => $str('ID oder Slug')], ['table', 'entry']), $ro, false,
             fn($a) => $s->dataEntry((string) $a['table'], (string) $a['entry']));
         if (\Core\Features::on('calendar', false)) {
-            $add('list_occurrences', 'Termine im Zeitraum', 'Termine einer Kalender-Tabelle (list_data_tables → calendar) im Zeitraum – Wiederholungen einzeln, Ausnahmen berücksichtigt, sortiert nach Beginn.',
-                $schema(['table' => $str('Kurzname der Kalender-Tabelle'), 'from' => $str('Beginn JJJJ-MM-TT (Standard: heute)'), 'to' => $str('Ende JJJJ-MM-TT einschließlich (Standard: +1 Monat, max. 366 Tage)'),
+            $add('list_occurrences', 'Termine im Zeitraum', 'Kommende bzw. nächste Termine einer Kalender-Tabelle (list_data_tables → calendar) ab heute – dafür statt list_entries nutzen. Wiederholungen einzeln, Ausnahmen berücksichtigt, sortiert nach Beginn.',
+                $schema(['table' => $str('Kurzname der Kalender-Tabelle'), 'from' => $str('Beginn JJJJ-MM-TT (Standard: heute)'), 'to' => $str('Ende JJJJ-MM-TT einschließlich (Standard: +1 Monat; mit limit bis 20: +1 Jahr; max. 366 Tage)'),
                     'status' => $str('published (Standard), draft oder all', ['enum' => ['published', 'draft', 'all']]), 'filter' => $obj('Feld = Wert, z. B. {"kategorie": "workshop"}'),
                     'limit' => $int('max. 1000, Standard 500'),
                     'source' => $str('Nur geteilte Tabellen: site (Standard), own, owner, members, own_owner, all, featured', ['enum' => \Core\Data\Shared::SOURCES])], ['table']), $ro, false,
