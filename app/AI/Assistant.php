@@ -115,7 +115,89 @@ final class Assistant
 
     public static function actionLabel(string $name): string
     {
+        if (!isset(self::ACTIONS[$name]) && ($t = self::mcpTool($name))) return (string) $t['title'];
         return __(self::ACTIONS[$name][1] ?? $name);
+    }
+
+    // ================================================================== Werkzeuge von MCP
+
+    /** Zugang der Person für die Werkzeug-Schicht (wie MCP, Kanal „ai“); mit „KI-Übernahmen zur Freigabe“ im Prüfmodus */
+    private static function svc(): CmsService
+    {
+        $u = app()->auth->user();
+        return self::reviewMode() ? CmsService::forAi('chat')
+            : (new CmsService(['id' => null, 'name' => Assist::brand(), 'scope' => 'write', 'user_id' => $u['id'] ?? null, 'review_mode' => 'direct']))->origin('ai', null, 'chat');
+    }
+
+    /** Alle Werkzeuge von MCP für diese Person (Core\Api\McpTools) – ohne die eigenen Aktionen gleichen Namens */
+    public static function mcpTools(): array
+    {
+        static $memo = [];
+        $k = site()->key . ':' . (int) (app()->auth->user()['id'] ?? 0) . ':' . (int) self::reviewMode();
+        if (isset($memo[$k])) return $memo[$k];
+        $u = app()->auth->user();
+        try {
+            $all = \Core\Api\McpTools::build(self::svc(), ['id' => null, 'name' => Assist::brand(), 'scope' => 'write', 'user_id' => $u['id'] ?? null,
+                'review_mode' => self::reviewMode() ? 'review' : 'direct']);
+        } catch (\Throwable $e) {
+            error_log('[ai] assistant tools: ' . $e->getMessage());
+            $all = [];
+        }
+        return $memo[$k] = array_diff_key($all, self::ACTIONS);
+    }
+
+    private static function mcpTool(string $name): ?array
+    {
+        return self::mcpTools()[$name] ?? null;
+    }
+
+    /** Werkzeuge von MCP als Beschreibung für die KI: {"param": …} – Beschreibung (liest sofort | Vorschlag | LÖSCHT) */
+    public static function mcpActions(): array
+    {
+        $out = [];
+        foreach (self::mcpTools() as $name => $t) {
+            $props = (array) ($t['inputSchema']['properties'] ?? []);
+            $req = (array) ($t['inputSchema']['required'] ?? []);
+            $args = [];
+            foreach ($props as $pn => $ps) {
+                if ($pn === 'lang') continue;
+                $args[] = '"' . $pn . '"' . (in_array($pn, $req, true) ? '' : '?') . ': ' . (is_array($ps) ? ($ps['type'] ?? 'string') : 'string');
+            }
+            $kind = !$t['write'] ? 'liest – läuft sofort, du bekommst das Ergebnis' : (!empty($t['annotations']['destructiveHint']) ? 'LÖSCHT – nur auf ausdrücklichen Wunsch' : 'ändert – Vorschlag, die Person bestätigt');
+            $out[$name] = '{' . implode(', ', $args) . '} – ' . mb_strimwidth(trim((string) preg_replace('~\s+~u', ' ', (string) $t['description'])), 0, 170, '…') . ' (' . $kind . ')';
+        }
+        return $out;
+    }
+
+    /** Läuft sofort (ohne Bestätigung)? search_content und lesende Werkzeuge von MCP */
+    private static function isRead(string $name): bool
+    {
+        if ($name === 'search_content') return true;
+        if (isset(self::ACTIONS[$name])) return false;
+        $t = self::mcpTool($name);
+        return $t !== null && !$t['write'];
+    }
+
+    /** Lesendes Werkzeug ausführen → Text für die KI (gekürzt); Fehler als Text */
+    private static function runRead(string $name, array $args, string $q): string
+    {
+        if ($name === 'search_content') return self::searchContent((string) ($args['q'] ?? $q)) ?: '(keine Treffer)';
+        $t = self::mcpTool($name);
+        if (!$t) return '(unbekanntes Werkzeug)';
+        foreach ((array) ($t['inputSchema']['required'] ?? []) as $r) {
+            if (($args[$r] ?? null) === null) return 'Fehler: Parameter „' . $r . '“ fehlt.';
+        }
+        try {
+            $data = ($t['run'])($args);
+        } catch (ApiError $e) {
+            return 'Fehler: ' . $e->getMessage();
+        } catch (\Throwable $e) {
+            error_log('[ai] assistant tool ' . $name . ': ' . $e->getMessage());
+            return 'Fehler: ' . __('Das Werkzeug ist fehlgeschlagen.');
+        }
+        // Redaktionsnotizen nie an die KI (wie überall)
+        $json = \Core\EditorNotes::strip((string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        return mb_strlen($json) > 6000 ? mb_substr($json, 0, 6000) . ' … (gekürzt)' : $json;
     }
 
     /** Blocktyp für Textabschnitte: bevorzugt „richtext“, sonst der erste Block mit einem richtext-Feld → [Typ, Textfeld, Überschriftfeld] */
@@ -221,29 +303,30 @@ final class Assistant
         if (($recent = self::recentEntries($q, $ctx)) !== '') $ctx['text'] .= "\n\n" . $recent;
         $sources = self::sources($q);
         $emit('sources', ['items' => array_map(fn($s) => ['n' => $s['n'], 'title' => $s['title'], 'url' => $s['url'], 'kind' => $s['kind']], $sources)]);
-        $actions = self::actions();
-        $pack = Prompts::assistant($q, $sources, $history, $actions, $ctx['text'], [
-            'language' => \Core\I18n::locale(), 'brand' => Assist::brand(), 'notes' => Assist::ctx()['notes'],
-        ]);
+        // Eigene Aktionen (mit Vorschau vorher/nachher) + alle Werkzeuge von MCP (Core\Api\McpTools) mit den Rechten der Person
+        $actions = self::actions() + self::mcpActions();
+        $opt = ['language' => \Core\I18n::locale(), 'brand' => Assist::brand(), 'notes' => Assist::ctx()['notes']];
+        $pack = Prompts::assistant($q, $sources, $history, $actions, $ctx['text'], $opt);
         $r = self::streamRound($pack, $emit, self::fakeAnswer($q, $sources, $ctx));
         [$text, $proposals] = self::split($r['text']);
         $ms = $r['ms'];
-        // Suche als Werkzeug: sofort ausführen und die KI mit den Treffern ein zweites Mal fragen
-        $search = array_values(array_filter($proposals, fn($p) => $p['action'] === 'search_content'));
-        if ($search && isset($actions['search_content'])) {
-            $hits = self::searchContent((string) ($search[0]['args']['q'] ?? $q));
-            $emit('status', ['text' => __('Suche in den Inhalten: „{q}“', ['q' => (string) ($search[0]['args']['q'] ?? $q)])]);
-            $pack2 = Prompts::assistant($q, $sources, $history, array_diff_key($actions, ['search_content' => 1]),
-                $ctx['text'] . "\n\nSuchergebnisse für „" . ($search[0]['args']['q'] ?? $q) . "“:\n" . ($hits ?: '(keine Treffer)'), [
-                'language' => \Core\I18n::locale(), 'brand' => Assist::brand(), 'notes' => Assist::ctx()['notes'],
-            ]);
+        // Lesende Werkzeuge (Suche, list_…, get_… ) sofort ausführen und die KI mit den Ergebnissen erneut fragen – höchstens 3 Runden
+        $found = '';
+        for ($round = 0; $round < 3; $round++) {
+            $reads = array_values(array_filter($proposals, fn($p) => self::isRead($p['action'])));
+            if (!$reads) break;
+            foreach (array_slice($reads, 0, 3) as $rp) {
+                $emit('status', ['text' => __('Lese: {tool}', ['tool' => self::actionLabel($rp['action'])])]);
+                $found .= "\n\nErgebnis von " . $rp['action'] . ' ' . json_encode($rp['args'], JSON_UNESCAPED_UNICODE) . ":\n" . self::runRead($rp['action'], (array) $rp['args'], $q);
+            }
+            $pack2 = Prompts::assistant($q, $sources, $history, $actions, $ctx['text'] . $found, $opt);
             if (trim($text) !== '') $emit('delta', ['t' => "\n\n"]);
-            $r2 = self::streamRound($pack2, $emit, self::fakeAnswer($q . ' #2', $sources, $ctx));
+            $r2 = self::streamRound($pack2, $emit, self::fakeAnswer($q . ' #' . ($round + 2), $sources, $ctx));
             [$text2, $proposals] = self::split($r2['text']);
             $text = trim($text . "\n\n" . $text2);
             $ms += $r2['ms'];
         }
-        $proposals = array_values(array_filter($proposals, fn($p) => $p['action'] !== 'search_content'));
+        $proposals = array_values(array_filter($proposals, fn($p) => !self::isRead($p['action'])));
         [$text, $cited] = VisitorChat::cite($text, $sources);
         $cards = [];
         foreach (array_slice($proposals, 0, 3) as $p) $cards[] = self::prepare($p['action'], $p['args']);
@@ -448,6 +531,23 @@ final class Assistant
     private static function normalize(string $action, array $a): array
     {
         $no = fn(string $m) => throw new AiException($m);
+        // Schreibendes Werkzeug von MCP: Argumente als Vorschau, Pflichtangaben prüfen; Löschen deutlich kennzeichnen
+        if (!isset(self::ACTIONS[$action]) && ($tool = self::mcpTool($action)) && $tool['write']) {
+            foreach ((array) ($tool['inputSchema']['required'] ?? []) as $r) {
+                if (($a[$r] ?? null) === null) $no(__('Angabe „{p}“ fehlt.', ['p' => $r]));
+            }
+            $props = (array) ($tool['inputSchema']['properties'] ?? []);
+            $args = array_intersect_key($a, $props);
+            $fields = [];
+            foreach ($args as $k => $v) {
+                $val = is_scalar($v) || $v === null ? (string) ($v === true ? __('Ja') : ($v === false ? __('Nein') : $v)) : (string) json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $fields[] = ['label' => (string) $k, 'before' => null, 'after' => mb_strimwidth(strip_tags($val), 0, 600, '…'), 'html' => false];
+            }
+            $notes = [];
+            if (!empty($tool['annotations']['destructiveHint'])) $notes[] = __('Achtung: Dieses Werkzeug löscht bzw. entfernt etwas – nur ausführen, wenn Sie das wirklich wollen.');
+            if (!empty($args['publish']) || str_contains($action, 'publish')) $notes[] = __('Wird sofort auf der Website sichtbar.');
+            return [(string) $tool['title'], $fields, $args, $notes];
+        }
         if (!isset(self::ACTIONS[$action])) $no(__('Diese Aktion kann der Assistent nicht ausführen (nur Entwürfe, nichts löschen oder veröffentlichen).'));
         $str = fn(string $k, int $max = 300) => trim(mb_substr(strip_tags((string) ($a[$k] ?? '')), 0, $max));
         $rich = fn(string $k) => Sanitizer::block(mb_substr((string) ($a[$k] ?? ''), 0, 20000));
@@ -589,12 +689,10 @@ final class Assistant
         if ($sig === '' || !hash_equals(self::sign($action, $args), $sig)) throw new AiException(__('Der Vorschlag ist abgelaufen oder wurde verändert. Bitte erneut fragen.'));
         // Erneut prüfen (Stand kann sich seit dem Vorschlag geändert haben) – gleiche Argumente, gleiche Regeln
         [$target, , $norm] = self::normalize($action, $args);
-        $u = app()->auth->user();
-        $review = self::reviewMode();
-        $svc = $review ? CmsService::forAi('chat')
-            : (new CmsService(['id' => null, 'name' => Assist::brand(), 'scope' => 'write', 'user_id' => $u['id'] ?? null, 'review_mode' => 'direct']))->origin('ai', null, 'chat');
+        $svc = self::svc();
+        $tool = isset(self::ACTIONS[$action]) ? null : self::mcpTool($action);
         try {
-            $res = match ($action) {
+            $res = $tool ? ($tool['run'])($norm) : match ($action) {
                 'create_page' => $svc->pageCreate(['title' => $norm['title'], 'parent' => $norm['parent'], 'status' => 'draft',
                     'blocks' => [self::textBlockData('', $norm['text'])]]),
                 'update_page' => $svc->pageUpdate((int) $norm['page'], array_intersect_key($norm, ['title' => 1, 'meta_description' => 1])),
