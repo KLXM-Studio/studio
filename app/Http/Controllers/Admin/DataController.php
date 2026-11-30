@@ -205,7 +205,21 @@ final class DataController extends AdminController
         // Eingangs-Tabellen: nur Anzahl (Metadaten); Felder ändern mit data.schema, lesen unter „Anfragen“
         $inboxes = array_map(fn($t) => $t + ['count' => \Core\Data\Inbox::count($t), 'new' => \Core\Data\Inbox::count($t, 'neu')],
             array_values(array_filter(\Core\Data\Inbox::tables(), fn($t) => can('data.schema') || can('requests.read', $t['handle']))));
-        return $this->view('data/index', ['tables' => $tables, 'inboxes' => $inboxes]);
+        return $this->view('data/index', ['tables' => $tables, 'inboxes' => $inboxes, 'arrange' => can('data.arrange') && $r->str('anordnen') === '1']);
+    }
+
+    /** Übersicht → „Anordnen“: Reihenfolge der Tabellen und Abschnitt „Weitere Tabellen“ speichern (Core\Data\TableOrder) */
+    public function arrange(Request $r): Response
+    {
+        $this->auth($r, 'data.arrange');
+        $main = array_values((array) ($r->post['main'] ?? []));
+        $more = array_values((array) ($r->post['more'] ?? []));
+        // Tabellen, die diese Person nicht sieht, behalten „Selten genutzt“
+        $seen = array_column(array_filter(Tables::content(), fn($t) => can('data.edit', $t['handle']) || can('data.schema')), 'handle');
+        $hidden = array_values(array_diff(\Core\Data\TableOrder::get()['more'], $seen));
+        \Core\Data\TableOrder::save([...$main, ...$more], [...$more, ...$hidden]);
+        \Core\Activity::log('settings', 'settings', 0, __('Datentabellen'), ['detail' => __('Reihenfolge der Tabellen')]);
+        return $this->back('/admin/data', 'success', __('Reihenfolge gespeichert.'));
     }
 
     /**
@@ -443,6 +457,7 @@ final class DataController extends AdminController
         if ($errors) {
             return $this->view('data/schema', ['table' => $t, 'def' => $def + ['handle' => $t['handle']], 'errors' => $errors, 'askDrop' => $askDrop, 'askOpts' => $askOpts], 422);
         }
+        if (isset($r->post['_more_set']) && can('data.arrange')) \Core\Data\TableOrder::setMore($handle, !empty($r->post['nav_more']));
         $t = $this->table($handle);
         // Neue Auswahlfelder mit Haken „Als eigene Liste anlegen“: Möglichkeiten in eine Tabelle auslagern (Core\Data\OptionSource)
         $made = [];

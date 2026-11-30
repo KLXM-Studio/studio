@@ -36,6 +36,8 @@ final class Permissions
                 'data.publish' => __('Einträge veröffentlichen'),
                 'data.delete' => __('Einträge löschen'),
                 'data.schema' => __('Tabellen und Felder ändern'),
+                // Reihenfolge und „Selten genutzt“ (Core\Data\TableOrder) – ab Werk nur Administration und Netzwerk-Administration ('*')
+                'data.arrange' => __('Tabellen anordnen (Reihenfolge, „Weitere Tabellen“)'),
                 'data.import' => __('Einträge importieren (CSV, Excel, vCard, ICS)'),
                 'data.export' => __('Einträge exportieren (CSV, Excel, vCard, ICS)'),
                 'data.shared.manage' => __('Geteilte Daten verwalten (Tabellen für mehrere Websites anlegen, Mitglieder zuordnen)'),

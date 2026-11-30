@@ -121,7 +121,7 @@ final class Tables
     /** Alle Tabellen: eigene (data_tables) und geteilte, an denen die Website teilnimmt (Core\Data\Shared) */
     public static function all(): array
     {
-        return array_merge(array_map([self::class, 'hydrate'], app()->db->fetchAll('SELECT * FROM data_tables ORDER BY sort, name')), self::shared());
+        return TableOrder::sort(array_merge(array_map([self::class, 'hydrate'], app()->db->fetchAll('SELECT * FROM data_tables ORDER BY sort, name')), self::shared()));
     }
 
     /** Geteilte Tabellen, an denen diese Website teilnimmt */

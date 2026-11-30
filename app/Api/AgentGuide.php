@@ -48,7 +48,7 @@ final class AgentGuide
         'list_landings' => ['pages', null],
         'list_data_tables' => ['data', null], 'list_entries' => ['data', null], 'get_entry' => ['data', null], 'list_occurrences' => ['data', null],
         'save_entry' => ['data', 'data.edit'], 'delete_entry' => ['data', 'data.delete'], 'list_suggestions' => ['data', 'data.shared.manage'], 'set_pick' => ['data', 'data.shared.manage'],
-        'list_table_templates' => ['data', 'data.schema'], 'create_table' => ['data', 'data.schema'],
+        'list_table_templates' => ['data', 'data.schema'], 'create_table' => ['data', 'data.schema'], 'arrange_tables' => ['data', 'data.arrange'],
         'list_media' => ['media', null], 'upload_media' => ['media', 'media.upload'], 'media_upload_link' => ['media', 'media.upload'], 'media_upload_status' => ['media', 'media.upload'],
         'update_media' => ['media', 'media.upload'], 'crop_media' => ['media', 'media.upload'],
         'translate_page' => ['translate', 'pages.edit'], 'translate_entry' => ['translate', 'data.edit'],

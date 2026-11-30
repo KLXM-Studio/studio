@@ -43,7 +43,7 @@ final class Features
             'media.captions' => ['Untertitel & Transkripte für Videos und Audio', []],
             // SVG-Grafiken hochladen – nur bereinigt und optimiert (Core\Svg); abschaltbar, falls eine Website keine SVG möchte
             'media.svg' => ['SVG-Grafiken hochladen (bereinigt)', []],
-            'data' => ['Datentabellen (Collections)', ['data.edit', 'data.publish', 'data.delete', 'data.schema']],
+            'data' => ['Datentabellen (Collections)', ['data.edit', 'data.publish', 'data.delete', 'data.schema', 'data.arrange']],
             'data.schema' => ['Tabellen und Felder selbst anlegen (Tabellen-Designer)', ['data.schema']],
             'data.shared' => ['Geteilte Daten verwalten (Tabellen mehrerer Websites)', ['data.shared.manage']],
             'requests' => ['Eingang: verschlüsselte Eingangs-Tabellen und ihre Formulare', ['requests.read', 'requests.manage']],

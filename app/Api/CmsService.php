@@ -1056,7 +1056,7 @@ final class CmsService
             'hint' => 'Eingangs-Tabelle: Inhalte Ende-zu-Ende verschlüsselt, nur Metadaten über /requests; anlegen nur über das öffentliche Formular.',
         ] + self::tableExtras($t) : [
             // icon: Symbolname (Phosphor duotone, Sprite /assets/icons/{datei}.svg#i-{icon}, Datei laut icons-map.json; ältere Tabellen ggf. ein Zeichen)
-            'handle' => $t['handle'], 'name' => $t['name'], 'singular' => $t['singular'], 'icon' => $t['icon'], 'kind' => 'content',
+            'handle' => $t['handle'], 'name' => $t['name'], 'singular' => $t['singular'], 'icon' => $t['icon'], 'kind' => 'content', 'rare' => \Core\Data\TableOrder::isMore($t['handle']) ?: null,
             'entries' => \Core\Data\Entries::count($t, ['status' => 'all']),
             'detail_url' => $t['settings']['route'] !== '' ? site_url() . url('/' . $t['settings']['route'] . '/{slug}') : null,
             'title_field' => $t['settings']['title_field'],
@@ -1589,5 +1589,20 @@ final class CmsService
         $t = $r['table'];
         return ['handle' => $t['handle'], 'id' => $t['handle'], 'name' => $t['name'], 'kind' => \Core\Data\Tables::isInbox($t) ? 'inbox' : 'content',
             'admin' => admin_url_abs('/admin/data/' . $t['handle'] . '/schema')] + self::tableExtras($t);
+    }
+
+    /** Reihenfolge der Datentabellen und „Selten genutzt“ (Core\Data\TableOrder) – nur Verwaltung */
+    public function tablesArrange(?array $order, ?array $rare): array
+    {
+        if ($order === null && $rare === null) throw new ApiError(422, 'order oder rare angeben (Listen von Kurznamen).');
+        $known = array_column(\Core\Data\Tables::content(), 'handle');
+        foreach ([...($order ?? []), ...($rare ?? [])] as $h) {
+            if (!is_string($h) || !in_array($h, $known, true)) throw new ApiError(422, 'Unbekannte Tabelle: ' . (is_scalar($h) ? (string) $h : '?') . '. Bekannt: ' . implode(', ', $known));
+        }
+        $cur = \Core\Data\TableOrder::get();
+        $preview = array_filter(['order' => $order ? implode(', ', $order) : null, 'rare' => $rare !== null ? (implode(', ', $rare) ?: '–') : null], fn($v) => $v !== null);
+        if (($g = $this->gate(__FUNCTION__, [$order, $rare], ['type' => 'table', 'id' => null], fn() => $preview)) !== null) return $g['__gate'];
+        \Core\Data\TableOrder::save($order ?? ($cur['order'] ?: $known), $rare ?? $cur['more']);
+        return ['ok' => true, 'order' => array_column(\Core\Data\Tables::content(), 'handle'), 'rare' => \Core\Data\TableOrder::get()['more']];
     }
 }

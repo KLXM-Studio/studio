@@ -32,6 +32,7 @@ import { initDrawer } from './_drawer.js';
 import { initFavorites } from './_favorites.js';
 import { initSideMini } from './_sidemini.js';   // Seitenleiste schmal/breit (Knopf in der Titelzeile)
 import { initBacklinks } from './_backlinks.js';   // Rückverknüpfungen im Formular eines Eintrags (Core\Data\Backlinks)
+import { initTableOrder } from './_tableorder.js';   // Daten → „Anordnen“ (Core\Data\TableOrder)
 import { initNavGroups } from './_navgroups.js';   // Seitenleiste → Administration: aufklappbare Gruppen
 import { initSupport } from './_support.js';
 import { initNetwork } from './_network.js';
@@ -94,6 +95,7 @@ if (IN_ADMIN) initAssistant();
 
 // ------------------------------------------------------------ Administration: aufklappbare Gruppen „Einstellungen“, „Werkzeuge“ (_navgroups.js)
 initNavGroups();
+initTableOrder();
 initBacklinks(o => bar_.ask(o), toast); initOptSrc(); initTags();
 initSideMini();
 // ------------------------------------------------------------ Bereichsnavigation (Daten): serverseitig in der Seitenleiste

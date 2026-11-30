@@ -1,11 +1,13 @@
-<?php /** Daten: Übersicht der Tabellen. @var array $tables  @var array $inboxes  @var array $user */
+<?php /** Daten: Übersicht der Tabellen. @var array $tables  @var array $inboxes  @var array $user  @var bool $arrange „Anordnen“ */
 $inboxes ??= [];
+$arrange ??= false;
 $isAdmin = can('data.schema'); ?>
 <header class="adm-head dt-head">
   <h1>Daten</h1>
-  <?php if ($isAdmin): ?><div class="adm-row">
+  <?php if ($isAdmin || can('data.arrange')): ?><div class="adm-row">
+    <?php if (!$arrange && count($tables) > 1 && can('data.arrange')): ?><a class="adm-btn adm-btn--ghost" href="<?= e(url('/admin/data?anordnen=1')) ?>"><?= icon('arrows-down-up') ?> <?= e(__('Anordnen')) ?></a><?php endif; ?>
     <?php // Ein Einstieg: der Assistent fragt Art, Vorlage (auch „Mit KI beschreiben“) und Grundeinstellungen ?>
-    <a class="adm-btn adm-btn--primary" href="<?= e(url('/admin/data/new')) ?>">+ <?= e(__('Neue Tabelle oder Formular')) ?></a></div><?php endif; ?>
+    <?php if ($isAdmin): ?><a class="adm-btn adm-btn--primary" href="<?= e(url('/admin/data/new')) ?>">+ <?= e(__('Neue Tabelle oder Formular')) ?></a><?php endif; ?></div><?php endif; ?>
 </header>
 
 <details class="adm-card dt-howto"<?= $tables ? '' : ' open' ?>>
@@ -50,9 +52,39 @@ $isAdmin = can('data.schema'); ?>
       return (string) ($pages[0]['url'] ?? '');
   };
   $chip = fn(array $l) => '<a class="dt-listchip" href="' . e(url('/admin/data/' . $l['handle'])) . '">' . icon($l['icon'] ?: 'tag') . ' ' . e($l['name']) . ' <span class="dt-listchip__n">' . (int) $l['count'] . '</span></a>';
+  $mainT = array_values(array_filter($tables, fn($t) => !isset($isList[$t['handle']]) && !\Core\Data\TableOrder::isMore($t['handle'])));
+  $moreT = array_values(array_filter($tables, fn($t) => !isset($isList[$t['handle']]) && \Core\Data\TableOrder::isMore($t['handle'])));
 ?>
+<?php if ($arrange): ?>
+<form method="post" action="<?= e(url('/admin/data/anordnen')) ?>" class="adm-card dt-arr" data-dt-arrange>
+  <?= csrf_field() ?>
+  <p class="adm-muted"><?= e(__('Ziehen Sie die Tabellen am Griff oder nutzen Sie die Pfeile. Die Reihenfolge gilt auch für das Menü links. „Weitere Tabellen“ stehen dort eingeklappt – für Tabellen, die selten gebraucht werden.')) ?></p>
+  <?php foreach (['main' => [__('Tabellen'), $mainT], 'more' => [__('Weitere Tabellen (selten genutzt)'), $moreT]] as $key => [$title, $rows]): ?>
+  <h2 class="dt-section-title" id="dt-arr-<?= $key ?>"><?= e($title) ?></h2>
+  <ul class="dt-arr__list" data-dt-arr-list="<?= $key ?>" aria-labelledby="dt-arr-<?= $key ?>" data-empty="<?= e(__('Hierher ziehen')) ?>">
+    <?php foreach ($rows as $t): ?>
+    <li class="dt-arr__row" draggable="true" data-dt-arr-row>
+      <input type="hidden" name="<?= $key ?>[]" value="<?= e($t['handle']) ?>">
+      <span class="dt-arr__grip" aria-hidden="true"><?= icon('dots-six-vertical') ?></span>
+      <span class="dt-arr__ico" aria-hidden="true"><?= icon($t['icon']) ?></span>
+      <span class="dt-arr__name"><?= e($t['name']) ?></span>
+      <span class="dt-arr__acts">
+        <button type="button" class="adm-btn adm-btn--small adm-btn--ghost" data-dt-arr-move="-1" aria-label="<?= e(__('„{name}“ nach oben', ['name' => $t['name']])) ?>"><?= icon('arrow-up') ?></button>
+        <button type="button" class="adm-btn adm-btn--small adm-btn--ghost" data-dt-arr-move="1" aria-label="<?= e(__('„{name}“ nach unten', ['name' => $t['name']])) ?>"><?= icon('arrow-down') ?></button>
+        <button type="button" class="adm-btn adm-btn--small" data-dt-arr-toggle data-label-main="<?= e(__('Selten genutzt')) ?>" data-label-more="<?= e(__('Wieder nach oben')) ?>"><?= e($key === 'main' ? __('Selten genutzt') : __('Wieder nach oben')) ?></button>
+      </span>
+    </li>
+    <?php endforeach; ?>
+  </ul>
+  <?php endforeach; ?>
+  <p class="sr-only" role="status" aria-live="polite" data-dt-arr-status></p>
+  <div class="adm-row"><button class="adm-btn adm-btn--primary"><?= e(__('Reihenfolge speichern')) ?></button> <a class="adm-btn adm-btn--ghost" href="<?= e(url('/admin/data')) ?>"><?= e(__('Abbrechen')) ?></a></div>
+</form>
+<?php else: ?>
+<?php foreach (['main' => $mainT, 'more' => $moreT] as $part => $cards): if (!$cards) continue;
+  if ($part === 'more'): ?><details class="dt-more"><summary><?= e(__('Weitere Tabellen')) ?> <span class="dt-more__n"><?= count($cards) ?></span></summary><?php endif; ?>
 <div class="dt-grid dt-grid--w">
-  <?php foreach ($tables as $t): if (isset($isList[$t['handle']])) continue;
+  <?php foreach ($cards as $t):
     $site = $viewUrl($t); $base = url('/admin/data/' . $t['handle']); $n = (int) $t['count'];
     $latest = \Core\Data\Entries::query($t, ['status' => 'all', 'sort' => 'updated_at', 'dir' => 'desc', 'limit' => 1])[0] ?? null;
     $wf = (bool) ($t['settings']['workflow'] ?? true);
@@ -100,13 +132,15 @@ $isAdmin = can('data.schema'); ?>
   </article>
   <?php endforeach; ?>
 </div>
+<?php if ($part === 'more'): ?></details><?php endif; endforeach; ?>
 <?php if ($sharedLists): ?>
 <section class="dt-shared-lists"><h2 class="dt-section-title"><?= e(__('Auswahllisten')) ?></h2>
   <ul class="dt-listrows"><?php foreach ($sharedLists as $l): ?><li><?= $chip($l) ?> <span class="adm-muted"><?= e(__('für {tables}', ['tables' => implode(', ', array_map(fn($h) => $byH[$h]['name'] ?? $h, $usersOf[$l['handle']]))])) ?></span></li><?php endforeach; ?></ul></section>
 <?php endif; ?>
+<?php endif; // Anordnen ?>
 <?php endif; ?>
 
-<?php if ($inboxes): ?>
+<?php if ($inboxes && !$arrange): ?>
 <h2 class="dt-section-title"><?= e(__('Eingänge (verschlüsselte Anfragen)')) ?></h2>
 <div class="dt-grid">
   <?php foreach ($inboxes as $t): ?>

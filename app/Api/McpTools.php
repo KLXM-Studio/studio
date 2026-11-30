@@ -260,6 +260,9 @@ final class McpTools
         // Tabellen und Formulare anlegen (wie Daten → Neue Tabelle, Core\Data\Wizard)
         $add('list_table_templates', 'Vorlagen für neue Tabellen', 'Zwecke (Inhalte, nur E-Mail, Anfragen sammeln, Anmeldung, intern) mit Verfügbarkeit und den passenden Vorlagen samt Feldern.',
             $schema([]), $ro, false, fn() => $s->tableTemplates());
+        $add('arrange_tables', 'Datentabellen anordnen', 'Reihenfolge der Datentabellen in der Verwaltung und „Selten genutzt“ (eingeklappter Abschnitt „Weitere Tabellen“ in Menü und Übersicht; ändert nichts an der Website). order: Kurznamen in der gewünschten Reihenfolge (nicht genannte folgen dahinter); rare: Kurznamen aller selten genutzten Tabellen (ersetzt die bisherige Liste). Mindestens eines angeben; Stand in list_data_tables (Reihenfolge der Liste, rare).',
+            $schema(['order' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Kurznamen in Reihenfolge'], 'rare' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'selten genutzte Tabellen']]),
+            $rw, true, fn($a) => $s->tablesArrange($a['order'] ?? null, $a['rare'] ?? null));
         $add('create_table', 'Tabelle oder Formular anlegen', 'Legt eine Datentabelle bzw. ein Formular an wie der Assistent: purpose content (Inhalte mit Liste/Detailseite) | mail (Formular, das nur eine E-Mail schickt) | inbox (verschlüsselte Anfragen) | registration (Anmeldung mit Teilnehmerliste) | internal (interne Liste). Danach mit add_block einsetzen (siehe placement im Ergebnis).',
             $schema(['purpose' => $str('Zweck', ['enum' => ['content', 'mail', 'inbox', 'registration', 'internal']]), 'template' => $str('Vorlage aus list_table_templates (leer = leer beginnen)'),
                 'name' => $str('Name, z. B. „Aktuelles“ oder „Kontakt“'), 'singular' => $str('Einzahl, z. B. „Meldung“'),

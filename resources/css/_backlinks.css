@@ -180,3 +180,32 @@ body.adm--embed .adm-main{max-width:none;padding:16px 18px 40px}
   .dt-card__side[popover]::backdrop{background:rgba(15,23,42,.35)}
   .dt-card__sidein{position:static;max-height:70vh}
 }
+/* Daten → „Anordnen“ und Abschnitt „Weitere Tabellen“ (Core\Data\TableOrder) */
+.dt-more{margin:18px 0 0}
+.dt-more>summary{display:inline-flex;align-items:center;gap:8px;padding:6px 2px;font-weight:600;cursor:pointer;color:var(--adm-t2)}
+.dt-more>summary::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+.dt-more[open]>summary::before{transform:rotate(45deg)}
+.dt-more>summary::-webkit-details-marker{display:none}
+.dt-more>summary{list-style:none}
+.dt-more>summary:hover{color:var(--adm-ink)}
+.dt-more__n{padding:0 8px;border-radius:999px;background:var(--adm-fill);font-size:12px}
+.dt-more[open]>.dt-grid{margin-top:10px}
+.dt-arr{display:grid;gap:10px;max-width:860px}
+.dt-arr>p{margin:0}
+.dt-arr .dt-section-title{margin:8px 0 0}
+.dt-arr__list{list-style:none;margin:0;padding:6px;display:grid;gap:4px;min-height:52px;border:1px solid var(--adm-line);border-radius:10px;background:var(--adm-fill)}
+.dt-arr__list.is-empty::after{content:attr(data-empty);display:grid;place-items:center;min-height:38px;color:var(--adm-t3);font-size:13px}
+.dt-arr__row{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--adm-line);border-radius:8px;background:var(--adm-surface)}
+.dt-arr__row.is-drag{opacity:.45}
+.dt-arr__grip{flex:none;display:grid;place-items:center;color:var(--adm-t3);cursor:grab}
+.dt-arr__ico{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--adm-accent-bg);color:var(--adm-a-ink)}
+.dt-arr__ico .ico{width:16px;height:16px}
+.dt-arr__name{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dt-arr__acts{display:flex;gap:4px}
+@media (max-width:600px){.dt-arr__row{flex-wrap:wrap}.dt-arr__acts{flex-basis:100%;justify-content:flex-end}}
+@media (hover:none){.dt-arr__grip{display:none}}
+.dt-nav__more{margin-top:6px}
+.dt-nav__more>.adm-navgrp__btn{color:inherit}
+.dt-nav__more>.adm-navgrp__btn>span:first-child{text-align:left}
+.adm-main > .dt-nav .dt-nav__more>.adm-navgrp__btn{width:auto;min-height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--adm-line)}
+.adm-main > .dt-nav .dt-nav__more,.adm-main > .dt-nav .dt-nav__more>.adm-navgrp__list:not([hidden]){display:contents}

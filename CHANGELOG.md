@@ -10,6 +10,13 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Datentabellen anordnen, selten genutzte einklappen
+
+Daten → **Anordnen**: Reihenfolge der Tabellen per Ziehen oder Pfeile (gilt für Übersicht, Menü und Auswahl) und Abschnitt **Weitere
+Tabellen** für selten genutzte – im Menü und in der Übersicht eingeklappt (`Core\Data\TableOrder`, Einstellung `sys.data_order`, auch
+für geteilte Tabellen; MCP `arrange_tables`, `list_data_tables` → `rare`). Eigenes Recht
+`data.arrange`, ab Werk nur Administration und Netzwerk-Administration. Ohne Einstellung bleibt alles wie bisher.
+
 ### Seitenleiste: Links in Safari, Bildunterschrift am Bild, Bildfeld aufgeräumt
 
 - Safari: Links (und KI, Farben, Listen) in der Seitenleiste auf der Website griffen nicht, weil Safari die Auswahl im Shadow DOM

@@ -113,6 +113,10 @@ $fm = (array) ($s['form'] ?? []) + \Core\Data\DataForms::DEFAULTS;
           <?php if ($isNew): ?><input id="t-handle" name="handle" value="<?= e($def['handle'] ?? '') ?>" placeholder="wird aus dem Namen erzeugt" pattern="[a-z][a-z0-9_]+"><?php else: ?><input id="t-handle" value="<?= e($table['handle']) ?>" readonly><?php endif; ?>
           <?= $err('handle') ?></div>
         <div class="f"><label for="t-desc">Beschreibung (intern)</label><textarea id="t-desc" name="description" rows="2"><?= e($def['description'] ?? '') ?></textarea></div>
+        <?php if (!$isNew && !$inbox && can('data.arrange')): // Menü und Übersicht: Abschnitt „Weitere Tabellen“ (Core\Data\TableOrder) ?>
+        <div class="f f--bool"><input type="hidden" name="_more_set" value="1"><label><input type="checkbox" name="nav_more" value="1"<?= (isset($_POST['_more_set']) ? !empty($_POST['nav_more']) : \Core\Data\TableOrder::isMore((string) $table['handle'])) ? ' checked' : '' ?>> <?= e(__('Selten genutzt')) ?></label>
+          <p class="f-help"><?= e(__('Im Menü und in der Übersicht steht die Tabelle dann im eingeklappten Abschnitt „Weitere Tabellen“. Adressen, Rechte und Ausgabe bleiben unverändert.')) ?></p></div>
+        <?php endif; ?>
       </div>
       <?php if ($sharedT): ?>
       <p class="adm-flash adm-flash--info"><?= e(__('Geteilte Tabelle: Änderungen an Feldern und Einstellungen gelten für alle {n} beteiligten Websites. Die Detailseiten-Vorlage gestaltet jede Website selbst.', ['n' => count($table['shared']['members']) + 1])) ?></p>

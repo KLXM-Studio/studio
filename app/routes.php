@@ -273,6 +273,7 @@ return function (Router $r): void {
     $r->get('/admin/data', [Admin\DataController::class, 'index']);
     $r->get('/admin/data/new', [Admin\DataController::class, 'create']);
     $r->post('/admin/data/new', [Admin\DataController::class, 'wizard']);   // Assistent „Neue Tabelle“ (Core\Data\Wizard)
+    $r->post('/admin/data/anordnen', [Admin\DataController::class, 'arrange']);   // Reihenfolge und „Selten genutzt“ (Core\Data\TableOrder)
     $r->post('/admin/data', [Admin\DataController::class, 'store']);
     $r->get('/admin/data/{handle}/schema', [Admin\DataController::class, 'schema']);
     $r->post('/admin/data/{handle}/schema', [Admin\DataController::class, 'update']);

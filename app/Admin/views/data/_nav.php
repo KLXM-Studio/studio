@@ -20,7 +20,11 @@ foreach ($tables as $t) {
 }
 $mainT = array_values(array_filter($tables, fn($t) => !isset($usersOf[$t['handle']])));
 $listT = array_values(array_filter($tables, fn($t) => isset($usersOf[$t['handle']])));
-$tables = $mainT;
+// Selten genutzte Tabellen (Core\Data\TableOrder): eingeklappter Abschnitt „Weitere Tabellen“, auf ihren Seiten offen
+$moreT = array_values(array_filter($mainT, fn($t) => \Core\Data\TableOrder::isMore($t['handle'])));
+$tables = array_values(array_filter($mainT, fn($t) => !\Core\Data\TableOrder::isMore($t['handle'])));
+$moreOn = $active && in_array($active['handle'], array_column($moreT, 'handle'), true);
+foreach ($moreT as $i => $m) $tables[] = $m + ['_navmore' => $i === 0 ? 'first' : 'in'] + ($i === count($moreT) - 1 ? ['_navmorelast' => true] : []);
 foreach ($listT as $i => $l) $tables[] = $l + ['_navlist' => true, '_navgroup' => $i === 0];
 // Listen der geöffneten Tabelle (für „Verknüpft“ und den Punkt an den Listen)
 $linked = $active ? array_keys(array_filter($usersOf, fn($u) => in_array($active['handle'], $u, true))) : [];
@@ -75,6 +79,11 @@ $ac = fn(bool $on, string $v = 'page') => $on ? ' aria-current="' . $v . '"' : '
       $single = count($subs) < 2 && !$setup && !$tpl && !$links;
       $isList = !empty($t['_navlist']);
     ?>
+    <?php if (($t['_navmore'] ?? '') === 'first'): ?>
+    <li class="adm-navgrp dt-nav__more<?= $moreOn ? ' is-current is-open' : '' ?>" data-navgroup="data-more">
+      <button type="button" class="adm-navgrp__btn" aria-expanded="<?= $moreOn ? 'true' : 'false' ?>" aria-controls="dt-nav-more"><span><?= e(__('Weitere Tabellen')) ?></span><small class="dt-nav__count"><?= count($moreT) ?></small><span class="adm-navgrp__chev" aria-hidden="true"></span></button>
+      <ul class="adm-navgrp__list" id="dt-nav-more"<?= $moreOn ? '' : ' hidden' ?>>
+    <?php endif; ?>
     <?php if (!empty($t['_navgroup'])): ?><li class="dt-nav__group" role="presentation"><?= e(__('Auswahllisten')) ?></li><?php endif; ?>
     <li class="<?= trim(($on ? 'is-open' : '') . ($isList ? ' dt-nav__list-t' : '') . (in_array($t['handle'], $linked, true) ? ' is-linked' : '')) ?>">
       <a class="dt-nav__item<?= $on ? ' is-active' : '' ?>" href="<?= e(url($edit ? $base : $base . '/schema')) ?>"<?= $ac($on, $single && in_array($cur, ['list', 'calendar', 'schema'], true) ? 'page' : 'true') ?>>
@@ -107,6 +116,7 @@ $ac = fn(bool $on, string $v = 'page') => $on ? ' aria-current="' . $v . '"' : '
       </ul>
       <?php endif; ?>
     </li>
+    <?php if (!empty($t['_navmorelast'])): ?></ul></li><?php endif; ?>
     <?php endforeach; ?>
   </ul>
   <?php if (\Core\Sources\Sources::navVisible()): /* Externe Quellen (Core\Sources): Feeds, APIs, OpenImmo → Tabellen */ ?>
