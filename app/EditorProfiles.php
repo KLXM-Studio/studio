@@ -42,8 +42,8 @@ final class EditorProfiles
         'link'        => ['Link', 'Einfügen', false, true],
         'linkformats' => ['Linkformate des Kits (z. B. Button)', 'Einfügen', false, true],
         'table'       => ['Tabelle', 'Einfügen', true, true],
-        'image'       => ['Bild', 'Einfügen', true, false],
-        'video'       => ['Video', 'Einfügen', true, false],
+        'image'       => ['Bild aus der Mediathek', 'Einfügen', true, true],
+        'video'       => ['Video aus der Mediathek', 'Einfügen', true, true],
         'markdown'    => ['Markdown einfügen', 'Extras', false, true],
         'source'      => ['HTML-Quelltext', 'Extras', true, true],
         'ai'          => ['KI-Assistent', 'Extras', false, true],
@@ -184,7 +184,7 @@ final class EditorProfiles
 
     /**
      * Regeln für Core\Sanitizer: erlaubte Tags und Klassen je Tag.
-     * @return array{tags: list<string>, classes: \Closure(string): ?list<string>}
+     * @return array{tags: list<string>, classes: \Closure(string): ?list<string>, media: list<string>}
      */
     public static function rules(?string $name): array
     {
@@ -205,6 +205,8 @@ final class EditorProfiles
         if ($h('ordered')) $tags[] = 'ol';
         if ($ul || $h('ordered')) $tags[] = 'li';
         if ($h('table')) array_push($tags, ...Sanitizer::TABLE);
+        $media = array_values(array_filter(['image', 'video'], $h));
+        if ($media) array_push($tags, ...Sanitizer::MEDIA);
         // Klassen: null = wie Kit (TextFormats), sonst nur diese
         $classes = function (string $tag) use ($h): ?array {
             return match (true) {
@@ -217,6 +219,6 @@ final class EditorProfiles
                 default => [],
             };
         };
-        return ['tags' => $tags, 'classes' => $classes];
+        return ['tags' => $tags, 'classes' => $classes, 'media' => $media];
     }
 }

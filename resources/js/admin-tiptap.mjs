@@ -10,7 +10,7 @@
  * Die Leiste, Menüs, Kit-Stile und -Farben, Linkauswahl und KI bleiben in _rte.js; sie rufen über area._tt (Adapter unten)
  * die Befehle dieses Editors auf.
  */
-import { Editor, Extension, Mark, mergeAttributes } from '@tiptap/core';
+import { Editor, Extension, Mark, Node, mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Document from '@tiptap/extension-document';
 import Highlight from '@tiptap/extension-highlight';
@@ -121,6 +121,66 @@ const ForeignMarks = Extension.create({
  * Erweiterungen je Modus und Editor-Profil (tools: Werkzeuge aus Core\EditorProfiles; null = alle). Was das Profil nicht
  * erlaubt, kennt der Editor gar nicht – auch nicht per Tastenkürzel oder Einfügen (der Server entfernt es ohnehin).
  */
+/*
+ * Bild/Video aus der Mediathek (Werkzeuge „image“/„video“ im Profil, ab Werk aus): Block ohne Text, gespeichert als
+ * <figure class="rt-media [rt-left|rt-right|rt-wide]" data-media="ID" data-kind="image|video"><img src="Vorschau" alt></figure>.
+ * Die Website gibt daraus Bild bzw. Player aus der Mediathek aus (Core\RichText::media) – Alt-Text aus der Mediathek.
+ */
+const CmsMedia = Node.create({
+  name: 'cmsMedia',
+  group: 'block',
+  atom: true,
+  draggable: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      id: { default: null, parseHTML: el => +el.getAttribute('data-media') || null, renderHTML: a => ({ 'data-media': a.id }) },
+      kind: { default: 'image', parseHTML: el => (el.getAttribute('data-kind') === 'video' ? 'video' : 'image'), renderHTML: a => ({ 'data-kind': a.kind }) },
+      align: { default: null, parseHTML: el => (el.className.match(/\brt-(left|right|wide)\b/) || [])[1] || null, renderHTML: a => ({ class: 'rt-media' + (a.align ? ' rt-' + a.align : '') }) },
+      thumb: { default: '', parseHTML: el => el.querySelector('img')?.getAttribute('src') || '', rendered: false },
+      alt: { default: '', parseHTML: el => el.querySelector('img')?.getAttribute('alt') || '', rendered: false },
+    };
+  },
+  parseHTML() { return [{ tag: 'figure[data-media]' }]; },
+  renderHTML({ node, HTMLAttributes }) {
+    return ['figure', HTMLAttributes, ['img', { src: node.attrs.thumb || '', alt: node.attrs.alt || '' }]];
+  },
+  // Ansicht im Editor: fehlt die Vorschau oder ist sie veraltet (Cache-Name), holt sie die aktuelle aus der Mediathek –
+  // nur die Anzeige, der gespeicherte Text bleibt unverändert
+  addNodeView() {
+    return ({ node }) => {
+      const dom = document.createElement('figure');
+      const img = document.createElement('img');
+      const paint = n => {
+        dom.className = 'rt-media' + (n.attrs.align ? ' rt-' + n.attrs.align : '');
+        dom.dataset.media = n.attrs.id;
+        dom.dataset.kind = n.attrs.kind;
+        img.alt = n.attrs.alt || '';
+      };
+      // Kandidaten der Reihe nach: Vorschau, Poster, groß, Original – erst danach „fehlt“
+      let queue = null;
+      const fresh = () => {
+        if (queue) { const next = queue.shift(); if (next) img.src = next; else dom.classList.add('is-missing'); return; }
+        queue = [];
+        Promise.resolve(window.CMSMedia?.api?.detail?.(node.attrs.id)).then(j => {
+          queue = [j?.thumb, j?.poster, j?.large, j?.kind === 'image' ? j?.url : null].filter((v, i, a) => v && a.indexOf(v) === i && v !== img.getAttribute('src'));
+          if (j && !img.alt) img.alt = j.alt || '';
+          fresh();
+        }).catch(() => dom.classList.add('is-missing'));
+      };
+      img.addEventListener('error', fresh);
+      paint(node);
+      if (node.attrs.thumb) img.src = node.attrs.thumb; else fresh();
+      dom.append(img);
+      return {
+        dom,
+        update(n) { if (n.type.name !== 'cmsMedia' || n.attrs.id !== node.attrs.id) return false; paint(n); return true; },
+        ignoreMutation: () => true,
+      };
+    };
+  },
+});
+
 function extensions(mode, mount = false, tools = null, headings = [2, 3, 4]) {
   const inline = mode === 'inline';
   const has = k => !tools || tools.includes(k);
@@ -147,6 +207,7 @@ function extensions(mode, mount = false, tools = null, headings = [2, 3, 4]) {
     ...(has('subscript') ? [Subscript] : []),
     ...(has('superscript') ? [Superscript] : []),
     // Tabellen nur mit Werkzeug „Tabelle“ im Profil (ab Werk aus); Breiten ziehen gibt es nicht – die Website legt sie fest
+    ...(!inline && tools && (tools.includes('image') || tools.includes('video')) ? [CmsMedia] : []),
     ...(!inline && tools && tools.includes('table') ? [Table.configure({ resizable: false, allowTableNodeSelection: false }), TableRow, TableHeader, TableCell] : []),
     ...(mount ? [ForeignMarks] : []),
   ];
@@ -262,6 +323,11 @@ export function create(el, opts = {}) {
   const adapter = {
     editor, mode,
     get html() { return htmlOf(editor, mode); },
+    /** Bild/Video einfügen (m aus CMSMedia.pick: id, kind, thumb, alt) */
+    insertMedia(m) {
+      if (!editor.schema.nodes.cmsMedia || !m?.id) return false;
+      return ch().insertContent({ type: 'cmsMedia', attrs: { id: +m.id, kind: m.kind === 'video' ? 'video' : 'image', thumb: m.thumb || '', alt: m.alt || '' } }).run();
+    },
     setHtml(html, emit = false) { editor.commands.setContent(html, { emitUpdate: emit }); },
     focus() { editor.commands.focus(); },
     destroy() { editor.destroy(); },
@@ -284,6 +350,7 @@ export function create(el, opts = {}) {
         superscript: editor.isActive('superscript'), subscript: editor.isActive('subscript'),
         link: editor.isActive('link'), linkClass: attr('link', 'class'),
         table: !!editor.schema.nodes.table && editor.isActive('table'), tableClass: attr('table', 'class'),
+        media: !!editor.schema.nodes.cmsMedia && editor.isActive('cmsMedia'), mediaAlign: editor.schema.nodes.cmsMedia ? attr('cmsMedia', 'align') : '',
         olType: editor.isActive('orderedList') ? attr('orderedList', 'type') || '1' : '', olStart: editor.isActive('orderedList') ? +(editor.getAttributes('orderedList').start || 1) : 0,
         headerRow: !!editor.schema.nodes.table && editor.isActive('table') && rowIsHeader(),
         color: attr('textColor', 'color'),
@@ -341,6 +408,8 @@ export function create(el, opts = {}) {
         return ch().updateAttributes(n, { class: hasClass(cls, n) ? null : cls }).run();
       }
       if (cmd.startsWith('table:')) return tableCmd(cmd.slice(6));
+      if (cmd.startsWith('media:align:')) { const a = cmd.slice(12); return editor.isActive('cmsMedia') && ch().updateAttributes('cmsMedia', { align: a === 'none' ? null : a }).run(); }
+      if (cmd === 'media:delete') return editor.isActive('cmsMedia') && ch().deleteSelection().run();
       if (cmd.startsWith('oltype:')) return editor.isActive('orderedList') && ch().updateAttributes('orderedList', { type: cmd.slice(7) === '1' ? null : cmd.slice(7) }).run();
       if (cmd.startsWith('olstart:')) return editor.isActive('orderedList') && ch().updateAttributes('orderedList', { start: Math.max(1, parseInt(cmd.slice(8), 10) || 1) }).run();
       if (cmd === 'indent') return ch().sinkListItem('listItem').run();

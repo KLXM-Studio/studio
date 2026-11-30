@@ -451,3 +451,12 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .ProseMirror th{font-weight:600;background:color-mix(in srgb,currentColor 7%,transparent)}
 .ProseMirror td>p,.ProseMirror th>p{margin:0}
 .ProseMirror .selectedCell::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,Highlight 28%,transparent);pointer-events:none}
+/* Tiptap: Bild/Video aus der Mediathek beim Bearbeiten (Ausgabe: css/rich-media.css) */
+.ProseMirror figure.rt-media{margin:1em 0;max-width:100%;cursor:grab}
+.ProseMirror figure.rt-media img{display:block;max-width:100%;height:auto;min-height:60px;min-width:120px;background:color-mix(in srgb,currentColor 8%,transparent);border-radius:6px}
+.ProseMirror figure.rt-media[data-kind=video]{position:relative}
+.ProseMirror figure.rt-media[data-kind=video]::after{content:"Video";position:absolute;left:8px;top:8px;padding:2px 8px;border-radius:4px;background:rgb(0 0 0/.65);color:#fff;font:600 12px/1.4 system-ui,sans-serif}
+.ProseMirror figure.rt-media.rt-left{float:left;width:40%;margin:.3em 1.2em .8em 0}
+.ProseMirror figure.rt-media.rt-right{float:right;width:40%;margin:.3em 0 .8em 1.2em}
+.ProseMirror figure.rt-media.ProseMirror-selectednode img{outline:3px solid Highlight;outline-offset:2px}
+.ProseMirror::after{content:"";display:table;clear:both}

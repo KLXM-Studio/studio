@@ -61,6 +61,14 @@ final class EditorProfilesSelfTest
         $eq('Ausgabe zweimal = einmal', RichText::tables($out), $out);
         $eq('leere Zeilen fallen weg', Sanitizer::block('<table><tr><td>a</td></tr><tr><td></td><td>&nbsp;</td></tr></table><table><tr><td></td></tr></table>', 'selftest-table'), '<table><tr><td>a</td></tr></table>');
         $eq('ol type/start', Sanitizer::block('<ol type="a" start="3"><li>x</li></ol><ol type="disc" start="1"><li>y</li></ol>'), '<ol type="a" start="3"><li>x</li></ol><ol><li>y</li></ol>');
+        // Bilder/Videos: nur <figure data-media>, nur mit Profil-Werkzeug, Vorschau nur lokal, fremdes <img> fällt weg
+        $fig = '<p>a</p><figure class="rt-media rt-right x" data-media="12" data-kind="image" onclick="x"><img src="https://evil.example/x.png" alt="Reh"></figure><img src="/x.png"><figure data-media="0"><img src="/y.png"></figure>';
+        EditorProfiles::register('selftest-img', ['label' => 'I', 'tools' => ['image']]);
+        $eq('Bild mit Profil', Sanitizer::block($fig, 'selftest-img'), '<p>a</p><figure class="rt-media rt-right" data-media="12" data-kind="image"><img src="" alt="Reh"></figure>');
+        $eq('Bild ohne Profil-Werkzeug', Sanitizer::block($fig, 'standard'), '<p>a</p>');
+        $eq('Video nicht im Bild-Profil', Sanitizer::block('<figure class="rt-media" data-media="5" data-kind="video"><img src="/t.jpg" alt=""></figure>', 'selftest-img'), '');
+        $eq('Vorschau lokal bleibt', Sanitizer::block('<figure class="rt-media" data-media="5" data-kind="image"><img src="/media/t.jpg" alt=""></figure>'), '<figure class="rt-media" data-media="5" data-kind="image"><img src="/media/t.jpg" alt=""></figure>');
+        $eq('Ausgabe ohne Datei: Figur fällt weg', RichText::media('<figure class="rt-media" data-media="999999999" data-kind="image"><img src="" alt=""></figure>'), '');
         return ['ok' => $ok, 'fails' => $fails];
     }
 }

@@ -311,6 +311,15 @@ function barHtml(mode, profName) {
       + ti('cards', 'Auf dem Handy als Karten', 'table', { radio: 1, hint: 'Auf schmalen Bildschirmen wird jede Zeile eine Karte mit den Spaltenköpfen als Beschriftung' }) + sep
       + ti('delRow', 'Zeile löschen', 'trash') + ti('delCol', 'Spalte löschen', 'trash') + ti('delete', 'Tabelle löschen', 'trash'))
     + '</span></span>';
+  // Bild/Video aus der Mediathek (Tiptap, Werkzeuge „image“/„video“)
+  const mi = (cmd, label, ic, o = {}) => item('media:' + cmd, label, { ...o, pre: `<span class="rte-mi__i">${icon(ic)}</span>` });
+  const mediaLabel = has('image') && has('video') ? 'Bild oder Video einfügen …' : has('video') ? 'Video einfügen …' : 'Bild einfügen …';
+  const mediaGroup = !(has('image') || has('video')) || Rich.kind() !== 'tiptap' ? '' : `<span class="rte-group"><span class="rte-mwrap">${menuBtn('media', icon('image'), 'Bild oder Video')}`
+    + menu('media', 'Bild oder Video', mi('insert', mediaLabel, 'image') + sep
+      + mi('align:none', 'Normal (volle Textbreite)', 'image', { radio: 1 }) + mi('align:left', 'Links, Text fließt rechts', 'image', { radio: 1 })
+      + mi('align:right', 'Rechts, Text fließt links', 'image', { radio: 1 }) + mi('align:wide', 'Breit (über die Textspalte)', 'image', { radio: 1 }) + sep
+      + mi('delete', 'Entfernen', 'trash'))
+    + '</span></span>';
   const listGroup = lists.length ? `<span class="rte-group rte-wide">${lists.map(([c, l, ti]) => btn(c, l, ti, { pressed: 1 })).join('')}</span>` : '';
   // Nummerierte Liste (Tiptap): Zählweise und Startnummer
   const olItems = has('ordered') && Rich.kind() === 'tiptap' ? '<span class="rte-menu__sep" role="separator"></span>'
@@ -320,7 +329,7 @@ function barHtml(mode, profName) {
   const listItems = !lists.length ? fmtItems : `<span class="rte-narrow">${lists.map(([c, , ti]) => item(c, ti, { radio: 1, pre: `<span class="rte-mi__i">${icon(c === 'checklist' ? 'check' : c === 'insertOrderedList' ? 'ordered' : 'bullet')}</span>` })).join('')}</span>`
     + item('indent', 'Einrücken (Tab)', { pre: `<span class="rte-mi__i">${icon('indent')}</span>` }) + item('outdent', 'Ausrücken (Umschalt+Tab)', { pre: `<span class="rte-mi__i">${icon('outdent')}</span>` })
     + olItems + fmtItems + '<span class="rte-menu__sep" role="separator"></span>';
-  return style + inl + listGroup + tableGroup + more(listItems) + ai;
+  return style + inl + listGroup + mediaGroup + tableGroup + more(listItems) + ai;
 }
 
 // ------------------------------------------------------------------ Menüs
@@ -827,6 +836,17 @@ async function ttExec(area, cmd) {
       intro: mode === 'inline' ? t('Dieses Feld kennt nur fett, kursiv, Links und Zeilenumbrüche – Überschriften und Listen werden zu Textzeilen.') : '' });
     tt.focus();
     if (res) { const { html } = toHtml(res.text, { mode }); if (html) tt.insertHtml(html); }
+  } else if (cmd === 'media:insert') {
+    const tools = profile(area.closest('.rte')?.dataset.profile ?? area.dataset.editProfile ?? area.dataset.entryProfile).tools;
+    const kind = tools.has('image') && tools.has('video') ? 'visual' : tools.has('video') ? 'visual' : 'image';
+    const m = await window.CMSMedia?.pick(kind);
+    tt.focus();
+    if (!m) return;
+    if ((m.kind === 'video' && !tools.has('video')) || (m.kind !== 'video' && !tools.has('image'))) {
+      window.CMSAdmin?.toast?.(m.kind === 'video' ? t('Videos sind in diesem Feld nicht vorgesehen.') : t('Bilder sind in diesem Feld nicht vorgesehen.'), 'error');
+      return;
+    }
+    tt.insertMedia(m);
   } else if (cmd === 'source') {
     toggleSource(area);
     return;
@@ -969,6 +989,12 @@ function ttState(area, bar) {
   $$('[data-cmd^="style:"]', bar).forEach(b => { if (!/^style:(p|h[2-4]|blockquote)$/.test(b.dataset.cmd)) b.setAttribute('aria-disabled', inList ? 'true' : 'false'); });
   $$('[data-cmd^="hstyle:"]', bar).forEach(b => b.setAttribute('aria-disabled', st.heading ? 'false' : 'true'));
   $$('[data-cmd^="linkfmt:"]', bar).forEach(b => b.setAttribute('aria-disabled', st.link ? 'false' : 'true'));
+  // Bild/Video: Ausrichtung und Entfernen nur bei gewähltem Bild
+  $$('[data-cmd^="media:"]', bar).forEach(b => {
+    const c = b.dataset.cmd;
+    b.setAttribute('aria-disabled', c === 'media:insert' ? 'false' : st.media ? 'false' : 'true');
+    if (c.startsWith('media:align:')) b.setAttribute('aria-checked', st.media && (st.mediaAlign || 'none') === c.slice(12) ? 'true' : 'false');
+  });
   // Nummerierte Liste: Zählweise/Startnummer nur in einer nummerierten Liste
   $$('[data-cmd^="oltype:"], [data-cmd="olstart"]', bar).forEach(b => {
     b.setAttribute('aria-disabled', st.olType ? 'false' : 'true');

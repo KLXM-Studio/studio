@@ -27,6 +27,7 @@ const PATHS = {
   "outdent": "<path d=\"M21 5H11\"/><path d=\"M21 12H11\"/><path d=\"M21 19H11\"/><path d=\"m7 8-4 4 4 4\"/>",
   "chevron": "<path d=\"m6 9 6 6 6-6\"/>",
   "code": "<path d=\"m16 18 6-6-6-6\"/><path d=\"m8 6-6 6 6 6\"/>",
+  "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>",
   "table": "<path d=\"M12 3v18\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M3 15h18\"/>",
   "row-add": "<rect width=\"18\" height=\"8\" x=\"3\" y=\"3\" rx=\"1\"/><path d=\"M12 15v6\"/><path d=\"M9 18h6\"/>",
   "col-add": "<rect width=\"8\" height=\"18\" x=\"3\" y=\"3\" rx=\"1\"/><path d=\"M15 12h6\"/><path d=\"M18 9v6\"/>",

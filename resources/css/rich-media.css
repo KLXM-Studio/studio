@@ -1,0 +1,17 @@
+/*
+ * Bilder und Videos im formatierten Text (Core\RichText::media) – neutral, im Layer „components“; eine eigene
+ * css/rich-media.css des Kits ersetzt die Datei. Lädt nur mit Merkmal '@richmedia'.
+ *  - .rt-media: volle Textbreite;  .rt-left / .rt-right: ab 40em daneben, Text fließt herum;  .rt-wide: über die Textspalte hinaus
+ */
+@layer components {
+  .rt-media { margin: 1.5em 0; }
+  .rt-media img, .rt-media picture, .rt-media video { display: block; width: 100%; height: auto; border-radius: var(--rt-media-radius, .375em); }
+  .rt-media::after { content: ""; display: table; clear: both; }
+  @media (min-width: 40em) {
+    .rt-media.rt-left { float: left; width: min(45%, 22rem); margin: .3em 1.5em 1em 0; }
+    .rt-media.rt-right { float: right; width: min(45%, 22rem); margin: .3em 0 1em 1.5em; }
+    .rt-media.rt-wide { margin-inline: calc(-1 * var(--rt-media-bleed, 4rem)); max-width: calc(100% + 2 * var(--rt-media-bleed, 4rem)); }
+  }
+  /* Nach umflossenen Bildern beginnen Überschriften, Listen und Tabellen wieder unter dem Bild */
+  :where(.rt-media.rt-left, .rt-media.rt-right) ~ :where(h2, h3, h4, .rt-table) { clear: both; }
+}

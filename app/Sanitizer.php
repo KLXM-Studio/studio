@@ -25,6 +25,10 @@ final class Sanitizer
     private const BLOCK  = ['p', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'blockquote'];
     /** Tabellen (nur mit Editor-Profil „Tabelle“ speicherbar; die Ausgabe kennt sie immer) */
     public const TABLE = ['table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td'];
+    /** Bild/Video der Mediathek im Text (nur mit Editor-Profil „Bild“/„Video“): <figure data-media="ID" data-kind> mit Vorschau-<img> */
+    public const MEDIA = ['figure', 'img'];
+    /** Ausrichtung von Bildern/Videos im Text */
+    public const MEDIA_ALIGN = ['left', 'right', 'wide'];
     /** Klassen an <table>: t-sortable (Besucher sortieren Spalten), t-cards (schmale Bildschirme: Zeilen als Karten) */
     public const TABLE_CLASSES = ['t-sortable', 't-cards'];
     /** Erlaubte Absatz-Stile (<p class="…">) */
@@ -60,7 +64,7 @@ final class Sanitizer
 
     public static function block(?string $html, ?string $profile = null): string
     {
-        return self::withProfile($profile, fn() => self::clean((string) $html, array_merge(self::INLINE, self::BLOCK, self::TABLE)));
+        return self::withProfile($profile, fn() => self::clean((string) $html, array_merge(self::INLINE, self::BLOCK, self::TABLE, self::MEDIA)));
     }
 
     private static function withProfile(?string $profile, \Closure $fn): string
@@ -182,6 +186,11 @@ final class Sanitizer
                 $out .= $inner === '' ? '' : '<p>' . $inner . '</p>';
                 continue;
             }
+            // Bild/Video der Mediathek: nur als <figure data-media> (stabiler Verweis), sonst ganz weg – kein fremdes <img>
+            if ($tag === 'figure' || $tag === 'img') {
+                if ($tag === 'figure' && in_array('figure', $allowed, true)) $out .= self::mediaFigure($child);
+                continue;
+            }
             // Tabelle nicht erlaubt (Profil): jede Zeile wird ein Absatz, Zellen mit „ · “ getrennt
             if ($tag === 'tr' && !in_array('tr', $allowed, true)) {
                 $cells = [];
@@ -243,6 +252,24 @@ final class Sanitizer
             $out .= $cls !== null ? "<$tag class=\"$cls\"$olAttr" . (in_array($tag, ['ul', 'ol'], true) ? ' role="list"' : '') . ">$inner</$tag>" : "<$tag$olAttr>$inner</$tag>";
         }
         return $out;
+    }
+
+    /** <figure data-media="ID" data-kind="image|video" class="rt-media rt-left|rt-right|rt-wide"><img src alt></figure> */
+    private static function mediaFigure(\DOMElement $f): string
+    {
+        $id = (int) $f->getAttribute('data-media');
+        $kind = $f->getAttribute('data-kind') === 'video' ? 'video' : 'image';
+        if ($id <= 0) return '';
+        if (self::$rules !== null && !in_array($kind, self::$rules['media'] ?? [], true)) return '';
+        preg_match('~\brt-(left|right|wide)\b~', $f->getAttribute('class'), $m);
+        $align = in_array($m[1] ?? '', self::MEDIA_ALIGN, true) ? ' rt-' . $m[1] : '';
+        $img = $f->getElementsByTagName('img')->item(0);
+        // Vorschau im Editor: nur lokale Adresse (die Website gibt das Bild aus der Mediathek aus)
+        $src = $img ? (string) $img->getAttribute('src') : '';
+        $src = $src !== '' && preg_match('~^/(?![/\\\\])[^\s"<>]*$~', $src) ? $src : '';
+        $alt = $img ? mb_substr(trim((string) preg_replace('~\s+~u', ' ', $img->getAttribute('alt'))), 0, 300) : '';
+        self::$styled = true;
+        return '<figure class="rt-media' . $align . '" data-media="' . $id . '" data-kind="' . $kind . '"><img src="' . htmlspecialchars($src, ENT_QUOTES) . '" alt="' . htmlspecialchars($alt, ENT_QUOTES) . '"></figure>';
     }
 
     /** Tabellen-Elemente: Klassen nur an <table> (TABLE_CLASSES, mehrere), colspan/rowspan > 1 an Zellen */

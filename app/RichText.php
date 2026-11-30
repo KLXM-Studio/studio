@@ -82,6 +82,44 @@ final class RichText
      *  - t-cards: data-label je Zelle (Spaltenkopf) – auf schmalen Bildschirmen wird jede Zeile eine Karte (css/rich-table.css)
      * Lädt css/rich-table.css über das Merkmal '@richtable' (Core\Theme::conditionalCss; ein Kit ersetzt sie mit eigener Datei).
      */
+    /** Ausgabe für Besucher: Tabellen (tables) und Bilder/Videos der Mediathek (media) aufbereiten */
+    public static function enhance(string $html): string
+    {
+        return self::media(self::tables($html));
+    }
+
+    /**
+     * <figure data-media="ID" data-kind> → Bild aus der Mediathek (<picture>, Alt-Text der Mediathek) bzw. Video-Player mit
+     * Textspuren (Core\MediaTracks). Fehlt die Datei, fällt die Figur weg. Lädt css/rich-media.css (Merkmal '@richmedia').
+     */
+    public static function media(string $html): string
+    {
+        if (!str_contains($html, 'data-media=')) return $html;
+        $used = false;
+        $out = preg_replace_callback('~<figure class="rt-media( rt-(?:left|right|wide))?" data-media="(\d+)" data-kind="(image|video)">.*?</figure>~s', function ($m) use (&$used) {
+            $align = trim($m[1] ?? '');
+            try {
+                $media = Media::find((int) $m[2]);
+            } catch (\Throwable) {
+                $media = null;
+            }
+            if (!$media) return '';
+            $sizes = in_array($align, ['rt-left', 'rt-right'], true) ? '(min-width: 40em) 40vw, 100vw' : '(min-width: 60em) 60rem, 100vw';
+            $inner = $m[3] === 'video' && str_starts_with((string) $media['mime'], 'video/') ? MediaTracks::player($media, ['class' => 'rt-media__video'])
+                : Media::pictureOf($media, $sizes);
+            if ($inner === '') return '';
+            $used = true;
+            return '<figure class="rt-media' . ($align !== '' ? ' ' . $align : '') . '">' . $inner . '</figure>';
+        }, $html) ?? $html;
+        if ($used) {
+            try {
+                app()->theme->markUsed('@richmedia');
+            } catch (\Throwable) {
+            }
+        }
+        return $out;
+    }
+
     public static function tables(string $html): string
     {
         if (!str_contains($html, '<table')) return $html;

@@ -333,7 +333,7 @@ function tel_href(?string $number): ?string
 /** Rich-Text (Absätze, Listen) sicher ausgeben */
 function rich(?string $html): string
 {
-    return \Core\RichText::tables(emphasis_rich(\Core\Landings::rewriteLinks(Sanitizer::block($html))));
+    return \Core\RichText::enhance(emphasis_rich(\Core\Landings::rewriteLinks(Sanitizer::block($html))));
 }
 
 /** Inline-Rich-Text (b, i, a, br) sicher ausgeben */
