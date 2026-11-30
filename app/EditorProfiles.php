@@ -41,7 +41,7 @@ final class EditorProfiles
         'listformats' => ['Listenformate des Kits', 'Listen', true, true],
         'link'        => ['Link', 'Einfügen', false, true],
         'linkformats' => ['Linkformate des Kits (z. B. Button)', 'Einfügen', false, true],
-        'table'       => ['Tabelle', 'Einfügen', true, false],
+        'table'       => ['Tabelle', 'Einfügen', true, true],
         'image'       => ['Bild', 'Einfügen', true, false],
         'video'       => ['Video', 'Einfügen', true, false],
         'markdown'    => ['Markdown einfügen', 'Extras', false, true],
@@ -203,11 +203,13 @@ final class EditorProfiles
         if ($ul) $tags[] = 'ul';
         if ($h('ordered')) $tags[] = 'ol';
         if ($ul || $h('ordered')) $tags[] = 'li';
+        if ($h('table')) array_push($tags, ...Sanitizer::TABLE);
         // Klassen: null = wie Kit (TextFormats), sonst nur diese
         $classes = function (string $tag) use ($h): ?array {
             return match (true) {
                 $tag === 'p' || in_array($tag, ['h2', 'h3', 'h4'], true) => $h('styles') ? null : [],
                 $tag === 'span' => null,
+                $tag === 'table' => $h('table') ? null : [],
                 $tag === 'a' => $h('linkformats') ? null : [],
                 $tag === 'ul' || $tag === 'ol' => array_values(array_filter(TextFormats::allowed($tag),
                     fn($c) => $c === 'check' ? $h('checklist') : $h('listformats'))),

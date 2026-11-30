@@ -74,6 +74,77 @@ final class RichText
         return ['accent' => __('Akzent'), 'muted' => __('Gedämpft'), 'success' => __('Grün (Erfolg)'), 'warning' => __('Orange (Achtung)'), 'danger' => __('Rot (Warnung)')];
     }
 
+    /**
+     * Tabellen im formatierten Text für Besucher aufbereiten (nach Core\Sanitizer, bei jeder Ausgabe):
+     *  - Rahmen <div class="rt-table" role="region" tabindex="0"> – breite Tabellen scrollen waagerecht, per Tastatur erreichbar
+     *  - erste Zeile nur aus <th> → <thead>, Spaltenköpfe mit scope="col", Zeilenköpfe (erste Zelle <th>) mit scope="row"
+     *  - t-sortable: data-ncss-sort (NativeCSS table-sort.js, Merkmal '@tablesort')
+     *  - t-cards: data-label je Zelle (Spaltenkopf) – auf schmalen Bildschirmen wird jede Zeile eine Karte (css/rich-table.css)
+     * Lädt css/rich-table.css über das Merkmal '@richtable' (Core\Theme::conditionalCss; ein Kit ersetzt sie mit eigener Datei).
+     */
+    public static function tables(string $html): string
+    {
+        if (!str_contains($html, '<table')) return $html;
+        $doc = new \DOMDocument('1.0', 'UTF-8');
+        libxml_use_internal_errors(true);
+        $doc->loadHTML('<?xml encoding="UTF-8"><div id="__r">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
+        libxml_clear_errors();
+        $root = $doc->getElementById('__r');
+        if (!$root) return $html;
+        $xp = new \DOMXPath($doc);
+        $sort = false;
+        foreach (iterator_to_array($xp->query('.//table', $root)) as $t) {
+            /** @var \DOMElement $t */
+            if ($t->parentNode instanceof \DOMElement && str_contains(' ' . $t->parentNode->getAttribute('class') . ' ', ' rt-table ')) continue;
+            $cls = ' ' . $t->getAttribute('class') . ' ';
+            // Kopfzeile: erste Zeile nur aus <th> und noch kein <thead>
+            $thead = $xp->query('./thead', $t)->item(0);
+            $first = $xp->query('./tbody/tr[1] | ./tr[1]', $t)->item(0);
+            if (!$thead && $first && $xp->query('./td', $first)->length === 0 && $xp->query('./th', $first)->length > 0) {
+                $thead = $doc->createElement('thead');
+                $t->insertBefore($thead, $t->firstChild instanceof \DOMElement && $t->firstChild->tagName === 'caption' ? $t->firstChild->nextSibling : $t->firstChild);
+                $thead->appendChild($first);
+            }
+            $heads = [];
+            if ($thead) {
+                foreach ($xp->query('./tr[1]/th', $thead) as $th) {
+                    /** @var \DOMElement $th */
+                    $th->setAttribute('scope', 'col');
+                    $span = max(1, (int) $th->getAttribute('colspan'));
+                    for ($i = 0; $i < $span; $i++) $heads[] = trim(preg_replace('~\s+~u', ' ', $th->textContent) ?? '');
+                }
+            }
+            foreach ($xp->query('./tbody/tr | ./tr', $t) as $tr) {
+                $col = 0;
+                foreach ($tr->childNodes as $c) {
+                    if (!$c instanceof \DOMElement) continue;
+                    if ($c->tagName === 'th' && $col === 0) $c->setAttribute('scope', 'row');
+                    if (str_contains($cls, ' t-cards ') && isset($heads[$col]) && $heads[$col] !== '') $c->setAttribute('data-label', $heads[$col]);
+                    $col += max(1, (int) $c->getAttribute('colspan'));
+                }
+            }
+            if (str_contains($cls, ' t-sortable ') && $thead) {
+                $t->setAttribute('data-ncss-sort', '');
+                $sort = true;
+            }
+            $cap = $xp->query('./caption', $t)->item(0);
+            $wrap = $doc->createElement('div');
+            $wrap->setAttribute('class', 'rt-table' . (str_contains($cls, ' t-cards ') ? ' rt-table--cards' : ''));
+            $wrap->setAttribute('role', 'region');
+            $wrap->setAttribute('tabindex', '0');
+            $wrap->setAttribute('aria-label', $cap ? trim($cap->textContent) : __('Tabelle'));
+            $t->parentNode->replaceChild($wrap, $t);
+            $wrap->appendChild($t);
+        }
+        try {
+            app()->theme->markUsed('@richtable', $sort ? '@tablesort' : '');
+        } catch (\Throwable) {
+        }
+        $out = '';
+        foreach ($root->childNodes as $n) $out .= $doc->saveHTML($n);
+        return $out;
+    }
+
     /** <script type="application/json" id="cms-rich"> für Verwaltung und Werkzeugleiste der Website */
     public static function clientScript(): string
     {

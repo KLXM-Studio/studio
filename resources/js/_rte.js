@@ -297,11 +297,23 @@ function barHtml(mode, profName) {
   const sm = styleMenu(prof);
   const style = (sm.match(/data-cmd=/g) || []).length < 2 ? '' : `<span class="rte-group"><span class="rte-mwrap">${menuBtn('style', `<span class="rte-style-l">${esc(t('Normal'))}</span>`, 'Absatzstil', '', `${t('Normal')} (${t('Absatzstil')})`)}`
     + menu('style', 'Absatzstil', sm) + '</span></span>';
+  const ti = (cmd, label, ic, o = {}) => item('table:' + cmd, label, { ...o, pre: `<span class="rte-mi__i">${icon(ic)}</span>` });
+  const sep = '<span class="rte-menu__sep" role="separator"></span>';
+  const tableGroup = !has('table') || Rich.kind() !== 'tiptap' ? '' : `<span class="rte-group"><span class="rte-mwrap">${menuBtn('table', icon('table'), 'Tabelle')}`
+    + menu('table', 'Tabelle', ti('insert', 'Tabelle einfügen (3 × 3)', 'table') + sep
+      + ti('rowBefore', 'Zeile darüber', 'row-add') + ti('rowAfter', 'Zeile darunter', 'row-add')
+      + ti('colBefore', 'Spalte links', 'col-add') + ti('colAfter', 'Spalte rechts', 'col-add')
+      + ti('merge', 'Zellen verbinden / teilen', 'table') + sep
+      + ti('header', 'Erste Zeile als Kopf', 'table', { radio: 1 }) + ti('headerCol', 'Erste Spalte als Kopf', 'table', { radio: 1 })
+      + ti('sortable', 'Besucher können sortieren', 'sort', { radio: 1, hint: 'Klick auf einen Spaltenkopf sortiert die Tabelle – braucht eine Kopfzeile' })
+      + ti('cards', 'Auf dem Handy als Karten', 'table', { radio: 1, hint: 'Auf schmalen Bildschirmen wird jede Zeile eine Karte mit den Spaltenköpfen als Beschriftung' }) + sep
+      + ti('delRow', 'Zeile löschen', 'trash') + ti('delCol', 'Spalte löschen', 'trash') + ti('delete', 'Tabelle löschen', 'trash'))
+    + '</span></span>';
   const listGroup = lists.length ? `<span class="rte-group rte-wide">${lists.map(([c, l, ti]) => btn(c, l, ti, { pressed: 1 })).join('')}</span>` : '';
   const listItems = !lists.length ? fmtItems : `<span class="rte-narrow">${lists.map(([c, , ti]) => item(c, ti, { radio: 1, pre: `<span class="rte-mi__i">${icon(c === 'checklist' ? 'check' : c === 'insertOrderedList' ? 'ordered' : 'bullet')}</span>` })).join('')}</span>`
     + item('indent', 'Einrücken (Tab)', { pre: `<span class="rte-mi__i">${icon('indent')}</span>` }) + item('outdent', 'Ausrücken (Umschalt+Tab)', { pre: `<span class="rte-mi__i">${icon('outdent')}</span>` })
     + fmtItems + '<span class="rte-menu__sep" role="separator"></span>';
-  return style + inl + listGroup + more(listItems) + ai;
+  return style + inl + listGroup + tableGroup + more(listItems) + ai;
 }
 
 // ------------------------------------------------------------------ Menüs
@@ -835,6 +847,11 @@ function ttState(area, bar) {
   $$('[data-cmd^="style:"]', bar).forEach(b => { if (!/^style:(p|h[2-4]|blockquote)$/.test(b.dataset.cmd)) b.setAttribute('aria-disabled', inList ? 'true' : 'false'); });
   $$('[data-cmd^="hstyle:"]', bar).forEach(b => b.setAttribute('aria-disabled', st.heading ? 'false' : 'true'));
   $$('[data-cmd^="linkfmt:"]', bar).forEach(b => b.setAttribute('aria-disabled', st.link ? 'false' : 'true'));
+  // Tabelle: Befehle nur in einer Tabelle; Einfügen nicht in einer Tabelle
+  $$('[data-cmd^="table:"]', bar).forEach(b => b.setAttribute('aria-disabled', (b.dataset.cmd === 'table:insert') === !!st.table ? 'true' : 'false'));
+  const tcls = String(st.tableClass || '').split(/\s+/);
+  [['table:header', !!st.headerRow], ['table:sortable', tcls.includes('t-sortable')], ['table:cards', tcls.includes('t-cards')], ['table:headerCol', false]]
+    .forEach(([c, v]) => bar.querySelector(`[data-cmd="${c}"]`)?.setAttribute('aria-checked', v ? 'true' : 'false'));
   const sb = bar.querySelector('[data-menu=style]');
   if (sb) {
     const sx = styleList().find(x => x[0] === style) || BASE_STYLES[0];

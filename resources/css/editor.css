@@ -444,3 +444,10 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .ProseMirror-gapcursor { display: none; pointer-events: none; position: absolute; }
 .ProseMirror-focused .ProseMirror-gapcursor { display: block; }
 .rte-area > .tt-area { min-height: inherit; outline: none; }
+
+/* Tiptap: Tabellen beim Bearbeiten (Ausgabe für Besucher: css/rich-table.css) */
+.ProseMirror table{border-collapse:collapse;width:100%;margin:1em 0;table-layout:fixed}
+.ProseMirror td,.ProseMirror th{border:1px solid color-mix(in srgb,currentColor 28%,transparent);padding:.4em .6em;vertical-align:top;position:relative;min-width:3em}
+.ProseMirror th{font-weight:600;background:color-mix(in srgb,currentColor 7%,transparent)}
+.ProseMirror td>p,.ProseMirror th>p{margin:0}
+.ProseMirror .selectedCell::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,Highlight 28%,transparent);pointer-events:none}

@@ -1165,7 +1165,7 @@ final class Entries
         $ctx = in_array($f['type'], ['select', 'multiselect'], true) ? app()->entry : null;
         $o['_opt_link'] = ($o['link'] ?? null) === true || (($o['link'] ?? null) !== false && $ctx && ($ctx['table']['handle'] ?? '') === $table['handle'] && (int) ($ctx['entry']['id'] ?? 0) === (int) ($e['id'] ?? -1));
         return match ($f['type']) {
-            'richtext' => empty($o['plain']) ? emphasis_rich(Sanitizer::block((string) $v)) : Sanitizer::block((string) $v),   // *Wort* → <em class="hl"> (nur Besucher)
+            'richtext' => empty($o['plain']) ? \Core\RichText::tables(emphasis_rich(Sanitizer::block((string) $v))) : Sanitizer::block((string) $v),   // *Wort* → <em class="hl"> (nur Besucher)
             'textarea' => nl2br(e((string) $v), false),
             'bool' => $v ? lt('Ja') : lt('Nein'),
             'number' => e(fmt()->decimal($v)),

@@ -45,6 +45,21 @@ final class EditorProfilesSelfTest
         $eq('client(): nur verfügbare Werkzeuge', in_array('table', EditorProfiles::client()['standard']['tools'], true), false);
         $eq('Fields::clean nutzt profile', \Core\Fields::clean(['name' => 't', 'type' => 'richtext', 'profile' => 'minimal'], '<h2>X</h2>')[0], '<p>X</p>');
         $eq('Fields::profileAttr', [\Core\Fields::profileAttr(['profile' => 'einfach']), \Core\Fields::profileAttr([])], [' data-profile="einfach"', '']);
+        // Tabellen: nur mit Werkzeug „Tabelle“ speichern; Ausgabe mit Rahmen, thead, scope, Karten-Beschriftungen
+        $tbl = '<table class="t-sortable t-cards quatsch" style="x"><colgroup><col></colgroup><tbody><tr><th colspan="1">Name</th><th>Preis</th></tr><tr><td><p>Apfel</p></td><td colspan="2">1,20 €</td></tr></tbody></table>';
+        EditorProfiles::register('selftest-table', ['label' => 'T', 'tools' => ['bold', 'table']]);
+        $eq('Tabelle mit Profil', Sanitizer::block($tbl, 'selftest-table'),
+            '<table class="t-sortable t-cards"><tbody><tr><th>Name</th><th>Preis</th></tr><tr><td>Apfel</td><td colspan="2">1,20 €</td></tr></tbody></table>');
+        $eq('Tabelle ohne Profil-Werkzeug → Absätze', Sanitizer::block($tbl, 'standard'), '<p>Name · Preis</p><p>Apfel · 1,20 €</p>');
+        $out = RichText::tables(Sanitizer::block($tbl));
+        $eq('Ausgabe: Rahmen, thead, scope, data-label, sortierbar', [
+            str_contains($out, '<div class="rt-table rt-table--cards" role="region" tabindex="0"'),
+            str_contains($out, '<thead><tr><th scope="col">Name</th>'),
+            str_contains($out, '<td data-label="Name">Apfel</td>'),
+            str_contains($out, 'data-ncss-sort'),
+        ], [true, true, true, true]);
+        $eq('Ausgabe zweimal = einmal', RichText::tables($out), $out);
+        $eq('leere Zeilen fallen weg', Sanitizer::block('<table><tr><td>a</td></tr><tr><td></td><td>&nbsp;</td></tr></table><table><tr><td></td></tr></table>', 'selftest-table'), '<table><tr><td>a</td></tr></table>');
         return ['ok' => $ok, 'fails' => $fails];
     }
 }

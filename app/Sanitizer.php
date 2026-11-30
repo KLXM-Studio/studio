@@ -23,6 +23,10 @@ final class Sanitizer
 {
     private const INLINE = ['b', 'strong', 'i', 'em', 'a', 'br', 'mark', 'sup', 'sub', 'span'];
     private const BLOCK  = ['p', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'blockquote'];
+    /** Tabellen (nur mit Editor-Profil „Tabelle“ speicherbar; die Ausgabe kennt sie immer) */
+    public const TABLE = ['table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td'];
+    /** Klassen an <table>: t-sortable (Besucher sortieren Spalten), t-cards (schmale Bildschirme: Zeilen als Karten) */
+    public const TABLE_CLASSES = ['t-sortable', 't-cards'];
     /** Erlaubte Absatz-Stile (<p class="…">) */
     public const P_CLASSES = ['t-lead', 't-small', 't-note', 't-tip', 't-warn', 't-kicker', 't-center'];
     /** Neuere Absatz-Stile: Kits ohne eigene Regeln bekommen die neutrale Vorlage css/rich-extra.css (Core\Theme::conditionalCss) */
@@ -56,7 +60,7 @@ final class Sanitizer
 
     public static function block(?string $html, ?string $profile = null): string
     {
-        return self::withProfile($profile, fn() => self::clean((string) $html, array_merge(self::INLINE, self::BLOCK)));
+        return self::withProfile($profile, fn() => self::clean((string) $html, array_merge(self::INLINE, self::BLOCK, self::TABLE)));
     }
 
     private static function withProfile(?string $profile, \Closure $fn): string
@@ -178,6 +182,14 @@ final class Sanitizer
                 $out .= $inner === '' ? '' : '<p>' . $inner . '</p>';
                 continue;
             }
+            // Tabelle nicht erlaubt (Profil): jede Zeile wird ein Absatz, Zellen mit „ · “ getrennt
+            if ($tag === 'tr' && !in_array('tr', $allowed, true)) {
+                $cells = [];
+                foreach ($child->childNodes as $c) if ($c instanceof \DOMElement && in_array(strtolower($c->tagName), ['td', 'th'], true)) $cells[] = trim(strip_tags(self::walk($c, array_diff($allowed, ['p'])), '<b><i><a><mark><sup><sub><span><br>'));
+                $cells = array_filter($cells, fn($c) => $c !== '');
+                if ($cells) $out .= in_array('p', $allowed, true) ? '<p>' . implode(' · ', $cells) . '</p>' : implode(' · ', $cells) . ' ';
+                continue;
+            }
             if (!in_array($tag, $allowed, true)) {
                 $inner = self::walk($child, $allowed);
                 // Profil ohne Überschriften/Listen: Überschrift und Listenpunkt werden zum Absatz (Text bleibt getrennt)
@@ -199,7 +211,13 @@ final class Sanitizer
             }
             if ($tag === 'strong') $tag = 'b';
             if ($tag === 'em') $tag = 'i';
-            if ($inner === '' && $tag !== 'li') {
+            if ($inner === '' && !in_array($tag, ['li', 'td', 'th'], true)) {
+                continue;
+            }
+            if (in_array($tag, self::TABLE, true)) {
+                // Ganz leere Zeilen (z. B. Tab in der letzten Zelle) und leere Tabellen fallen weg
+                if (in_array($tag, ['tr', 'thead', 'tbody', 'table'], true) && trim(html_entity_decode(strip_tags($inner), ENT_QUOTES | ENT_HTML5, 'UTF-8'), " \u{A0}\t\n\r") === '') continue;
+                $out .= self::tableTag($child, $tag, $inner);
                 continue;
             }
             $cls = self::classOf($tag, $child->getAttribute('class'));
@@ -217,6 +235,27 @@ final class Sanitizer
             $out .= $cls !== null ? "<$tag class=\"$cls\"" . (in_array($tag, ['ul', 'ol'], true) ? ' role="list"' : '') . ">$inner</$tag>" : "<$tag>$inner</$tag>";
         }
         return $out;
+    }
+
+    /** Tabellen-Elemente: Klassen nur an <table> (TABLE_CLASSES, mehrere), colspan/rowspan > 1 an Zellen */
+    private static function tableTag(\DOMElement $el, string $tag, string $inner): string
+    {
+        $attr = '';
+        if ($tag === 'table') {
+            $ok = self::$rules !== null && (self::$rules['classes'])('table') === [] ? [] : self::TABLE_CLASSES;
+            $cls = array_values(array_intersect(preg_split('~\s+~', trim($el->getAttribute('class'))) ?: [], $ok));
+            if ($cls) $attr = ' class="' . implode(' ', $cls) . '"';
+            self::$styled = true;
+        }
+        if ($tag === 'td' || $tag === 'th') {
+            foreach (['colspan', 'rowspan'] as $a) {
+                $n = (int) $el->getAttribute($a);
+                if ($n > 1) $attr .= ' ' . $a . '="' . min(50, $n) . '"';
+            }
+            // Eine einzelne Zeile im Feld ohne <p> (Tiptap schreibt <td><p>…</p></td>)
+            if (preg_match('~^<p>((?:(?!</?p[ >]).)*)</p>$~s', $inner, $m)) $inner = $m[1];
+        }
+        return "<$tag$attr>$inner</$tag>";
     }
 
     /** Erlaubte Klasse eines Elements (genau ein Wert aus der Whitelist) oder null */

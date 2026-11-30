@@ -988,6 +988,8 @@ final class Theme
         }
         // Sortierbare Tabellen (Datenliste → „Spalten sortierbar“, Merkmal '@tablesort'; nicht im Editor) – eigene css/table-sort.css des Kits ersetzt sie
         if ($types !== null && in_array('@tablesort', $types, true)) $out[] = $this->coreCss('table-sort.css');
+        // Tabellen im formatierten Text (Core\RichText::tables, Merkmal '@richtable') – eigene css/rich-table.css des Kits ersetzt sie
+        if ($types !== null && in_array('@richtable', $types, true)) $out[] = $this->coreCss('rich-table.css');
         // Einstieg als Slider (Merkmal '@heroslider', Core\Blocks\HeroSlider) – eigene css/hero-slider.css des Kits ersetzt sie
         if ($types !== null && in_array('@heroslider', $types, true)) $out[] = $this->coreCss('hero-slider.css');
         // Video (Zwei-Klick-Lösung): neutrale Grundlage nur für Kits ohne eigene Stile für .vembed – eigene css/embed.css ersetzt sie

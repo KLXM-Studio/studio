@@ -17,6 +17,7 @@ import Highlight from '@tiptap/extension-highlight';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
 import Link from '@tiptap/extension-link';
+import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { Plugin } from '@tiptap/pm/state';
 import { DOMSerializer } from '@tiptap/pm/model';
 
@@ -25,7 +26,7 @@ const Classes = Extension.create({
   name: 'cmsClasses',
   addGlobalAttributes() {
     return [{
-      types: ['paragraph', 'heading', 'bulletList', 'orderedList'],
+      types: ['paragraph', 'heading', 'bulletList', 'orderedList', 'table'],
       attributes: {
         class: {
           default: null,
@@ -145,6 +146,8 @@ function extensions(mode, mount = false, tools = null, headings = [2, 3, 4]) {
     ...(has('mark') ? [Highlight.configure({ multicolor: false })] : []),
     ...(has('subscript') ? [Subscript] : []),
     ...(has('superscript') ? [Superscript] : []),
+    // Tabellen nur mit Werkzeug „Tabelle“ im Profil (ab Werk aus); Breiten ziehen gibt es nicht – die Website legt sie fest
+    ...(!inline && tools && tools.includes('table') ? [Table.configure({ resizable: false, allowTableNodeSelection: false }), TableRow, TableHeader, TableCell] : []),
     ...(mount ? [ForeignMarks] : []),
   ];
 }
@@ -157,9 +160,21 @@ function htmlOf(editor, mode) {
   if (editor.isEmpty) return '';
   let html = editor.getHTML();
   if (mode === 'inline') return html.replace(/^<p[^>]*>/, '').replace(/<\/p>$/, '').replace(/(<br>)+$/, '');
-  if (!html.includes('<li>')) return html;
+  if (!html.includes('<li>') && !html.includes('<table')) return html;
   const t = document.createElement('template');
   t.innerHTML = html;
+  // Tabellen: ohne colgroup/style (Breiten legt die Website fest), Zellen mit einer Zeile ohne <p>, colspan/rowspan nur > 1
+  t.content.querySelectorAll('table').forEach(tb => {
+    tb.querySelectorAll('colgroup').forEach(c => c.remove());
+    tb.removeAttribute('style');
+    tb.querySelectorAll('td, th').forEach(c => {
+      ['colspan', 'rowspan'].forEach(k => { if (+c.getAttribute(k) <= 1) c.removeAttribute(k); });
+      c.removeAttribute('colwidth');
+      c.removeAttribute('style');
+      const ps = [...c.children];
+      if (ps.length === 1 && ps[0].tagName === 'P' && c.childNodes.length === 1) ps[0].replaceWith(...ps[0].childNodes);
+    });
+  });
   t.content.querySelectorAll('li').forEach(li => {
     let first = true;
     [...li.children].filter(c => c.tagName === 'P').forEach(p => {
@@ -211,6 +226,39 @@ export function create(el, opts = {}) {
   const listClass = () => { const n = listNode(); return n ? editor.getAttributes(n).class || '' : ''; };
   const hasClass = (cls, name) => String(editor.getAttributes(name).class || '').split(/\s+/).includes(cls);
 
+  // Tabellen (Werkzeug „Tabelle“): Kopfzeile = erste Zeile aus <th>
+  const rowIsHeader = () => {
+    const { $from } = editor.state.selection;
+    for (let dpt = $from.depth; dpt > 0; dpt--) {
+      const n = $from.node(dpt);
+      if (n.type.name === 'table') { const r = n.firstChild; return !!r && r.childCount > 0 && [...Array(r.childCount).keys()].every(i => r.child(i).type.name === 'tableHeader'); }
+    }
+    return false;
+  };
+  const tableCmd = c => {
+    if (!editor.schema.nodes.table) return false;
+    const toggleCls = cls => {
+      const cur = (editor.getAttributes('table').class || '').split(/\s+/).filter(Boolean);
+      const next = cur.includes(cls) ? cur.filter(x => x !== cls) : [...cur, cls];
+      return ch().updateAttributes('table', { class: next.join(' ') || null }).run();
+    };
+    switch (c) {
+      case 'insert': return ch().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+      case 'rowBefore': return ch().addRowBefore().run();
+      case 'rowAfter': return ch().addRowAfter().run();
+      case 'colBefore': return ch().addColumnBefore().run();
+      case 'colAfter': return ch().addColumnAfter().run();
+      case 'delRow': return ch().deleteRow().run();
+      case 'delCol': return ch().deleteColumn().run();
+      case 'header': return ch().toggleHeaderRow().run();
+      case 'headerCol': return ch().toggleHeaderColumn().run();
+      case 'merge': return ch().mergeOrSplit().run();
+      case 'sortable': return toggleCls('t-sortable');
+      case 'cards': return toggleCls('t-cards');
+      case 'delete': return ch().deleteTable().run();
+    }
+    return false;
+  };
   const adapter = {
     editor, mode,
     get html() { return htmlOf(editor, mode); },
@@ -235,6 +283,8 @@ export function create(el, opts = {}) {
         bold: editor.isActive('bold'), italic: editor.isActive('italic'), mark: editor.isActive('highlight'),
         superscript: editor.isActive('superscript'), subscript: editor.isActive('subscript'),
         link: editor.isActive('link'), linkClass: attr('link', 'class'),
+        table: !!editor.schema.nodes.table && editor.isActive('table'), tableClass: attr('table', 'class'),
+        headerRow: !!editor.schema.nodes.table && editor.isActive('table') && rowIsHeader(),
         color: attr('textColor', 'color'),
       };
     },
@@ -289,6 +339,7 @@ export function create(el, opts = {}) {
         const cls = cmd.slice(8);
         return ch().updateAttributes(n, { class: hasClass(cls, n) ? null : cls }).run();
       }
+      if (cmd.startsWith('table:')) return tableCmd(cmd.slice(6));
       if (cmd === 'indent') return ch().sinkListItem('listItem').run();
       if (cmd === 'outdent') return ch().liftListItem('listItem').run();
       if (cmd === 'paragraph') {
