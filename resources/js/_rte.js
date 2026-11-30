@@ -20,6 +20,7 @@ import { layerBox } from './_shadow.js';
 import { looksLike, htmlIsPlain, toHtml, openImport, pasteTip, hideTip } from './_markdown.js';
 import { esc } from './_html.js';
 import { icon } from './_rte_icons.js';
+import { lazy } from './_lazy.js';
 
 const d = document;
 const $$ = (s, c = d) => [...c.querySelectorAll(s)];
@@ -536,6 +537,7 @@ const Rich = {
   },
   /** Formatierungsbefehl auf ein bearbeitbares Element anwenden */
   async exec(area, cmd) {
+    if (area._tt) return ttExec(area, cmd);
     if (cmd === 'ai') { aiExec(area); return; }   // KI-Assistent (_ai.js)
     if (cmd === 'markdown') { await Rich.markdown(area); return; }
     restoreSel(area);
@@ -578,6 +580,7 @@ const Rich = {
   state(area, bar) {
     area._rteBar = bar;
     paintArea(area);
+    if (area._tt) { ttState(area, bar); return; }
     const s = selOf(area);
     if (!area.contains(s.anchorNode)) return;
     const list = Rich.closestList(area), check = !!list && list.tagName === 'UL' && list.classList.contains('check');
@@ -675,7 +678,7 @@ const Rich = {
       const btns = $$(':scope button:not(.rte-menu button)', bar).filter(b => b.offsetParent !== null);
       const i = btns.indexOf(e.target);
       if (i >= 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); btns[(i + (e.key === 'ArrowRight' ? 1 : -1) + btns.length) % btns.length].focus(); }
-      else if (e.key === 'Escape' && area) { e.preventDefault(); e.stopPropagation(); area.focus(); restoreSel(area); }
+      else if (e.key === 'Escape' && area) { e.preventDefault(); e.stopPropagation(); if (area._tt) area._tt.focus(); else { area.focus(); restoreSel(area); } }
     });
     // Klick außerhalb schließt Menüs
     d.addEventListener('pointerdown', e => { if (!(e.composedPath?.() || []).includes(bar)) closeMenus(bar); }, true);
@@ -686,6 +689,15 @@ const Rich = {
     if (area._rteKeys) return;
     area._rteKeys = true;
     area._rteMode = mode;
+    if (area._tt) {
+      // Tiptap: Kürzel für Fett, Kursiv, Marker, Listen und Einfügen bringt der Editor mit – hier nur Link und Sprung zur Leiste
+      area.addEventListener('keydown', e => {
+        const mod = (e.metaKey || e.ctrlKey) && !e.altKey;
+        if (mod && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); ttExec(area, 'link'); }
+        else if (e.altKey && e.key === 'F10' && area._rteBar) { e.preventDefault(); area._rteBar.querySelector('button')?.focus(); }
+      });
+      return;
+    }
     area.addEventListener('focus', () => {
       try { d.execCommand('defaultParagraphSeparator', false, 'p'); } catch {}
       // Leeres Feld: mit einem Absatz beginnen (sonst steht die erste Zeile ohne <p> und Stile greifen nicht)
@@ -746,6 +758,78 @@ const Rich = {
       d.execCommand('insertText', false, text);
     });
   },
+};
+
+/*
+ * Tiptap (Zweig „tiptap“, resources/js/admin-tiptap.mjs): gleiche Leiste, Kit-Stile und -Farben, Linkauswahl und KI;
+ * der Editor dahinter ist Tiptap statt contenteditable mit execCommand. Rich.attach(area, mode, onChange) legt ihn an.
+ */
+const markdownPaste = (text, mode, html) => (looksLike(text) && htmlIsPlain(html) ? toHtml(text, { mode }).html || null : null);
+async function ttExec(area, cmd) {
+  const tt = area._tt;
+  if (cmd === 'ai') { aiExec(area); return; }
+  if (cmd === 'link') {
+    const cur = tt.currentLink();
+    const text = tt.selectedText();
+    const picked = !cur && text ? hrefFor(text, true) : null;
+    if (picked) { tt.setLink({ href: picked, label: text.trim() }); return; }
+    const res = await openLinkPicker({ mode: 'rich', current: cur, text });
+    tt.focus();
+    if (!res || (res.keep && !cur)) return;
+    tt.setLink(res);
+  } else if (cmd === 'markdown') {
+    const mode = tt.mode === 'inline' ? 'inline' : 'rich';
+    const res = await openImport({ box: layerBox(), mode, title: t('Markdown einfügen'), returnFocus: area,
+      intro: mode === 'inline' ? t('Dieses Feld kennt nur fett, kursiv, Links und Zeilenumbrüche – Überschriften und Listen werden zu Textzeilen.') : '' });
+    tt.focus();
+    if (res) { const { html } = toHtml(res.text, { mode }); if (html) tt.insertHtml(html); }
+  } else if (cmd.startsWith('linkfmt:')) tt.setLinkFormat(cmd.slice(8));
+  else tt.exec(cmd);
+  if (area._rteBar) Rich.state(area, area._rteBar);
+}
+function ttState(area, bar) {
+  const st = area._tt.state();
+  const style = st.quote ? 'blockquote' : st.heading || (pStyles().includes(st.paragraphClass) ? st.paragraphClass : 'p');
+  const inList = !!st.list;
+  const has = (list, c) => String(list || '').split(/\s+/).includes(c);
+  const on = c => c === 'insertUnorderedList' ? st.list === 'UL' && !st.check
+    : c === 'insertOrderedList' ? st.list === 'OL'
+    : c === 'checklist' ? st.check
+    : c === 'mark' ? st.mark
+    : c === 'link' ? st.link
+    : HEADINGS.includes(c) ? st.heading === c
+    : c === 'blockquote' ? st.quote
+    : c.startsWith('style:') ? c.slice(6) === style
+    : c.startsWith('color:') ? c.slice(6) === st.color
+    : c.startsWith('hstyle:') ? !!st.heading && has(st.headingClass, c.slice(7))
+    : c.startsWith('listfmt:') ? inList && has(st.listClass, c.slice(8))
+    : c.startsWith('linkfmt:') ? st.link && st.linkClass === c.slice(8)
+    : ['bold', 'italic', 'superscript', 'subscript'].includes(c) ? !!st[c] : false;
+  $$('[aria-pressed]', bar).forEach(b => b.setAttribute('aria-pressed', on(b.dataset.cmd) ? 'true' : 'false'));
+  $$('[aria-checked]', bar).forEach(b => b.setAttribute('aria-checked', on(b.dataset.cmd) ? 'true' : 'false'));
+  $$('[data-cmd^="style:"]', bar).forEach(b => { if (!/^style:(p|h[2-4]|blockquote)$/.test(b.dataset.cmd)) b.setAttribute('aria-disabled', inList ? 'true' : 'false'); });
+  $$('[data-cmd^="hstyle:"]', bar).forEach(b => b.setAttribute('aria-disabled', st.heading ? 'false' : 'true'));
+  $$('[data-cmd^="linkfmt:"]', bar).forEach(b => b.setAttribute('aria-disabled', st.link ? 'false' : 'true'));
+  const sb = bar.querySelector('[data-menu=style]');
+  if (sb) {
+    const sx = styleList().find(x => x[0] === style) || BASE_STYLES[0];
+    const short = inList ? t('Liste') : t(sx[2]);
+    sb.querySelector('.rte-style-l').textContent = short;
+    const long = inList ? t('Liste') : t(sx[1]);
+    sb.setAttribute('aria-label', short + ' (' + t('Absatzstil') + (long !== short ? ': ' + long : '') + ')');
+  }
+  const cb = bar.querySelector('[data-menu=color]');
+  if (cb) {
+    const cbar = cb.querySelector('.rte-cbar');
+    if (st.color) { const c = colorsFor(area).find(x => x.name === st.color); cbar.style.background = c?.css || ''; } else cbar.style.background = '';
+    cb.setAttribute('aria-label', t('Textfarbe') + (st.color ? ': ' + colorLabel(st.color) : ''));
+  }
+}
+/** Tiptap an ein Feld hängen (Formularfelder: admin.js initRte). onChange(html) bei jeder Änderung. */
+Rich.attach = async (area, mode, onChange) => {
+  const m = await lazy('admin-tiptap');
+  if (!m.create) return null;
+  return m.create(area, { mode, onChange, markdown: markdownPaste, onSelection: () => { if (area._rteBar) Rich.state(area, area._rteBar); } });
 };
 
 export { Rich };

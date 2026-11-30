@@ -349,6 +349,17 @@ function initRte(scope = d) {
     const area = $('.rte-area', rte), input = $('input[type=hidden]', rte), bar = $('.rte-bar', rte);
     const mode = rte.dataset.mode === 'inline' ? 'inline' : 'rich';
     bar.innerHTML = Rich.barHtml(mode);
+    // Editor: Tiptap, wenn so eingestellt (<html data-editor="tiptap">), sonst der bisherige
+    if (d.documentElement.dataset.editor === 'tiptap') {
+      Rich.mount(bar, () => area);
+      Rich.attach(area, mode, html => { input.value = html; input.dispatchEvent(new Event('input', { bubbles: true })); }).then(tt => {
+        if (!tt) return;
+        area._rteBar = bar;
+        Rich.bindKeys(area, mode);
+        Rich.state(area, bar);
+      });
+      return;
+    }
     const sync = () => { input.value = area.innerHTML.trim() === '<br>' ? '' : area.innerHTML; input.dispatchEvent(new Event('input', { bubbles: true })); };
     area.addEventListener('input', sync);
     Rich.bindKeys(area, mode);

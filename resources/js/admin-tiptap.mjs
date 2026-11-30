@@ -1,0 +1,278 @@
+/*
+ * Tiptap-Editor für Rich-Text (lädt bei Bedarf, _lazy.js: lazy('admin-tiptap')).
+ *
+ * Gleiches HTML wie der bisherige Editor (_rte.js) und die Whitelist Core\Sanitizer – bestehende Inhalte bleiben unverändert:
+ *   <p class="t-…">, <h2>–<h4> (mit Kit-Klasse), <blockquote>, <ul class="check|…">, <ol class="…" start>, <li>,
+ *   <strong>/<b>, <em>/<i>, <mark>, <sup>, <sub>, <span class="c-…">, <a href data-link title target rel data-video-lb class>, <br>.
+ * Modi: 'rich' (Absätze, Listen, Überschriften) und 'inline' (eine Zeile: fett, kursiv, Marker, Farbe, Link, Umbruch –
+ * z. B. Überschriften und Titel mit Hervorhebung).
+ *
+ * Die Leiste, Menüs, Kit-Stile und -Farben, Linkauswahl und KI bleiben in _rte.js; sie rufen über area._tt (Adapter unten)
+ * die Befehle dieses Editors auf.
+ */
+import { Editor, Extension, Mark, mergeAttributes } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import Document from '@tiptap/extension-document';
+import Highlight from '@tiptap/extension-highlight';
+import Subscript from '@tiptap/extension-subscript';
+import Superscript from '@tiptap/extension-superscript';
+import Link from '@tiptap/extension-link';
+
+// Klassen an Absätzen, Überschriften und Listen (Kit-Formate: Core\TextFormats) – genau ein Attribut „class“
+const Classes = Extension.create({
+  name: 'cmsClasses',
+  addGlobalAttributes() {
+    return [{
+      types: ['paragraph', 'heading', 'bulletList', 'orderedList'],
+      attributes: {
+        class: {
+          default: null,
+          parseHTML: el => (el.getAttribute('class') || '').trim() || null,
+          renderHTML: a => (a.class ? { class: a.class } : {}),
+        },
+      },
+    }];
+  },
+});
+
+// Textfarbe des Kits: <span class="c-accent"> (nur Namen, nie Farbwerte)
+const TextColor = Mark.create({
+  name: 'textColor',
+  addAttributes() {
+    return { color: { default: null, parseHTML: el => [...el.classList].find(c => c.startsWith('c-'))?.slice(2) || null, renderHTML: () => ({}) } };
+  },
+  parseHTML() {
+    return [{ tag: 'span', getAttrs: el => ([...el.classList].some(c => c.startsWith('c-')) ? null : false) }];
+  },
+  renderHTML({ mark }) {
+    return ['span', { class: 'c-' + mark.attrs.color }, 0];
+  },
+});
+
+// Link mit stabilem Verweis (data-link = page:12 …), Titel, neuer Tab, Video-Lightbox aus, Link-Format (Klasse)
+const CmsLink = Link.extend({
+  addAttributes() {
+    const keep = (name, attr = name) => ({ default: null, parseHTML: el => el.getAttribute(attr), renderHTML: a => (a[name] ? { [attr]: a[name] } : {}) });
+    return {
+      href: { default: null, parseHTML: el => el.getAttribute('href') },
+      target: keep('target'),
+      rel: keep('rel'),
+      title: keep('title'),
+      class: keep('class'),
+      dataLink: keep('dataLink', 'data-link'),
+      videoLb: keep('videoLb', 'data-video-lb'),
+    };
+  },
+}).configure({ openOnClick: false, autolink: true, linkOnPaste: false, defaultProtocol: 'https', HTMLAttributes: { target: null, rel: null, class: null } });
+
+// Einzeilig: ein Absatz, Enter = Zeilenumbruch
+const OneLine = Document.extend({ content: 'paragraph' });
+const InlineKeys = Extension.create({
+  name: 'cmsInlineKeys',
+  addKeyboardShortcuts() {
+    return { Enter: () => this.editor.commands.setHardBreak(), 'Shift-Enter': () => this.editor.commands.setHardBreak() };
+  },
+});
+// Mehrzeilig: Umschalt+Enter = weicher Umbruch; „Hervorgehoben“ ist ein Einstieg – der nächste Absatz ist wieder normal
+const RichKeys = Extension.create({
+  name: 'cmsRichKeys',
+  addKeyboardShortcuts() {
+    return {
+      'Shift-Enter': () => this.editor.commands.setHardBreak(),
+      'Mod-Shift-h': () => this.editor.commands.toggleHighlight(),
+      Enter: () => {
+        const { $from } = this.editor.state.selection;
+        if ($from.parent.type.name !== 'paragraph' || $from.parent.attrs.class !== 't-lead' || $from.parent.content.size) return false;
+        return this.editor.commands.updateAttributes('paragraph', { class: null });
+      },
+    };
+  },
+});
+
+function extensions(mode) {
+  const inline = mode === 'inline';
+  return [
+    StarterKit.configure({
+      document: inline ? false : undefined,
+      heading: inline ? false : { levels: [2, 3, 4] },
+      blockquote: inline ? false : undefined,
+      bulletList: inline ? false : undefined,
+      orderedList: inline ? false : undefined,
+      listItem: inline ? false : undefined,
+      listKeymap: inline ? false : undefined,
+      code: false, codeBlock: false, strike: false, underline: false, horizontalRule: false, link: false, trailingNode: false,
+    }),
+    ...(inline ? [OneLine, InlineKeys] : [RichKeys]),
+    Classes, TextColor, CmsLink,
+    Highlight.configure({ multicolor: false }), Subscript, Superscript,
+  ];
+}
+
+/**
+ * HTML des Editors im Format von Studio (Einzeiler ohne <p>-Hülle; leer = ''). Listenpunkte wie bisher ohne Absatz:
+ * <li>Text</li> bzw. <li>Text<ul>…</ul></li> (Tiptap schreibt <li><p>Text</p></li>; weitere Absätze im Punkt → <br>).
+ */
+function htmlOf(editor, mode) {
+  if (editor.isEmpty) return '';
+  let html = editor.getHTML();
+  if (mode === 'inline') return html.replace(/^<p[^>]*>/, '').replace(/<\/p>$/, '');
+  if (!html.includes('<li>')) return html;
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  t.content.querySelectorAll('li').forEach(li => {
+    let first = true;
+    [...li.children].filter(c => c.tagName === 'P').forEach(p => {
+      if (!first) p.before(document.createElement('br'));
+      p.replaceWith(...p.childNodes);
+      first = false;
+    });
+  });
+  return t.innerHTML;
+}
+
+/**
+ * Editor in einem Element anlegen. el: Container (bisher contenteditable) – bekommt die Tiptap-Fläche als Kind.
+ * opts: { mode: 'rich'|'inline', html, onChange(html), markdown(text, mode) → html|null (Einfügen von Markdown), autofocus }
+ * Rückgabe: Adapter (el._tt) für _rte.js.
+ */
+export function create(el, opts = {}) {
+  const mode = opts.mode === 'inline' ? 'inline' : 'rich';
+  const start = opts.html ?? el.innerHTML;
+  el.innerHTML = '';
+  el.removeAttribute('contenteditable');
+  const editor = new Editor({
+    element: el,
+    extensions: extensions(mode),
+    content: mode === 'inline' ? `<p>${start}</p>` : start,
+    editorProps: {
+      attributes: { class: 'tt-area' + (mode === 'inline' ? ' tt-inline' : ''), role: 'textbox', 'aria-multiline': mode === 'inline' ? 'false' : 'true', ...(opts.label ? { 'aria-label': opts.label } : {}) },
+      // Einfügen: reiner Text – außer eindeutiges Markdown (wie bisher, _markdown.js über opts.markdown)
+      handlePaste(view, event) {
+        const cd = event.clipboardData;
+        if (!cd) return false;
+        const text = cd.getData('text/plain');
+        const md = opts.markdown?.(text, mode, cd.getData('text/html'));
+        if (md) { editor.chain().focus().insertContent(md).run(); opts.onMarkdownPaste?.(text); return true; }
+        editor.chain().focus().insertContent(text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\r?\n/g, mode === 'inline' ? '<br>' : '<br>')).run();
+        return true;
+      },
+    },
+    onUpdate: () => opts.onChange?.(htmlOf(editor, mode)),
+    onSelectionUpdate: () => opts.onSelection?.(),
+    onFocus: () => opts.onSelection?.(),
+  });
+  if (opts.autofocus) editor.commands.focus('end');
+  const ch = () => editor.chain().focus();
+  const listNode = () => (editor.isActive('bulletList') ? 'bulletList' : editor.isActive('orderedList') ? 'orderedList' : null);
+  const listClass = () => { const n = listNode(); return n ? editor.getAttributes(n).class || '' : ''; };
+  const hasClass = (cls, name) => String(editor.getAttributes(name).class || '').split(/\s+/).includes(cls);
+
+  const adapter = {
+    editor, mode,
+    get html() { return htmlOf(editor, mode); },
+    setHtml(html) { editor.commands.setContent(mode === 'inline' ? `<p>${html}</p>` : html, { emitUpdate: false }); },
+    focus() { editor.commands.focus(); },
+    destroy() { editor.destroy(); },
+    selectedText() { const { from, to } = editor.state.selection; return editor.state.doc.textBetween(from, to, ' '); },
+    /** Zustand für die Leiste (dieselben Fragen wie _rte.js an das DOM) */
+    state() {
+      const lc = listClass();
+      const para = editor.isActive('paragraph') ? editor.getAttributes('paragraph').class || '' : '';
+      const heading = [2, 3, 4].find(l => editor.isActive('heading', { level: l }));
+      return {
+        list: listNode() === 'bulletList' ? 'UL' : listNode() === 'orderedList' ? 'OL' : '',
+        listClass: lc,
+        check: listNode() === 'bulletList' && lc.split(/\s+/).includes('check'),
+        quote: editor.isActive('blockquote'),
+        heading: heading ? 'h' + heading : '',
+        headingClass: heading ? editor.getAttributes('heading').class || '' : '',
+        paragraphClass: para,
+        bold: editor.isActive('bold'), italic: editor.isActive('italic'), mark: editor.isActive('highlight'),
+        superscript: editor.isActive('superscript'), subscript: editor.isActive('subscript'),
+        link: editor.isActive('link'), linkClass: editor.getAttributes('link').class || '',
+        color: editor.getAttributes('textColor').color || '',
+      };
+    },
+    /** Befehle der Leiste (data-cmd aus _rte.js) */
+    exec(cmd) {
+      if (cmd === 'bold') return ch().toggleBold().run();
+      if (cmd === 'italic') return ch().toggleItalic().run();
+      if (cmd === 'mark') return ch().toggleHighlight().run();
+      if (cmd === 'superscript') return ch().unsetSubscript().toggleSuperscript().run();
+      if (cmd === 'subscript') return ch().unsetSuperscript().toggleSubscript().run();
+      if (cmd === 'unlink') return ch().extendMarkRange('link').unsetLink().run();
+      if (cmd.startsWith('color:')) {
+        const c = cmd.slice(6);
+        return c === 'none' ? ch().unsetMark('textColor').run() : ch().setMark('textColor', { color: c }).run();
+      }
+      if (mode === 'inline') {
+        if (cmd === 'paragraph') return ch().unsetAllMarks().run();
+        return false;
+      }
+      if (cmd.startsWith('style:') || /^h[2-4]$/.test(cmd) || cmd === 'blockquote') {
+        const s = cmd.startsWith('style:') ? cmd.slice(6) : cmd;
+        if (s === 'blockquote') return editor.isActive('blockquote') ? ch().lift('blockquote').run() : ch().setParagraph().wrapIn('blockquote').run();
+        let c = ch();
+        if (editor.isActive('blockquote')) c = c.lift('blockquote');
+        if (/^h[2-4]$/.test(s)) return c.setHeading({ level: Number(s[1]) }).updateAttributes('heading', { class: null }).run();
+        return c.setParagraph().updateAttributes('paragraph', { class: s === 'p' ? null : s }).run();
+      }
+      if (cmd.startsWith('hstyle:')) {
+        const cls = cmd.slice(7);
+        return ch().updateAttributes('heading', { class: hasClass(cls, 'heading') ? null : cls }).run();
+      }
+      if (cmd === 'insertOrderedList') return ch().toggleOrderedList().run();
+      if (cmd === 'insertUnorderedList' || cmd === 'checklist') {
+        const st = this.state();
+        if (st.check) return ch().updateAttributes('bulletList', { class: null }).run();                 // Häkchen → Strich
+        if (cmd === 'checklist' && st.list === 'UL') return ch().updateAttributes('bulletList', { class: 'check' }).run();
+        if (st.list === 'UL') return ch().toggleBulletList().run();
+        const c = ch().toggleBulletList();
+        return cmd === 'checklist' ? c.updateAttributes('bulletList', { class: 'check' }).run() : c.run();
+      }
+      if (cmd.startsWith('listfmt:')) {
+        const n = listNode();
+        if (!n) return false;
+        const cls = cmd.slice(8);
+        return ch().updateAttributes(n, { class: hasClass(cls, n) ? null : cls }).run();
+      }
+      if (cmd === 'indent') return ch().sinkListItem('listItem').run();
+      if (cmd === 'outdent') return ch().liftListItem('listItem').run();
+      if (cmd === 'paragraph') {
+        let c = ch().unsetAllMarks();
+        while (editor.isActive('bulletList') || editor.isActive('orderedList')) { if (!editor.chain().focus().liftListItem('listItem').run()) break; }
+        if (editor.isActive('blockquote')) c = c.lift('blockquote');
+        return c.setParagraph().updateAttributes('paragraph', { class: null }).run();
+      }
+      return false;
+    },
+    /** Link-Format (Klasse des Links), wie „Link als Button“ */
+    setLinkFormat(cls) {
+      const cur = editor.getAttributes('link').class || '';
+      return ch().extendMarkRange('link').updateAttributes('link', { class: cur === cls ? null : cls }).run();
+    },
+    /** Aktueller Link für die Linkauswahl (gleiche Form wie _rte.js) */
+    currentLink() {
+      if (!editor.isActive('link')) return null;
+      const a = editor.getAttributes('link');
+      return { href: a.href || '', ref: a.dataLink || '', newTab: a.target === '_blank', title: a.title || '', noLightbox: a.videoLb === 'off' };
+    },
+    /** Link setzen bzw. einfügen – res aus openLinkPicker: { href, ref, newTab, title, noLightbox, label, remove } */
+    setLink(res) {
+      if (!res) return;
+      if (res.remove) { ch().extendMarkRange('link').unsetLink().run(); return; }
+      const attrs = { href: res.href, dataLink: res.ref || null, target: res.newTab ? '_blank' : null, rel: res.newTab ? 'noopener' : null,
+        title: res.title || null, videoLb: res.noLightbox ? 'off' : null, class: editor.getAttributes('link').class || null };
+      const { empty } = editor.state.selection;
+      if (editor.isActive('link')) { ch().extendMarkRange('link').setLink(attrs).run(); return; }
+      if (!empty) { ch().setLink(attrs).run(); return; }
+      const label = (res.label || res.href).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      ch().insertContent({ type: 'text', text: res.label || res.href, marks: [{ type: 'link', attrs }] }).run();
+      void label;
+    },
+    /** HTML an der Schreibmarke einfügen (Markdown-Dialog, KI) */
+    insertHtml(html) { return ch().insertContent(html).run(); },
+  };
+  el._tt = adapter;
+  return adapter;
+}
