@@ -203,6 +203,8 @@ final class AdminPages
                 // Domain (Core\Domains): nur Einzel-Installation ohne Netzwerk – sonst verwaltet die Netzwerk-Administration die Domains
                 ['/admin/system/domain', __('Domain'), 'domain', can('system.manage') && \Core\Domains::available()],
                 ['/admin/users', __('Benutzer & Rollen'), 'users', can('users.manage')],
+                // Editor-Profile (Core\EditorProfiles): Werkzeuge der Felder mit formatiertem Text – je Website
+                ['/admin/system/editor-profile', __('Editor-Profile'), 'editorprofiles', can('system.manage')],
                 // Branding der Agentur (Core\Branding): Einzel-Installation Administration, Netzwerk nur Netzwerk-Administration
                 // – mit mehreren Websites im Netzwerk-Bereich (Core\Network\Area), nicht in der Website-Verwaltung
                 ['/admin/system/branding', __('Branding & Support'), 'branding', \Core\Branding::canEdit() && !\Core\Network\Area::active()],
