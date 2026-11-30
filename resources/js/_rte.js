@@ -395,7 +395,7 @@ function barHtml(mode, profName) {
   }
   if (!prof.inBar('listmenu')) secs.Liste.push(...listHtml);
   if (has('link') && !prof.placed('unlink')) secs.Link.push(asItem('unlink'));
-  if (has('link') && has('linkformats')) secs.Link.push(...linkFormats().map(([v, l, , h]) => item('linkfmt:' + v, t('Link als {name}', { name: l }), { radio: 1, hint: h, pre: `<span class="rte-mi__i">${icon('link')}</span>` })));
+  if (has('link') && has('linkformats') && !tiptap) secs.Link.push(...linkFormats().map(([v, l, , h]) => item('linkfmt:' + v, t('Link als {name}', { name: l }), { radio: 1, hint: h, pre: `<span class="rte-mi__i">${icon('link')}</span>` })));
   const head = l => `<p class="rte-menu__h" role="presentation">${esc(t(l))}</p>`;
   if (prof.inBar('listmenu') && listHtml.length) {
     const lm = wrapMenu('list', `<span aria-hidden="true">${icon('list-menu')}</span>`, 'Liste', listHtml.join(''));
@@ -983,20 +983,25 @@ function linkBubble(area, st) {
       const b = e.target.closest('[data-bcmd]');
       const a = bubble._area;
       if (!b || !a) return;
-      hideBubble();
-      ttExec(a, b.dataset.bcmd);
+      if (!b.dataset.bcmd.startsWith('linkfmt:')) hideBubble();   // Format umschalten: Blase bleibt (zeigt den neuen Zustand)
+      ttExec(a, b.dataset.bcmd).then(() => { if (b.dataset.bcmd.startsWith('linkfmt:')) linkBubble(a, a._tt.state()); });
     });
     addEventListener('scroll', () => { if (bubble._area) linkBubble(bubble._area, bubble._area._tt.state()); }, { passive: true });
   }
   const cur = tt.currentLink() || {};
   const href = cur.href || '';
   const shown = cur.ref && /^page:/.test(cur.ref) ? t('Seite') + ': ' + shortUrl(href) : shortUrl(href);
-  if (bubble._href !== href) {
+  // Linkformate des Kits (z. B. „Button“) als Umschalter in der Blase – wenn das Profil sie erlaubt
+  const fmts = profile(area.closest('.rte')?.dataset.profile ?? area.dataset.editProfile ?? area.dataset.entryProfile).has('linkformats') ? linkFormats() : [];
+  const key = href + '|' + fmts.map(f => f[0]).join(',');
+  if (bubble._href !== key) {
     bubble.innerHTML = `<a class="rte-bubble__url" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(t('In neuem Tab öffnen'))}: ${esc(href)}">${esc(shown || t('(ohne Ziel)'))}</a>`
       + `<button type="button" data-bcmd="link" title="${esc(t('Link bearbeiten'))} (${kbd('K')})">${icon('link')}<span>${esc(t('Bearbeiten'))}</span></button>`
+      + (fmts.length ? '<span class="rte-bubble__sep" aria-hidden="true"></span>' + fmts.map(([v, l, sh, h]) => `<button type="button" data-bcmd="linkfmt:${esc(v)}" aria-pressed="false" title="${esc(t('Link als {name}', { name: l }))}${h ? ' – ' + esc(h) : ''}">${esc(sh || l)}</button>`).join('') + '<span class="rte-bubble__sep" aria-hidden="true"></span>' : '')
       + `<button type="button" data-bcmd="unlink" aria-label="${esc(t('Link entfernen'))}" title="${esc(t('Link entfernen'))}">${icon('unlink')}</button>`;
-    bubble._href = href;
+    bubble._href = key;
   }
+  bubble.querySelectorAll('[data-bcmd^="linkfmt:"]').forEach(b => b.setAttribute('aria-pressed', st.linkClass === b.dataset.bcmd.slice(8) ? 'true' : 'false'));
   bubble._area = area;
   bubble.hidden = false;
   const c = ed.view.coordsAtPos(ed.state.selection.from);
@@ -1155,7 +1160,8 @@ function openCtx(area, x, y) {
   else if (st.link) {
     label = t('Link');
     html = item('link', 'Link bearbeiten …', { pre: `<span class="rte-mi__i">${icon('link')}</span>` }) + item('unlink', 'Link entfernen', { pre: `<span class="rte-mi__i">${icon('unlink')}</span>` })
-      + [...bar.querySelectorAll('[data-cmd^="linkfmt:"]')].map(b => b.outerHTML).join('');
+      + (profile(area.closest('.rte')?.dataset.profile ?? area.dataset.editProfile ?? area.dataset.entryProfile).has('linkformats') && linkFormats().length
+        ? '<span class="rte-menu__sep" role="separator"></span>' + linkFormats().map(([v, l, , h]) => item('linkfmt:' + v, t('Link als {name}', { name: l }), { radio: 1, hint: h, pre: `<span class="rte-mi__i">${icon('link')}</span>` })).join('') : '');
   } else if (st.list && menuOf('list')) { html = menuOf('list').innerHTML; label = t('Liste'); }
   if (!html) return false;
   if (!ctx) {
