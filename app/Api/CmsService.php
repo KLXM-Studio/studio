@@ -99,7 +99,15 @@ final class CmsService
     public function extensionTool(string $ext, string $tool, callable $run, array $args, bool $write): array
     {
         if ($write) Tokens::requireWrite($this->token);
-        $res = $run($args, $this);
+        // Rechteprüfungen der Erweiterung (can(), Core\Data\EntryEdit::reason …) gelten dem Konto hinter dem Token
+        $auth = app()->auth;
+        $acting = $auth->user() === null && ($uid = $this->userId()) !== null ? \Core\Auth::userRow(app()->db, $uid) : null;
+        if ($acting) $auth->actAs($acting);
+        try {
+            $res = $run($args, $this);
+        } finally {
+            if ($acting) $auth->actAs(null);
+        }
         if ($write) \Core\Review\Queue::record(['token' => $this->token, 'origin' => $this->origin, 'lang' => $this->lang], 'ext:' . $ext . '.' . $tool,
             ['type' => 'extension', 'extension' => $ext, 'tool' => $tool, 'id' => is_array($res) ? ($res['id'] ?? null) : null]);
         return is_array($res) ? $res : ['result' => $res];

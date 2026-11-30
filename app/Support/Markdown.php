@@ -19,7 +19,7 @@ final class Markdown
         $lines = explode("\n", $src);
         $out = '';
         $para = [];
-        $list = null;      // 'ul' | 'ol'
+        $list = null;      // 'ul' | 'ol' | 'ol start="3"' (Liste beginnt nicht bei 1)
         $items = [];
         $code = null;      // gesammelte Code-Zeilen
 
@@ -28,7 +28,8 @@ final class Markdown
             $para = [];
         };
         $flushList = function () use (&$list, &$items, &$out) {
-            if ($list) $out .= "<$list>" . implode('', array_map(fn($i) => '<li>' . self::inline($i) . '</li>', $items)) . "</$list>";
+            if ($list) $out .= '<' . $list . '>'
+                . implode('', array_map(fn($i) => '<li>' . implode('<br>', array_map([self::class, 'inline'], explode("\n", $i))) . '</li>', $items)) . '</' . strtok($list, ' ') . '>';
             $list = null;
             $items = [];
         };
@@ -48,8 +49,10 @@ final class Markdown
                 $code = [];
                 continue;
             }
+            // Leerzeile beendet den Absatz, aber keine Liste: „1. …␤␤2. …“ (lockere Liste) bleibt eine Liste mit fortlaufender
+            // Nummer; die Liste endet erst an einer Zeile, die weder Listenpunkt noch eingerückte Fortsetzung ist
             if (trim($line) === '') {
-                $flushPara(); $flushList();
+                $flushPara();
                 continue;
             }
             if (preg_match('~^\s{0,3}(#{1,4})\s+(.+)$~', $line, $m)) {
@@ -64,15 +67,15 @@ final class Markdown
                 $items[] = $m[1];
                 continue;
             }
-            if (preg_match('~^\s*\d{1,3}[.)]\s+(.*)$~', $line, $m)) {
+            if (preg_match('~^\s*(\d{1,3})[.)]\s+(.*)$~', $line, $m)) {
                 $flushPara();
-                if ($list !== 'ol') { $flushList(); $list = 'ol'; }
-                $items[] = $m[1];
+                if (!str_starts_with((string) $list, 'ol')) { $flushList(); $list = (int) $m[1] > 1 ? 'ol start="' . (int) $m[1] . '"' : 'ol'; }
+                $items[] = $m[2];
                 continue;
             }
             // Fortsetzungszeile eines Listenpunkts (eingerückt)
             if ($list && preg_match('~^\s{2,}\S~', $line)) {
-                $items[count($items) - 1] .= ' ' . trim($line);
+                $items[count($items) - 1] .= "\n" . trim($line);   // eigene Zeile im Listenpunkt (z. B. „Tipp: …“)
                 continue;
             }
             $flushList();

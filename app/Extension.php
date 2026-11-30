@@ -273,7 +273,8 @@ final class Extension
     /**
      * Eigenes MCP-Werkzeug (Core\Http\Controllers\McpController) – gleicher Rahmen wie die Werkzeuge des Kerns: nur sichtbar, wenn die
      * Erweiterung auf der Website aktiv ist; schreibende nur mit Schreib-Token und nicht im Modus „zur Freigabe“ (die Prüf-Ebene kennt
-     * nur Kern-Aktionen); jede schreibende Ausführung steht im Verlauf „Eingereicht → Übernommen“ (Core\Review\Queue::record).
+     * nur Kern-Aktionen – dort bleiben sie sichtbar und melden den Grund); jede schreibende Ausführung steht im Verlauf „Eingereicht →
+     * Übernommen“ (Core\Review\Queue::record). run läuft im Namen des Kontos hinter dem Token (app()->auth, can()).
      * $def: name (a–z, 0–9, _; eindeutig), title, description, input (Eigenschaften als JSON-Schema), required (list), write (bool),
      * destructive (bool), perm (Recht für die Hilfeseite, z. B. 'media.upload'), group (Gruppe der Hilfeseite „KI-Agenten“: start, pages,
      * data, media, translate, settings, requests, push, tasks, check, more), examples (Beispiel-Aufträge in Alltagssprache),

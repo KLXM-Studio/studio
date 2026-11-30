@@ -10,6 +10,17 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### MCP-Werkzeuge von Erweiterungen: Rechte des Kontos, klare Meldung bei „zur Freigabe“
+
+`Extension::mcpTool`: `run` läuft im Namen des Kontos hinter dem Token (`can()`, `Core\Data\EntryEdit::reason` u. a. greifen wie
+in der Verwaltung – vorher war ohne Sitzung niemand angemeldet). Schreibende Werkzeuge bleiben bei Zugängen „zur Freigabe“ sichtbar
+und melden beim Aufruf, warum sie dort nicht gehen, statt zu fehlen.
+
+### Aufgaben und Support: nummerierte Listen mit Leerzeilen
+
+`Core\Support\Markdown`: Leerzeilen zwischen Listenpunkten beenden die Liste nicht mehr (vorher begann jeder Punkt wieder bei
+„1.“); Listen, die bei einer anderen Zahl beginnen, behalten sie (`<ol start>`), eingerückte Folgezeilen stehen in eigener Zeile.
+
 ### Support: Zahl am Profilbild nur für Anliegendes
 
 Die Zahl zählt eigene Meldungen mit neuer Antwort, Rückfrage oder Abschluss (`Tickets::unreadMine`) und – für Website-

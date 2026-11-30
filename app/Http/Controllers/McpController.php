@@ -512,11 +512,17 @@ final class McpController
         // Werkzeuge der aktiven Erweiterungen (Extension::mcpTool): schreibende nicht im Modus „zur Freigabe“ (Prüf-Ebene kennt nur Kern-Aktionen)
         $review = $this->token['scope'] === 'write' && $s->reviewMode();
         foreach (\Core\Extensions::mcpTools() as $x) {
-            if (isset($t[$x['name']]) || ($x['write'] && $review)) continue;
+            if (isset($t[$x['name']])) continue;
             $ann = !$x['write'] ? $ro : ($x['destructive'] ? $del : $rw);
-            $add((string) $x['name'], (string) $x['title'], (string) $x['description'] . ' (Erweiterung „' . $x['extension'] . '“)',
+            $blocked = $x['write'] && $review;   // sichtbar lassen, damit der Agent den Grund nennen kann (statt „gibt es nicht“)
+            $add((string) $x['name'], (string) $x['title'], (string) $x['description'] . ' (Erweiterung „' . $x['extension'] . '“'
+                . ($blocked ? '; mit diesem Zugang „zur Freigabe“ nicht ausführbar' : '') . ')',
                 $schema((array) $x['input'], array_values((array) $x['required'])), $ann, (bool) $x['write'],
-                function ($a) use ($s, $x) {
+                function ($a) use ($s, $x, $blocked) {
+                    if ($blocked) {
+                        throw new ApiError(403, 'Der Zugang steht auf „zur Freigabe“: Werkzeuge von Erweiterungen (hier „' . $x['extension'] . '“) lassen sich nicht zur Freigabe einreichen. '
+                            . 'Für diese Änderung einen Zugang mit direkter Ausführung nutzen (Verwaltung → Zugänge verwalten) oder sie in der Verwaltung vornehmen.');
+                    }
                     try {
                         return $s->extensionTool((string) $x['extension'], (string) $x['name'], $x['run'], (array) $a, (bool) $x['write']);
                     } catch (ApiError $e) {
