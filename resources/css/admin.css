@@ -4167,3 +4167,11 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 .ProseMirror th{font-weight:600;background:color-mix(in srgb,currentColor 7%,transparent)}
 .ProseMirror td>p,.ProseMirror th>p{margin:0}
 .ProseMirror .selectedCell::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,Highlight 28%,transparent);pointer-events:none}
+
+/* Link-Blase (Tiptap, _rte.js linkBubble): Ziel, Bearbeiten, Entfernen – liegt in der Ebene (Verwaltung body, Website Shadow DOM) */
+.rte-bubble{position:absolute;z-index:2147483100;display:flex;align-items:center;gap:4px;max-width:min(440px,calc(100vw - 16px));padding:4px 4px 4px 10px;border:1px solid var(--adm-line,#D5D8E2);border-radius:10px;background:var(--adm-card,#fff);box-shadow:0 6px 24px rgb(0 0 0/.14);font:500 13px/1.2 Lato,"Segoe UI",system-ui,sans-serif;color:var(--adm-t1,#1F2430)}
+.rte-bubble[hidden]{display:none}
+.rte-bubble__url{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--adm-accent,#0F6E68);text-decoration:underline;padding-right:6px}
+.rte-bubble button{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.rte-bubble button:hover,.rte-bubble button:focus-visible{background:var(--adm-surface,#EEF0F4)}
+.rte-bubble .rte-icon{width:16px;height:16px}

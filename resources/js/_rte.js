@@ -824,8 +824,58 @@ async function ttExec(area, cmd) {
   else tt.exec(cmd);
   if (area._rteBar) Rich.state(area, area._rteBar);
 }
+/*
+ * Link-Blase (Tiptap): Cursor in einem Link → kleine Leiste darunter mit Ziel (öffnet in neuem Tab), „Bearbeiten“ (Linkauswahl)
+ * und „Link entfernen“. Eine Blase für alle Felder, in der Ebene (Verwaltung: body, Website: Shadow DOM).
+ */
+let bubble = null;
+const shortUrl = h => String(h || '').replace(/^https?:\/\/(www\.)?/, '').replace(/^mailto:/, '').replace(/^tel:/, '').replace(/\/$/, '');
+function hideBubble(area) {
+  if (bubble && (!area || bubble._area === area)) { bubble.hidden = true; bubble._area = null; }
+}
+function linkBubble(area, st) {
+  const tt = area._tt;
+  const ed = tt.editor;
+  if (!st.link || !ed.state.selection.empty || !ed.isFocused) { hideBubble(area); return; }
+  if (!bubble) {
+    bubble = d.createElement('div');
+    bubble.className = 'rte-bubble';
+    bubble.setAttribute('role', 'toolbar');
+    bubble.setAttribute('aria-label', t('Link'));
+    bubble.hidden = true;
+    layerBox().append(bubble);
+    bubble.addEventListener('mousedown', e => { if (!e.target.closest('a')) e.preventDefault(); });   // Fokus bleibt im Text
+    bubble.addEventListener('click', e => {
+      const b = e.target.closest('[data-bcmd]');
+      const a = bubble._area;
+      if (!b || !a) return;
+      hideBubble();
+      ttExec(a, b.dataset.bcmd);
+    });
+    addEventListener('scroll', () => { if (bubble._area) linkBubble(bubble._area, bubble._area._tt.state()); }, { passive: true });
+  }
+  const cur = tt.currentLink() || {};
+  const href = cur.href || '';
+  const shown = cur.ref && /^page:/.test(cur.ref) ? t('Seite') + ': ' + shortUrl(href) : shortUrl(href);
+  if (bubble._href !== href) {
+    bubble.innerHTML = `<a class="rte-bubble__url" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(t('In neuem Tab öffnen'))}: ${esc(href)}">${esc(shown || t('(ohne Ziel)'))}</a>`
+      + `<button type="button" data-bcmd="link" title="${esc(t('Link bearbeiten'))} (${kbd('K')})">${icon('link')}<span>${esc(t('Bearbeiten'))}</span></button>`
+      + `<button type="button" data-bcmd="unlink" aria-label="${esc(t('Link entfernen'))}" title="${esc(t('Link entfernen'))}">${icon('unlink')}</button>`;
+    bubble._href = href;
+  }
+  bubble._area = area;
+  bubble.hidden = false;
+  const c = ed.view.coordsAtPos(ed.state.selection.from);
+  const w = bubble.offsetWidth, h = bubble.offsetHeight;
+  let top = c.bottom + 8;
+  if (top + h > innerHeight - 8) top = c.top - h - 8;
+  // Website: Ebene liegt absolut im Dokument (Shadow-Host oben links) → Dokument-Koordinaten; Verwaltung: body, ebenfalls absolut
+  bubble.style.top = (top + scrollY) + 'px';
+  bubble.style.left = (Math.max(8, Math.min(c.left - 12, innerWidth - w - 8)) + scrollX) + 'px';
+}
 function ttState(area, bar) {
   const st = area._tt.state();
+  linkBubble(area, st);
   const style = st.quote ? 'blockquote' : st.heading || (pStyles().includes(st.paragraphClass) ? st.paragraphClass : 'p');
   const inList = !!st.list;
   const has = (list, c) => String(list || '').split(/\s+/).includes(c);
@@ -877,6 +927,9 @@ Rich.attach = async (area, mode, onChange, o = {}) => {
     onSelection: () => { if (area._rteBar) Rich.state(area, area._rteBar); } });
   if (o.onFocus) tt.editor.on('focus', o.onFocus);
   if (o.onBlur) tt.editor.on('blur', o.onBlur);
+  tt.editor.on('blur', () => setTimeout(() => { if (!tt.editor.isDestroyed && !tt.editor.isFocused) hideBubble(area); }, 150));
+  tt.editor.on('selectionUpdate', () => { if (!area._rteBar) linkBubble(area, tt.state()); });
+  tt.editor.on('destroy', () => hideBubble(area));
   return tt;
 };
 /** Welcher Editor? 'tiptap' laut <script data-editor> von admin.js bzw. <html data-editor> (Konfiguration 'editor') */
