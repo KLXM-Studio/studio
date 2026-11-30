@@ -45,14 +45,30 @@ final class Sanitizer
         return self::$extra;
     }
 
-    public static function inline(?string $html): string
+    /** Regeln des Editor-Profils (Core\EditorProfiles::rules) während clean(); null = alles laut Kit */
+    private static ?array $rules = null;
+
+    /** $profile: Editor-Profil des Felds (Core\EditorProfiles) – entfernt, was das Profil nicht erlaubt */
+    public static function inline(?string $html, ?string $profile = null): string
     {
-        return self::clean((string) $html, self::INLINE);
+        return self::withProfile($profile, fn() => self::clean((string) $html, self::INLINE));
     }
 
-    public static function block(?string $html): string
+    public static function block(?string $html, ?string $profile = null): string
     {
-        return self::clean((string) $html, array_merge(self::INLINE, self::BLOCK));
+        return self::withProfile($profile, fn() => self::clean((string) $html, array_merge(self::INLINE, self::BLOCK)));
+    }
+
+    private static function withProfile(?string $profile, \Closure $fn): string
+    {
+        if ($profile === null || $profile === '') return $fn();
+        $prev = self::$rules;
+        self::$rules = EditorProfiles::rules($profile);
+        try {
+            return $fn();
+        } finally {
+            self::$rules = $prev;
+        }
     }
 
     /**
@@ -107,6 +123,7 @@ final class Sanitizer
         libxml_clear_errors();
         $root = $doc->getElementById('__r') ?? $doc->documentElement;
         self::normalizeLists($doc, $root);
+        if (self::$rules !== null) $allowed = array_values(array_intersect($allowed, self::$rules['tags']));
 
         return self::walk($root, $allowed);
     }
@@ -162,7 +179,13 @@ final class Sanitizer
                 continue;
             }
             if (!in_array($tag, $allowed, true)) {
-                $out .= self::walk($child, $allowed);
+                $inner = self::walk($child, $allowed);
+                // Profil ohne Überschriften/Listen: Überschrift und Listenpunkt werden zum Absatz (Text bleibt getrennt)
+                if (self::$rules !== null && in_array($tag, ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li'], true) && in_array('p', $allowed, true)) {
+                    $out .= trim($inner) === '' ? '' : (str_contains($inner, '<p') ? $inner : '<p>' . $inner . '</p>');
+                } else {
+                    $out .= $inner;
+                }
                 continue;
             }
             if ($tag === 'br') {
@@ -202,6 +225,8 @@ final class Sanitizer
         $tokens = preg_split('~\s+~', trim($class)) ?: [];
         // Erlaubte Klassen aus den Textformaten des Kits (Core\TextFormats – dieselbe Quelle wie die Formatierungsleiste)
         $allowed = TextFormats::allowed($tag);
+        $only = self::$rules !== null ? (self::$rules['classes'])($tag) : null;   // Editor-Profil
+        if ($only !== null) $allowed = array_values(array_intersect($allowed, $only));
         foreach ($tokens as $t) {
             if (in_array($t, $allowed, true)) return $t;
         }
@@ -221,7 +246,9 @@ final class Sanitizer
         $blank = strtolower(trim($a->getAttribute('target'))) === '_blank';
         // Linkformat des Kits (z. B. „btn btn--primary“ = Button) – nur genau eine erlaubte Kombination
         $lc = trim((string) preg_replace('~\s+~', ' ', $a->getAttribute('class')));
-        $lc = $lc !== '' && in_array($lc, TextFormats::allowed('a'), true) ? $lc : '';
+        $linkCls = TextFormats::allowed('a');
+        if (self::$rules !== null && ($only = (self::$rules['classes'])('a')) !== null) $linkCls = array_values(array_intersect($linkCls, $only));
+        $lc = $lc !== '' && in_array($lc, $linkCls, true) ? $lc : '';
         return '<a href="' . htmlspecialchars($href, ENT_QUOTES) . '"' . ($lc !== '' ? ' class="' . htmlspecialchars($lc, ENT_QUOTES) . '"' : '')
             . ($ref !== '' ? ' data-link="' . htmlspecialchars($ref, ENT_QUOTES) . '"' : '')
             . ($title !== '' ? ' title="' . htmlspecialchars(mb_substr($title, 0, 200), ENT_QUOTES) . '"' : '')

@@ -4151,3 +4151,12 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .rte > .rte-bar { position: sticky; top: var(--rte-sticky-top, var(--tb-h, 0px)); z-index: 5; transition: top .2s; border-radius: 6px 6px 0 0; }
 /* Kopfleiste beim Scrollen eingefahren → Leiste ganz oben */
 html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
+
+/* System → Editor-Profile (system/editor-profiles.php) */
+.ep-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px 24px}
+.ep-tools > .f-help{grid-column:1/-1;margin:0}
+.ep-set{border:0;margin:0;padding:0;display:grid;gap:6px;align-content:start}
+.ep-set legend{font-weight:700;margin-bottom:6px}
+.ep-heads{display:flex;gap:12px;padding-left:28px}
+.ep-code{margin:0;padding:10px 12px;border-radius:8px;background:var(--adm-surface);font-family:var(--adm-mono);font-size:13px;overflow:auto}
+.ep-table td{vertical-align:top}

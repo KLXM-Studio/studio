@@ -222,6 +222,20 @@ final class Fields
         return $out;
     }
 
+    /** Editor-Profil eines Text-Felds ('profile', Core\EditorProfiles) – ohne Angabe „standard“ */
+    public static function profile(array $f): string
+    {
+        $p = trim((string) ($f['profile'] ?? ''));
+        return $p !== '' ? EditorProfiles::key($p) : EditorProfiles::DEFAULT;
+    }
+
+    /** data-profile für .rte bzw. data-edit-… (nur wenn nicht standard) */
+    public static function profileAttr(array $f, string $attr = 'data-profile'): string
+    {
+        $p = self::profile($f);
+        return $p === EditorProfiles::DEFAULT ? '' : ' ' . $attr . '="' . e($p) . '"';
+    }
+
     /** @return array{0: mixed, 1: ?string} */
     public static function clean(array $f, mixed $raw): array
     {
@@ -338,9 +352,9 @@ final class Fields
                 if ($s === '') return ['', null];   // leer: Pflichtprüfung meldet „Bitte … ausfüllen“
                 return [$s, array_key_exists($s, $opts) ? null : self::msg('„{label}“: ungültige Auswahl.', ['label' => $label])];
             case 'richtext':
-                return [Sanitizer::block($s), null];
+                return [Sanitizer::block($s, self::profile($f)), null];
             case 'inline':
-                return [Sanitizer::inline($s), null];
+                return [Sanitizer::inline($s, self::profile($f)), null];
             case 'textarea':
                 return [str_replace("\r\n", "\n", $s), null];
             default:
@@ -939,7 +953,7 @@ final class Fields
         $shown = $type === 'richtext' && !empty($f['from_text']) && trim($v) !== '' && \is_plain_text($v) ? \text_to_rich($v) : $v;
         $control = match ($type) {
             'textarea' => '<textarea id="' . $id . '" name="' . $inputName . '" rows="' . ($f['rows'] ?? 4) . '"' . $aria . $ph . '>' . e($v) . '</textarea>',
-            'richtext', 'inline' => '<div class="rte" data-mode="' . $type . '"><div class="rte-bar" role="toolbar" aria-label="Formatierung">'
+            'richtext', 'inline' => '<div class="rte" data-mode="' . $type . '"' . self::profileAttr($f) . '><div class="rte-bar" role="toolbar" aria-label="Formatierung">'
                 . '</div><div class="rte-area" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="' . $id . '-l">' . $shown . '</div>'
                 . '<input type="hidden" id="' . $id . '" name="' . $inputName . '" value="' . e($v) . '"></div>',
             'select' => !empty($f['relation'])

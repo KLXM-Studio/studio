@@ -23,6 +23,7 @@ $items[] = [url('/admin/system#info'), 'Systeminfo', 'info', ''];
 $sub = [];
 if (\Core\Domains::available()) $sub['domain'] = [url('/admin/system/domain'), __('Domain'), 'globe', ''];
 if (!$netMoved && \Core\Branding::canEdit()) $sub['branding'] = [url('/admin/system/branding'), __('Branding & Support'), 'paint-brush', ''];
+if (can('system.manage')) $sub['editor-profile'] = [url('/admin/system/editor-profile'), __('Editor-Profile'), 'pencil-simple', ''];
 if (!$netMoved && \Core\Fonts::canManage()) $sub['fonts'] = [url('/admin/system/fonts'), __('Schriften'), 'text-t', ''];
 if (!$netMoved && \Core\Cron::canManage()) $sub['aufgaben'] = [url('/admin/system/aufgaben'), __('Geplante Aufgaben'), 'clock-countdown', \Core\Cron::running() ? '' : __('Cronjob läuft nicht')];
 if (can('system.manage')) {

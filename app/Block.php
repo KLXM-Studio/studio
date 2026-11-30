@@ -119,7 +119,23 @@ final class Block
         if (isset($this->data['_bind'][explode('.', $path)[0]])) {
             return ' data-bound="' . e((string) $this->data['_bind'][explode('.', $path)[0]]) . '" title="' . e(__('Aus dem Eintrag')) . '"';
         }
-        return ' data-edit="' . e($this->editPrefix . $path) . '"' . ($mode !== 'plain' ? ' data-edit-mode="' . e($mode) . '"' : '');
+        return ' data-edit="' . e($this->editPrefix . $path) . '"' . ($mode !== 'plain' ? ' data-edit-mode="' . e($mode) . '"' : '')
+            . (in_array($mode, ['rich', 'inline'], true) && ($f = $this->fieldDef($path)) ? \Core\Fields::profileAttr($f, 'data-edit-profile') : '');
+    }
+
+    /** Felddefinition zu einem Pfad ('text', 'items.0.title' → Feld title der Liste items) */
+    public function fieldDef(string $path): ?array
+    {
+        $fields = $this->def['fields'] ?? [];
+        foreach (explode('.', $path) as $seg) {
+            if (ctype_digit($seg)) continue;
+            $hit = null;
+            foreach ($fields as $f) if (($f['name'] ?? null) === $seg) { $hit = $f; break; }
+            if ($hit === null) return null;
+            if (isset($hit['fields'])) { $fields = $hit['fields']; continue; }
+            return $hit;
+        }
+        return null;
     }
 
     /**

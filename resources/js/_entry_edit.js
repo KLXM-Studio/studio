@@ -624,13 +624,15 @@ const Inline = (() => {
     if (!bar) {
       bar = d.createElement('div');
       bar.className = 'cms-inline-bar rte-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', T.format);
-      bar.innerHTML = R.barHtml('rich');
+      bar._prof = n.dataset.entryProfile || '';
+      bar.innerHTML = R.barHtml('rich', bar._prof);
       R.mount(bar, () => barTarget, () => placeBar());   // Klicks, Menüs, Tastatur, Zustand (_rte.js)
       bar.addEventListener('focusout', hideBarSoon);   // Tastatur: Leiste verlassen
       addEventListener('scroll', placeBar, { passive: true });
       addEventListener('resize', placeBar);
       layerBox().append(bar);   // Shadow-DOM-Ebene: Kit-Regeln für button wirken nicht
     }
+    if (bar._prof !== (n.dataset.entryProfile || '')) { bar._prof = n.dataset.entryProfile || ''; bar.innerHTML = R.barHtml('rich', bar._prof); }   // Editor-Profil des Felds
     barTarget = n; bar.hidden = false; placeBar(); R.state(n, bar);
   }
   function placeBar() {

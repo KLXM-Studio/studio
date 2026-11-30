@@ -93,6 +93,7 @@ final class EntryEdit
         $f = Tables::field($t, $field);
         $extra = $mode === 'media' ? ' data-entry-value="' . (int) ($e[$field] ?? 0) . '" data-entry-kind="visual"'
             . (empty($f['required']) ? ' data-entry-optional' : '') : '';
+        if ($mode === 'rich' && $f) $extra .= \Core\Fields::profileAttr($f, 'data-entry-profile');
         return ' data-entry-field="' . e($field) . '" data-entry-mode="' . e($mode) . '" data-entry-label="' . e((string) ($f['label'] ?? $field)) . '"' . $extra;
     }
 

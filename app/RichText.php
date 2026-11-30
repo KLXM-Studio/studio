@@ -58,7 +58,7 @@ final class RichText
             foreach ($colors as &$c) if ($c['dark'] === $c['light']) $c['dark'] = self::mix($c['light'], 0.5);
             unset($c);
         }
-        return ['colors' => $colors, 'bg' => $bg, 'dark' => $hasDark, 'country' => country_code(), 'text' => TextFormats::editorConfig()];
+        return ['colors' => $colors, 'bg' => $bg, 'dark' => $hasDark, 'country' => country_code(), 'text' => TextFormats::editorConfig(), 'profiles' => EditorProfiles::client()];
     }
 
     /** Farbe mit Weiß mischen (Vorschau im dunklen Verwaltungs-Look) */

@@ -54,13 +54,14 @@ function styleList() {
  * Menü „Absatzstil“ gegliedert: Normaler Text · Überschriften (H2–H4, Überschriftenstile des Kits) · Text (Hervorgehoben, Klein,
  * Dachzeile, Zentriert …) · Kästen (Hinweis, Tipp, Achtung) · Aus dem Kit (eigene Absatzstile) · Zitat. Leere Abschnitte entfallen.
  */
-function styleMenu() {
+function styleMenu(prof = profile()) {
   const sec = (label, rows) => rows.length ? `<p class="rte-menu__h" role="presentation">${esc(t(label))}</p>` + rows.join('') : '';
   const it = ([v, label, , hint]) => item('style:' + v, label, { radio: 1, hint, cls: 'rte-mi rte-mi--' + v });
-  const c = textCfg(), paras = c ? c.paragraphs : BASE_STYLES.filter(x => x[0].startsWith('t-')).map(x => [...x, ['t-note', 't-tip', 't-warn'].includes(x[0]) ? 'box' : 'text']);
-  const heads = BASE_STYLES.filter(x => HEADINGS.includes(x[0])).map(it)
-    .concat(headStyles().map(([v, label, , hint]) => item('hstyle:' + v, label, { radio: 1, hint: hint || t('Stil der Überschrift'), cls: 'rte-mi rte-mi--' + v })));
-  const quote = BASE_STYLES.filter(x => x[0] === 'blockquote').map(it);
+  const c = textCfg(), styles = prof.has('styles');
+  const paras = !styles ? [] : c ? c.paragraphs : BASE_STYLES.filter(x => x[0].startsWith('t-')).map(x => [...x, ['t-note', 't-tip', 't-warn'].includes(x[0]) ? 'box' : 'text']);
+  const heads = !prof.has('heading') ? [] : BASE_STYLES.filter(x => HEADINGS.includes(x[0]) && prof.headings.includes(+x[0][1])).map(it)
+    .concat(styles ? headStyles().map(([v, label, , hint]) => item('hstyle:' + v, label, { radio: 1, hint: hint || t('Stil der Überschrift'), cls: 'rte-mi rte-mi--' + v })) : []);
+  const quote = prof.has('quote') ? BASE_STYLES.filter(x => x[0] === 'blockquote').map(it) : [];
   return it(BASE_STYLES[0])
     + sec('Überschriften', heads)
     + sec('Text', paras.filter(x => x[4] === 'text').map(it).concat(quote))
@@ -247,39 +248,60 @@ const item = (cmd, label, o = {}) => `<button type="button" role="${o.radio ? 'm
 // aria: eigener zugänglicher Name – muss den sichtbaren Text enthalten (WCAG 2.5.3), z. B. „Normal (Absatzstil)“
 const menuBtn = (name, label, title, extra = '', aria = '') => `<button type="button" class="rte-mbtn rte-mbtn--${name}" data-menu="${name}" aria-haspopup="menu" aria-expanded="false" aria-controls="" aria-label="${esc(aria || t(title))}" title="${esc(t(title))}">${label}${icon('chevron', 'rte-icon rte-caret')}</button>${extra}`;
 
+/*
+ * Editor-Profile (Core\EditorProfiles, JSON cms-rich → profiles): welche Werkzeuge die Leiste zeigt. Ohne Angabe „standard“;
+ * ohne Profil-Daten (ältere Seiten) alle Werkzeuge.
+ */
+const ALL_TOOLS = ['heading', 'styles', 'quote', 'bold', 'italic', 'mark', 'color', 'superscript', 'subscript', 'clear', 'bullet', 'ordered',
+  'checklist', 'listformats', 'link', 'linkformats', 'markdown', 'ai'];
+function profile(name) {
+  const all = palette().profiles;
+  const p = all ? (all[name || 'standard'] || all.standard) : null;
+  const tools = new Set(p ? p.tools : ALL_TOOLS);
+  return { name: p ? (all[name] ? name : 'standard') : 'standard', tools, headings: p?.headings || [2, 3, 4], has: k => tools.has(k) };
+}
+
 let uid = 0;
-function barHtml(mode) {
+function barHtml(mode, profName) {
+  const prof = profile(profName);
+  const has = prof.has;
   const n = ++uid;
   const menu = (name, label, body) => `<div class="rte-menu rte-menu--${name}" role="menu" id="rte-m${n}-${name}" aria-label="${esc(t(label))}" hidden>${body}</div>`;
-  const lists = [['insertUnorderedList', icon('bullet'), 'Aufzählung'], ['insertOrderedList', icon('ordered'), 'Nummerierte Liste'],
-    ...(listFormats().some(l => l[0] === 'check') ? [['checklist', icon('check'), listFormats().find(l => l[0] === 'check')[1]]] : [])];
-  const extraLists = listFormats().filter(l => l[0] !== 'check');
-  const linkItems = linkFormats().length ? '<span class="rte-menu__sep" role="separator"></span>' + linkFormats().map(([v, l, , h]) => item('linkfmt:' + v, t('Link als {name}', { name: l }), { radio: 1, hint: h, pre: `<span class="rte-mi__i">${icon('link')}</span>` })).join('') : '';
+  const lists = [...(has('bullet') ? [['insertUnorderedList', icon('bullet'), 'Aufzählung']] : []), ...(has('ordered') ? [['insertOrderedList', icon('ordered'), 'Nummerierte Liste']] : []),
+    ...(has('checklist') && listFormats().some(l => l[0] === 'check') ? [['checklist', icon('check'), listFormats().find(l => l[0] === 'check')[1]]] : [])];
+  const extraLists = has('listformats') ? listFormats().filter(l => l[0] !== 'check' && (l[4] === 'both' || (l[4] === 'ol' ? has('ordered') : has('bullet')))) : [];
+  const linkItems = has('link') && has('linkformats') && linkFormats().length ? '<span class="rte-menu__sep" role="separator"></span>' + linkFormats().map(([v, l, , h]) => item('linkfmt:' + v, t('Link als {name}', { name: l }), { radio: 1, hint: h, pre: `<span class="rte-mi__i">${icon('link')}</span>` })).join('') : '';
   const fmtItems = (extraLists.length ? '<span class="rte-menu__sep" role="separator"></span>' + extraLists.map(([v, l, , h, kind]) => item('listfmt:' + v, l, { radio: 1, hint: h, pre: `<span class="rte-mi__i">${icon(kind === 'ol' ? 'ordered' : 'bullet')}</span>` })).join('') : '') + linkItems;
-  const inl = `<span class="rte-group">${btn('bold', icon('bold'), 'Fett', { pressed: 1, keys: kbd('B'), aria: ariaKeys('B') })}${btn('italic', icon('italic'), 'Kursiv', { pressed: 1, keys: kbd('I'), aria: ariaKeys('I') })}`
-    + btn('mark', icon('mark'), 'Markieren (Textmarker)', { pressed: 1, keys: kbd('H', 1), aria: ariaKeys('H', 1) })
-    + `<span class="rte-mwrap">${menuBtn('color', `<span class="rte-ico-a" aria-hidden="true">${icon('color')}<span class="rte-cbar"></span></span>`, 'Textfarbe')}`
+  const chars = (has('bold') ? btn('bold', icon('bold'), 'Fett', { pressed: 1, keys: kbd('B'), aria: ariaKeys('B') }) : '')
+    + (has('italic') ? btn('italic', icon('italic'), 'Kursiv', { pressed: 1, keys: kbd('I'), aria: ariaKeys('I') }) : '')
+    + (has('mark') ? btn('mark', icon('mark'), 'Markieren (Textmarker)', { pressed: 1, keys: kbd('H', 1), aria: ariaKeys('H', 1) }) : '')
+    + (!has('color') || !colorNames().length ? '' : `<span class="rte-mwrap">${menuBtn('color', `<span class="rte-ico-a" aria-hidden="true">${icon('color')}<span class="rte-cbar"></span></span>`, 'Textfarbe')}`
     + menu('color', 'Textfarbe', colorNames().map(c => item('color:' + c, colorLabel(c), { radio: 1, pre: `<span class="rte-sw" data-sw="${c}" aria-hidden="true"></span>`, post: '<small class="rte-mi__warn" hidden></small>', cls: 'rte-mi rte-mi--c-' + c })).join('')
       + '<span class="rte-menu__sep" role="separator"></span>' + item('color:none', 'Keine Farbe', { pre: '<span class="rte-sw rte-sw--none" aria-hidden="true"></span>' })
-      + `<p class="rte-menu__note" data-contrast-note hidden></p>`) + '</span></span>'
-    + `<span class="rte-group">${btn('link', icon('link'), 'Link einfügen oder bearbeiten', { pressed: 1, keys: kbd('K'), aria: ariaKeys('K') })}</span>`;
-  const more = (extra) => `<span class="rte-group"><span class="rte-mwrap">${menuBtn('more', icon('more'), 'Weitere Formatierungen')}`
-    + menu('more', 'Weitere Formatierungen', extra
-      + item('superscript', 'Hochgestellt', { radio: 1, pre: `<span class="rte-mi__i">${icon('superscript')}</span>` })
-      + item('subscript', 'Tiefgestellt', { radio: 1, pre: `<span class="rte-mi__i">${icon('subscript')}</span>` })
-      + item('unlink', 'Link entfernen', { pre: `<span class="rte-mi__i">${icon('unlink')}</span>` })
-      + item('paragraph', 'Formatierung entfernen', { pre: `<span class="rte-mi__i">${icon('clear')}</span>`, hint: mode === 'inline' ? '' : 'Normaler Text ohne Überschrift, Liste, Farbe' })
-      + '<span class="rte-menu__sep" role="separator"></span>'
-      + item('markdown', 'Markdown einfügen …', { pre: `<span class="rte-mi__i">${icon('markdown')}</span>`, hint: 'Text mit # Überschriften, - Listen, **fett** umwandeln' }))
-    + '</span></span>';
-  if (mode === 'inline') return inl + more(linkItems) + aiBarHtml();
-  const style = `<span class="rte-group"><span class="rte-mwrap">${menuBtn('style', `<span class="rte-style-l">${esc(t('Normal'))}</span>`, 'Absatzstil', '', `${t('Normal')} (${t('Absatzstil')})`)}`
-    + menu('style', 'Absatzstil', styleMenu()) + '</span></span>';
-  const listGroup = `<span class="rte-group rte-wide">${lists.map(([c, l, ti]) => btn(c, l, ti, { pressed: 1 })).join('')}</span>`;
-  const listItems = `<span class="rte-narrow">${lists.map(([c, , ti]) => item(c, ti, { radio: 1, pre: `<span class="rte-mi__i">${icon(c === 'checklist' ? 'check' : c === 'insertOrderedList' ? 'ordered' : 'bullet')}</span>` })).join('')}</span>`
+      + `<p class="rte-menu__note" data-contrast-note hidden></p>`) + '</span>');
+  const inl = (chars ? `<span class="rte-group">${chars}</span>` : '')
+    + (has('link') ? `<span class="rte-group">${btn('link', icon('link'), 'Link einfügen oder bearbeiten', { pressed: 1, keys: kbd('K'), aria: ariaKeys('K') })}</span>` : '');
+  const more = (extra) => {
+    const tail = (has('superscript') ? item('superscript', 'Hochgestellt', { radio: 1, pre: `<span class="rte-mi__i">${icon('superscript')}</span>` }) : '')
+      + (has('subscript') ? item('subscript', 'Tiefgestellt', { radio: 1, pre: `<span class="rte-mi__i">${icon('subscript')}</span>` }) : '')
+      + (has('link') ? item('unlink', 'Link entfernen', { pre: `<span class="rte-mi__i">${icon('unlink')}</span>` }) : '')
+      + (has('clear') ? item('paragraph', 'Formatierung entfernen', { pre: `<span class="rte-mi__i">${icon('clear')}</span>`, hint: mode === 'inline' ? '' : 'Normaler Text ohne Überschrift, Liste, Farbe' }) : '')
+      + (has('markdown') ? '<span class="rte-menu__sep" role="separator"></span>'
+        + item('markdown', 'Markdown einfügen …', { pre: `<span class="rte-mi__i">${icon('markdown')}</span>`, hint: 'Text mit # Überschriften, - Listen, **fett** umwandeln' }) : '');
+    const body = (extra + tail).replace(/^(<span class="rte-menu__sep" role="separator"><\/span>)+|(<span class="rte-menu__sep" role="separator"><\/span>)+$/g, '');
+    if (!body.replace(/<span class="rte-narrow"><\/span>/g, '')) return '';
+    return `<span class="rte-group"><span class="rte-mwrap">${menuBtn('more', icon('more'), 'Weitere Formatierungen')}` + menu('more', 'Weitere Formatierungen', body) + '</span></span>';
+  };
+  const ai = has('ai') ? aiBarHtml() : '';
+  if (mode === 'inline') return inl + more(linkItems) + ai;
+  const sm = styleMenu(prof);
+  const style = (sm.match(/data-cmd=/g) || []).length < 2 ? '' : `<span class="rte-group"><span class="rte-mwrap">${menuBtn('style', `<span class="rte-style-l">${esc(t('Normal'))}</span>`, 'Absatzstil', '', `${t('Normal')} (${t('Absatzstil')})`)}`
+    + menu('style', 'Absatzstil', sm) + '</span></span>';
+  const listGroup = lists.length ? `<span class="rte-group rte-wide">${lists.map(([c, l, ti]) => btn(c, l, ti, { pressed: 1 })).join('')}</span>` : '';
+  const listItems = !lists.length ? fmtItems : `<span class="rte-narrow">${lists.map(([c, , ti]) => item(c, ti, { radio: 1, pre: `<span class="rte-mi__i">${icon(c === 'checklist' ? 'check' : c === 'insertOrderedList' ? 'ordered' : 'bullet')}</span>` })).join('')}</span>`
     + item('indent', 'Einrücken (Tab)', { pre: `<span class="rte-mi__i">${icon('indent')}</span>` }) + item('outdent', 'Ausrücken (Umschalt+Tab)', { pre: `<span class="rte-mi__i">${icon('outdent')}</span>` })
     + fmtItems + '<span class="rte-menu__sep" role="separator"></span>';
-  return style + inl + listGroup + more(listItems) + aiBarHtml();
+  return style + inl + listGroup + more(listItems) + ai;
 }
 
 // ------------------------------------------------------------------ Menüs
@@ -625,6 +647,9 @@ const Rich = {
     }
   },
   barHtml,
+  profile,
+  /** Profil nur im Browser setzen (Vorschau unter System → Editor-Profile) */
+  setProfile(name, def) { const pal = palette(); pal.profiles = { ...(pal.profiles || {}), [name]: def }; },
   /**
    * Leiste verdrahten (Klicks, Menüs, Tastatur, Zustand). getArea() liefert das aktuell bearbeitete Element,
    * after() läuft nach jedem Befehl (z. B. Leiste neu platzieren).
@@ -829,7 +854,9 @@ function ttState(area, bar) {
 Rich.attach = async (area, mode, onChange, o = {}) => {
   const m = await lazy('admin-tiptap');
   if (!m.create) return null;
-  const tt = m.create(area, { mode, onChange, markdown: markdownPaste, mount: !!o.mount, html: o.html, label: o.label,
+  // Editor-Profil: am Formularfeld (.rte data-profile), Seitenfeld (data-edit-profile) bzw. Eintragsfeld (data-entry-profile)
+  const prof = profile(o.profile ?? area.closest('.rte')?.dataset.profile ?? area.dataset.editProfile ?? area.dataset.entryProfile);
+  const tt = m.create(area, { mode, onChange, markdown: markdownPaste, mount: !!o.mount, html: o.html, label: o.label, tools: [...prof.tools], headings: prof.headings,
     onSelection: () => { if (area._rteBar) Rich.state(area, area._rteBar); } });
   if (o.onFocus) tt.editor.on('focus', o.onFocus);
   if (o.onBlur) tt.editor.on('blur', o.onBlur);

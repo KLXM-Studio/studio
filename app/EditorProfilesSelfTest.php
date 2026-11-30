@@ -1,0 +1,50 @@
+<?php
+// SPDX-License-Identifier: MIT
+// KLXM Studio – Copyright (C) 2026 KLXM and contributors (see LICENSE, COPYRIGHT)
+declare(strict_types=1);
+
+namespace Core;
+
+/**
+ * php bin/console editor-profiles:selftest – Core\EditorProfiles + Core\Sanitizer mit Profil: Standard wie bisher, eingeschränkte
+ * Profile entfernen Formate (Text bleibt), Tabellen/Bilder/Videos nie ab Werk, Normalisieren, Klassen je Profil.
+ */
+final class EditorProfilesSelfTest
+{
+    public static function run(): array
+    {
+        $ok = 0;
+        $fails = [];
+        $eq = \Core\Testing\Check::eq($ok, $fails);
+        $all = EditorProfiles::all();
+        $eq('Kern-Profile vorhanden', [isset($all['standard']), isset($all['einfach']), isset($all['minimal'])], [true, true, true]);
+        foreach (EditorProfiles::core() as $name => $p) {
+            $eq("$name: keine Tabellen/Bilder/Videos ab Werk", array_values(array_intersect($p['tools'], EditorProfiles::OPT_IN)), []);
+        }
+        $eq('normalize: unbekannte Werkzeuge weg, Reihenfolge fest, Überschriften 2–4',
+            EditorProfiles::normalize(['tools' => ['link', 'quatsch', 'bold'], 'headings' => [1, 3, 9]], 'x'),
+            ['name' => 'x', 'label' => 'x', 'description' => '', 'tools' => ['bold', 'link'], 'headings' => [3]]);
+        $eq('key', [EditorProfiles::key(' Mein Profil! '), EditorProfiles::key('news.kurz')], ['mein-profil-', 'news.kurz']);
+        $eq('unbekanntes Profil → standard', EditorProfiles::get('gibtsnicht')['name'], 'standard');
+
+        $html = '<h2>Titel</h2><p class="t-lead"><b>Fett</b> <i>kursiv</i> <mark>m</mark> <span class="c-accent">farbig</span> <a href="https://example.org">Link</a> x<sup>2</sup></p>'
+            . '<ul class="check"><li>eins</li><li>zwei</li></ul><ol><li>a</li></ol><blockquote><p>Zitat</p></blockquote>';
+        $eq('standard = ohne Profil', Sanitizer::block($html, 'standard'), Sanitizer::block($html));
+        $eq('minimal: nur fett, kursiv, Link; Überschrift/Listen → Absätze',
+            Sanitizer::block($html, 'minimal'),
+            '<p>Titel</p><p><b>Fett</b> <i>kursiv</i> m farbig <a href="https://example.org">Link</a> x2</p><p>eins</p><p>zwei</p><p>a</p><p>Zitat</p>');
+        $eq('einfach: Listen ohne Häkchen-Klasse',
+            Sanitizer::block('<ul class="check"><li>eins</li></ul><ol><li>a</li></ol><h3>T</h3>', 'einfach'),
+            '<ul><li>eins</li></ul><ol><li>a</li></ol><p>T</p>');
+        $eq('inline mit Profil', Sanitizer::inline('<b>a</b> <mark>b</mark> <a href="/x">c</a>', 'minimal'), '<b>a</b> b <a href="/x">c</a>');
+
+        // Erweiterung: eigenes Profil, Überschriften nur H3
+        EditorProfiles::register('selftest-h3', ['label' => 'Test', 'tools' => ['heading', 'bold'], 'headings' => [3]]);
+        $eq('Erweiterungs-Profil', [EditorProfiles::get('selftest-h3')['origin'], EditorProfiles::get('selftest-h3')['headings']], ['extension', [3]]);
+        $eq('Profil H3: H2 → Absatz, H3 bleibt, Link weg', Sanitizer::block('<h2>A</h2><h3>B</h3><p><a href="/x">c</a></p>', 'selftest-h3'), '<p>A</p><h3>B</h3><p>c</p>');
+        $eq('client(): nur verfügbare Werkzeuge', in_array('table', EditorProfiles::client()['standard']['tools'], true), false);
+        $eq('Fields::clean nutzt profile', \Core\Fields::clean(['name' => 't', 'type' => 'richtext', 'profile' => 'minimal'], '<h2>X</h2>')[0], '<p>X</p>');
+        $eq('Fields::profileAttr', [\Core\Fields::profileAttr(['profile' => 'einfach']), \Core\Fields::profileAttr([])], [' data-profile="einfach"', '']);
+        return ['ok' => $ok, 'fails' => $fails];
+    }
+}

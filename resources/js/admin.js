@@ -343,12 +343,30 @@ function initRepeaters(scope = d) {
 // Gemeinsame Logik aller Formatierungsleisten (Stile, Farben, Marker, Link, Menüs, Tastatur): _rte.js
 // Genutzt vom Textfeld in Formularen/Seitenleisten UND von der schwebenden Leiste beim Inline-Bearbeiten (editor.js, _entry_edit.js).
 
+/** System → Editor-Profile: Vorschau der Leiste mit den angehakten Werkzeugen (frisches Feld bei jeder Änderung) */
+function initEditorProfile() {
+  const form = d.querySelector('[data-ep-form]'), box = form?.querySelector('[data-ep-preview]');
+  if (!box) return;
+  const html = box.innerHTML;
+  const render = () => {
+    const tools = $$('input[name="tools[]"]:checked', form).map(i => i.value);
+    const headings = $$('input[name="headings[]"]:checked', form).map(i => +i.value);
+    Rich.setProfile('__preview', { label: '', tools, headings: headings.length ? headings : [2, 3, 4] });
+    const old = box.querySelector('.rte-area');
+    if (old && old._tt) old._tt.destroy();
+    box.innerHTML = html;
+    initRte(box);
+  };
+  form.addEventListener('change', e => { if (e.target.matches('[data-ep-tool]')) render(); });
+  render();
+}
+
 function initRte(scope = d) {
   $$('.rte', scope).forEach(rte => {
     if (rte._init) return; rte._init = true;
     const area = $('.rte-area', rte), input = $('input[type=hidden]', rte), bar = $('.rte-bar', rte);
     const mode = rte.dataset.mode === 'inline' ? 'inline' : 'rich';
-    bar.innerHTML = Rich.barHtml(mode);
+    bar.innerHTML = Rich.barHtml(mode, rte.dataset.profile);
     // Editor: Tiptap, wenn so eingestellt (<html data-editor="tiptap">), sonst der bisherige
     if (Rich.kind() === 'tiptap') {
       Rich.mount(bar, () => area);
@@ -1615,6 +1633,7 @@ d.addEventListener('click', e => {
 initSettingsPreview();
 initDesign();
 // Verwaltung → Blöcke: Block-Designer (Core\Blocks\Custom) – admin-blockbuilder.mjs
+initEditorProfile();
 if (d.querySelector('[data-cb]')) lazy('admin-blockbuilder').then(m => m.initBlockBuilder?.());
 /** Angaben einer Erweiterung (Extension::adminData), einmal gelesen; {} ohne Angaben */
 const extCache = {};

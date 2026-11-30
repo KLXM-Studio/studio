@@ -392,6 +392,13 @@ return function (Router $r): void {
     $r->post('/admin/system/kits/install', [Admin\KitsController::class, 'install']);
     $r->post('/admin/system/kits/{name}/remove', [Admin\KitsController::class, 'remove']);
     // Domain: Domains, Hauptadresse, Weiterleitung, Umgebung – nur Einzel-Installation ohne Netzwerk (Core\Domains)
+    // Editor-Profile (Core\EditorProfiles): Werkzeuge und erlaubte Formate je Feld mit formatiertem Text
+    $r->get('/admin/system/editor-profile', [Admin\EditorProfilesController::class, 'index']);
+    $r->get('/admin/system/editor-profile/export', [Admin\EditorProfilesController::class, 'export']);
+    $r->post('/admin/system/editor-profile/import', [Admin\EditorProfilesController::class, 'import']);
+    $r->get('/admin/system/editor-profile/{name}', [Admin\EditorProfilesController::class, 'edit']);
+    $r->post('/admin/system/editor-profile/{name}', [Admin\EditorProfilesController::class, 'save']);
+    $r->post('/admin/system/editor-profile/{name}/entfernen', [Admin\EditorProfilesController::class, 'remove']);
     $r->get('/admin/system/branding', [Admin\BrandingController::class, 'index']);   // Branding & Support (Core\Branding)
     $r->post('/admin/system/branding', [Admin\BrandingController::class, 'save']);
     $r->get('/admin/system/domain', [Admin\DomainController::class, 'index']);

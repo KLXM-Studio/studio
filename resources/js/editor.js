@@ -352,7 +352,8 @@ const InlineBar = (() => {
   const api_ = {
     show(n, m) {
       clearTimeout(timer);
-      if (mode !== m) { el.innerHTML = CMSAdmin.Rich.barHtml(m); mode = m; }
+      const key = m + '|' + (n.dataset.editProfile || '');
+      if (mode !== key) { el.innerHTML = CMSAdmin.Rich.barHtml(m, n.dataset.editProfile); mode = key; }
       target = n; el.hidden = false; place();
       CMSAdmin.Rich.state(n, el);
     },

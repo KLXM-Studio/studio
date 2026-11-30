@@ -49,6 +49,7 @@ use Core\Fields;
     <?php // Unterseiten mit eigener Adresse (Domain, Branding, Schriften, Geplante Aufgaben, Integrität, Sicherung außer Haus, Kits): Links unten in derselben Leiste (dort: system/_sidenav.php)
     $subLinks = $netMoved ? [] : array_filter(['domain' => \Core\Domains::available() ? [url('/admin/system/domain'), __('Domain'), 'globe'] : null,
         'branding' => \Core\Branding::canEdit() ? [url('/admin/system/branding'), __('Branding & Support'), 'paint-brush'] : null,
+        'editor-profile' => can('system.manage') ? [url('/admin/system/editor-profile'), __('Editor-Profile'), 'pencil-simple'] : null,
         'fonts' => \Core\Fonts::canManage() ? [url('/admin/system/fonts'), __('Schriften'), 'text-t'] : null,
         'aufgaben' => \Core\Cron::canManage() ? [url('/admin/system/aufgaben'), __('Geplante Aufgaben'), 'clock-countdown'] : null,
         'integritaet' => can('system.manage') ? [url('/admin/system/integritaet'), __('Integrität'), 'shield-check'] : null,

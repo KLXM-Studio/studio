@@ -81,7 +81,7 @@ const RichKeys = Extension.create({
   addKeyboardShortcuts() {
     return {
       'Shift-Enter': () => this.editor.commands.setHardBreak(),
-      'Mod-Shift-h': () => this.editor.commands.toggleHighlight(),
+      'Mod-Shift-h': () => !!this.editor.commands.toggleHighlight?.(),   // nur mit Werkzeug „Markieren“ (Profil)
       // Enter in einer leeren Zeile mit Absatzstil (Hinweis, Tipp, Achtung, Hervorgehoben …) beendet den Stil – so kommt man
       // aus einer Box wieder heraus; nach „Hervorgehoben“ ist schon die nächste Zeile normal (Einstieg)
       Enter: () => {
@@ -116,22 +116,35 @@ const ForeignMarks = Extension.create({
   },
 });
 
-function extensions(mode, mount = false) {
+/**
+ * Erweiterungen je Modus und Editor-Profil (tools: Werkzeuge aus Core\EditorProfiles; null = alle). Was das Profil nicht
+ * erlaubt, kennt der Editor gar nicht – auch nicht per Tastenkürzel oder Einfügen (der Server entfernt es ohnehin).
+ */
+function extensions(mode, mount = false, tools = null, headings = [2, 3, 4]) {
   const inline = mode === 'inline';
+  const has = k => !tools || tools.includes(k);
+  const ul = has('bullet') || has('checklist'), ol = has('ordered');
+  const levels = has('heading') ? headings.filter(l => [2, 3, 4].includes(l)) : [];
   return [
     StarterKit.configure({
       document: inline ? false : undefined,
-      heading: inline ? false : { levels: [2, 3, 4] },
-      blockquote: inline ? false : undefined,
-      bulletList: inline ? false : undefined,
-      orderedList: inline ? false : undefined,
-      listItem: inline ? false : undefined,
-      listKeymap: inline ? false : undefined,
+      heading: inline || !levels.length ? false : { levels },
+      blockquote: inline || !has('quote') ? false : undefined,
+      bulletList: inline || !ul ? false : undefined,
+      orderedList: inline || !ol ? false : undefined,
+      listItem: inline || !(ul || ol) ? false : undefined,
+      listKeymap: inline || !(ul || ol) ? false : undefined,
+      bold: has('bold') ? undefined : false,
+      italic: has('italic') ? undefined : false,
       code: false, codeBlock: false, strike: false, underline: false, horizontalRule: false, link: false, trailingNode: false,
     }),
     ...(inline ? [OneLine, InlineKeys] : [RichKeys]),
-    Classes, TextColor, CmsLink,
-    Highlight.configure({ multicolor: false }), Subscript, Superscript,
+    Classes,
+    ...(has('color') ? [TextColor] : []),
+    ...(has('link') ? [CmsLink] : []),
+    ...(has('mark') ? [Highlight.configure({ multicolor: false })] : []),
+    ...(has('subscript') ? [Subscript] : []),
+    ...(has('superscript') ? [Superscript] : []),
     ...(mount ? [ForeignMarks] : []),
   ];
 }
@@ -173,7 +186,7 @@ export function create(el, opts = {}) {
   const editor = new Editor({
     element: opts.mount ? { mount: el } : el,
     injectCSS: false,   // CSP der Website: keine <style>-Elemente – Regeln in admin.css / editor.css
-    extensions: extensions(mode, !!opts.mount),
+    extensions: extensions(mode, !!opts.mount, opts.tools || null, opts.headings || [2, 3, 4]),
     content: start,
     editorProps: {
       attributes: { class: 'tt-area' + (mode === 'inline' ? ' tt-inline' : ''), role: 'textbox', 'aria-multiline': mode === 'inline' ? 'false' : 'true', ...(opts.label ? { 'aria-label': opts.label } : {}) },
@@ -210,22 +223,31 @@ export function create(el, opts = {}) {
       const lc = listClass();
       const para = editor.isActive('paragraph') ? editor.getAttributes('paragraph').class || '' : '';
       const heading = [2, 3, 4].find(l => editor.isActive('heading', { level: l }));
+      const attr = (n, a) => (editor.schema.marks[n] || editor.schema.nodes[n] ? editor.getAttributes(n)[a] || '' : '');   // Profil: Mark fehlt evtl.
       return {
         list: listNode() === 'bulletList' ? 'UL' : listNode() === 'orderedList' ? 'OL' : '',
         listClass: lc,
         check: listNode() === 'bulletList' && lc.split(/\s+/).includes('check'),
         quote: editor.isActive('blockquote'),
         heading: heading ? 'h' + heading : '',
-        headingClass: heading ? editor.getAttributes('heading').class || '' : '',
+        headingClass: heading ? attr('heading', 'class') : '',
         paragraphClass: para,
         bold: editor.isActive('bold'), italic: editor.isActive('italic'), mark: editor.isActive('highlight'),
         superscript: editor.isActive('superscript'), subscript: editor.isActive('subscript'),
-        link: editor.isActive('link'), linkClass: editor.getAttributes('link').class || '',
-        color: editor.getAttributes('textColor').color || '',
+        link: editor.isActive('link'), linkClass: attr('link', 'class'),
+        color: attr('textColor', 'color'),
       };
     },
     /** Befehle der Leiste (data-cmd aus _rte.js) */
     exec(cmd) {
+      try {
+        return this._run(cmd);
+      } catch (e) {
+        if (e instanceof TypeError) return false;   // Befehl gehört zu einem Werkzeug, das das Profil nicht hat
+        throw e;
+      }
+    },
+    _run(cmd) {
       if (cmd === 'bold') return ch().toggleBold().run();
       if (cmd === 'italic') return ch().toggleItalic().run();
       if (cmd === 'mark') return ch().toggleHighlight().run();
