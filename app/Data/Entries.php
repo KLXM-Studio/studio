@@ -480,6 +480,7 @@ final class Entries
             }
             if ($f['type'] === 'media') $def['accept'] = 'visual';   // Medienfelder: Bild oder Video (Media::visual)
             if ($f['type'] === 'mediatext') $def['sections'] = !empty($f['sections']);   // „Mehrere Abschnitte“
+            if ($f['type'] === 'richtext' && !empty($f['profile'])) $def['profile'] = (string) $f['profile'];   // Editor-Profil
             if ($f['type'] === \Core\Hotspots::TYPE) $def['image_field'] = (string) \Core\Hotspots::imageField($table, $f);   // Marker-Editor: Bild des Eintrags
             if (\Core\Combo::is($f['type'])) $def = \Core\Combo::schema($f, $table) + $def;
             if ($f['type'] === EntryBlocks::TYPE) $def['blocks'] = (array) ($f['blocks'] ?? []);   // erlaubte Blocktypen   // Kombifeld: Eingabe als Wiederholer mit festen Unterfeldern

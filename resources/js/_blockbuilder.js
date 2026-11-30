@@ -66,6 +66,8 @@ export function initBlockBuilder() {
     $('[data-p=half]', li).checked = f.width === 'half';
     $('[data-p=options]', li).value = optsText(f.options);
     $('[data-p=max]', li).value = f.max || '';
+    const pr = $('[data-p=profile]', li);
+    if (pr) pr.value = f.profile || '';
     $('[data-p=help]', li).value = f.help || '';
     $('[data-p=item_label]', li).value = f.item_label || '';
     $('[data-p=max_items]', li).value = f.max_items || '';
@@ -101,6 +103,7 @@ export function initBlockBuilder() {
       if (g('help').value.trim()) f.help = g('help').value.trim();
       if (f.type === 'select') f.options = g('options').value;
       if (['text', 'textarea', 'inline'].includes(f.type) && +g('max').value > 0) f.max = +g('max').value;
+      if (['richtext', 'inline'].includes(f.type) && g('profile')?.value) f.profile = g('profile').value;   // Editor-Profil
       if (f.type === 'repeater') {
         f.item_label = g('item_label').value.trim();
         if (+g('max_items').value > 0) f.max_items = +g('max_items').value;

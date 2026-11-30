@@ -288,6 +288,9 @@ $cfg = [
         <label class="f-check"><input type="checkbox" data-p="half"> <span><?= e(__('Halbe Breite')) ?></span></label>
       </div>
       <div class="dt-field__extra" data-show="select"><label class="dt-in"><span><?= e(__('Auswahlmöglichkeiten (eine pro Zeile, optional „kurzname=Text“)')) ?></span><textarea data-p="options" rows="3"></textarea></label></div>
+      <div class="dt-field__extra" data-show="richtext inline"><label class="dt-in"><span><?= e(__('Editor-Profil')) ?></span><select data-p="profile">
+        <?php foreach (\Core\EditorProfiles::all() as $pk => $pp): ?><option value="<?= e($pk === \Core\EditorProfiles::DEFAULT ? '' : $pk) ?>"><?= e($pp['label']) ?></option><?php endforeach; ?>
+      </select></label></div>
       <div class="dt-field__extra" data-show="text textarea inline"><label class="dt-in dt-in--small"><span><?= e(__('Höchstlänge (Zeichen)')) ?></span><input type="number" data-p="max" min="0" max="5000"></label></div>
       <div class="dt-field__extra dt-group" data-show="repeater">
         <fieldset class="dt-group__subs"><legend><?= e(__('Unterfelder je Eintrag')) ?></legend>

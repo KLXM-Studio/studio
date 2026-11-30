@@ -521,6 +521,8 @@ final class Tables
             if ($type === 'mediatext') $def['sections'] = !empty($f['sections']);
             // Inhaltsblöcke: erlaubte Blocktypen (leer = Inhalt und Medien des Kits)
             if ($type === 'blocks') $def['blocks'] = array_values(array_intersect(array_keys(EntryBlocks::choices()), array_map('strval', (array) ($f['blocks'] ?? []))));
+            // Formatierter Text: Editor-Profil (Core\EditorProfiles; leer = Standard)
+            if ($type === 'richtext' && ($pr = \Core\EditorProfiles::key((string) ($f['profile'] ?? ''))) !== '' && $pr !== \Core\EditorProfiles::DEFAULT) $def['profile'] = $pr;
             // IBAN: in Listen und Ausgaben maskieren (Standard: an)
             if ($type === 'iban') $def['mask'] = !array_key_exists('mask', $f) || !empty($f['mask']);
             // Wiederholbare Gruppe: Unterfelder, Anzahl, Beschriftungen

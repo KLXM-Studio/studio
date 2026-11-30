@@ -175,6 +175,13 @@ $type = $f['type'] ?? 'text';
           ? __('Geprüft wird der Inhalt der Datei, nicht nur die Endung; Word-Dateien mit Makros (DOCM) werden abgelehnt. Leer = Grenze der Tabelle; mehr als die Tabelle erlaubt, geht nicht. Dateien werden nur bei Zustellung per E-Mail angenommen – als Anhang bzw. versiegelt.')
           : __('Gilt für Uploads über das öffentliche Formular; geprüft wird der Inhalt der Datei, nicht nur die Endung. Leer = Grenze der Tabelle; mehr als die Tabelle erlaubt, geht nicht. Word und OpenDocument gibt es nur in Eingangs-Tabellen (Zustellung per E-Mail) – die Mediathek speichert sie nicht.')) ?></p>
     </div>
+    <div class="dt-field__extra" data-show-for="richtext">
+      <label class="dt-in"><span><?= e(__('Editor-Profil')) ?></span>
+        <select name="<?= $n ?>[profile]" aria-describedby="<?= $fid ?>-ph">
+          <?php foreach (\Core\EditorProfiles::all() as $pk => $pp): ?><option value="<?= e($pk === \Core\EditorProfiles::DEFAULT ? '' : $pk) ?>"<?= ($f['profile'] ?? '') === ($pk === \Core\EditorProfiles::DEFAULT ? '' : $pk) ? ' selected' : '' ?>><?= e($pp['label']) ?></option><?php endforeach; ?>
+        </select></label>
+      <p class="f-help" id="<?= $fid ?>-ph"><?= e(__('Welche Werkzeuge die Redaktion in diesem Feld hat. Profile verwalten Sie unter System → Editor-Profile.')) ?></p>
+    </div>
     <div class="dt-field__extra" data-show-for="mediatext">
       <input type="hidden" name="<?= $n ?>[sections]" value="0">
       <label class="f-check"><input type="checkbox" name="<?= $n ?>[sections]" value="1"<?= !empty($f['sections']) ? ' checked' : '' ?>> <span><?= e(__('Mehrere Abschnitte (je mit Zwischenüberschrift)')) ?></span></label>

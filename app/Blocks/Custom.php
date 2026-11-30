@@ -338,6 +338,8 @@ final class Custom
             if (($f['width'] ?? '') === 'half') $row['width'] = 'half';
             if (in_array($type, ['text', 'textarea', 'inline'], true) && (int) ($f['max'] ?? 0) > 0) $row['max'] = min(5000, (int) $f['max']);
             if ($type === 'textarea') $row['rows'] = max(2, min(12, (int) ($f['rows'] ?? 3)));
+            // Editor-Profil (Core\EditorProfiles; leer = Standard)
+            if (in_array($type, ['richtext', 'inline'], true) && ($pr = \Core\EditorProfiles::key((string) ($f['profile'] ?? ''))) !== '' && $pr !== \Core\EditorProfiles::DEFAULT) $row['profile'] = $pr;
             if ($type === 'select') {
                 $opts = [];
                 $raw = $f['options'] ?? [];
