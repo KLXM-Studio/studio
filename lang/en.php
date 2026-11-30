@@ -10733,6 +10733,7 @@ return [
     'Vorlage übernommen' => 'Template applied',
     '{name} verschoben' => '{name} moved',
     // Editor-Profile: Baukasten als Leiste
+    '{n} / {max} Zeichen' => '{n} / {max} characters',
     'In die Leiste ziehen – oder anklicken: dann kommt es an die zuletzt angeklickte Gruppe (bzw. ins Menü „⋯“). „Trenner“ zwischen zwei Knöpfe ziehen teilt eine Gruppe. Tabellen und Bild/Video nur bewusst einschalten.' => 'Drag into the toolbar – or click: the tool then goes to the group clicked last (or into the “⋯” menu). Drag “Separator” between two buttons to split a group. Enable tables and image/video deliberately.',
     'So sieht die Leiste im Editor aus. Werkzeuge an ihren Platz ziehen; auf einen Trenner oder ans Ende ziehen beginnt eine neue Gruppe; zurück in die Liste ziehen entfernt. Tastatur: Pfeile wählen, Alt + Pfeil verschiebt, Alt + Enter neue Gruppe, Entf entfernt.' => 'This is how the toolbar looks in the editor. Drag tools into place; dropping on a separator or at the end starts a new group; dragging back into the list removes. Keyboard: arrows select, Alt + arrow moves, Alt + Enter new group, Delete removes.',
     'Trenner' => 'Separator',

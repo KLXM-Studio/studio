@@ -1125,12 +1125,20 @@ function mediaBubble(area, st) {
 function askText(label, value, returnFocus, hint = '') {
   return new Promise(resolve => {
     const dlg = d.createElement('dialog');
-    dlg.className = 'adm-dialog adm-dialog--small rte-numdlg';
-    dlg.innerHTML = `<form method="dialog"><label class="rte-numdlg__l">${esc(label)} <input type="text" maxlength="300" value="${esc(value || '')}"></label>`
-      + (hint ? `<p class="rte-numdlg__h">${esc(hint)}</p>` : '')
+    const MAX = 300;
+    const uid = 'rte-txt-' + Math.random().toString(36).slice(2, 8);
+    dlg.className = 'adm-dialog adm-dialog--small rte-numdlg rte-txtdlg';
+    // Volle Breite, Hinweis und Zähler am Feld (aria-describedby)
+    dlg.innerHTML = `<form method="dialog"><label class="rte-numdlg__l" for="${uid}">${esc(label)}</label>`
+      + `<input id="${uid}" class="rte-txtdlg__in" type="text" maxlength="${MAX}" value="${esc(value || '')}" aria-describedby="${uid}-h ${uid}-n" autocomplete="off">`
+      + `<p class="rte-txtdlg__meta"><span id="${uid}-h">${esc(hint)}</span><span id="${uid}-n" class="rte-txtdlg__n" aria-live="polite"></span></p>`
       + `<p class="rte-numdlg__b"><button type="button" class="adm-btn" value="cancel">${esc(t('Abbrechen'))}</button> <button class="adm-btn adm-btn--primary" value="ok">${esc(t('Übernehmen'))}</button></p></form>`;
     layerBox().append(dlg);
     const inp = dlg.querySelector('input');
+    const n = dlg.querySelector('.rte-txtdlg__n');
+    const count = () => { n.textContent = t('{n} / {max} Zeichen', { n: inp.value.length, max: MAX }); };
+    inp.addEventListener('input', count);
+    count();
     let res = null;
     dlg.querySelector('[value=cancel]').addEventListener('click', () => dlg.close());
     dlg.querySelector('form').addEventListener('submit', () => { res = inp.value; });

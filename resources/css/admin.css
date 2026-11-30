@@ -4333,3 +4333,10 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 .epb-frame{display:flex;flex-direction:column;align-items:stretch;width:fit-content;max-width:100%;min-width:0}
 .epb-frame .epb-strip{width:auto;max-width:100%;box-sizing:border-box}
 .epb-frame .epb-menu{align-self:flex-end;max-width:100%}
+/* Text-Dialog (Bildunterschrift u. a., _rte.js askText): Feld über die volle Breite, Hinweis + Zähler darunter */
+.rte-txtdlg{width:min(560px,calc(100vw - 32px))}
+.rte-txtdlg form{gap:8px}
+.rte-txtdlg .rte-txtdlg__in{width:100%;box-sizing:border-box;min-height:42px;padding:8px 12px;font:inherit;font-size:15px}
+.rte-txtdlg__meta{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0;font-size:13px;color:var(--adm-t2,#59616B)}
+.rte-txtdlg__n{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rte-txtdlg .rte-numdlg__b{margin-top:8px}
