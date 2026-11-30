@@ -60,6 +60,16 @@ $__sample = $vars['blocks_page'] ?? null;
     <li><b>Tastatur:</b> <kbd>⌘</kbd>/<kbd>Strg</kbd>+<kbd>B</kbd> fett, +<kbd>I</kbd> kursiv, +<kbd>K</kbd> Link, +<kbd>Umschalt</kbd>+<kbd>H</kbd> Marker. <kbd>Alt</kbd>+<kbd>F10</kbd> springt vom Text in die Leiste, <kbd>←</kbd>/<kbd>→</kbd> wandern dort, <kbd>↓</kbd> oder <kbd>Enter</kbd> öffnet ein Menü, <kbd>Esc</kbd> führt zurück in den Text.</li>
   </ul>
 
+  <h3 id="text-formatieren">Mehr Werkzeuge: Links, Listen, Tabellen, Bilder</h3>
+  <p>In Feldern mit formatiertem Text erscheint eine Leiste – im Formular oben am Feld, auf der Website schwebend über dem Text. Welche Werkzeuge sie zeigt, bestimmt das <b>Editor-Profil</b> des Felds: ein Kurztext bekommt vielleicht nur Fett, Kursiv und Link, ein langer Artikel auch Überschriften, Listen und Kästen.</p>
+  <ul>
+    <li><b>Link:</b> Text markieren, Link-Knopf oder <kbd>⌘</kbd>/<kbd>Strg</kbd>+<kbd>K</kbd>. Steht der Cursor in einem Link, zeigt eine kleine Leiste das Ziel – zum Öffnen, Bearbeiten oder Entfernen.</li>
+    <li><b>Nummerierte Liste:</b> unter <b>⋯</b> lassen sich die Zählweise (1, a, A, i, I) und die Startnummer einstellen, etwa um eine Aufzählung nach einem Bild fortzusetzen.</li>
+    <li><b>Tabellen</b> (nur wenn das Profil sie erlaubt): Tabellen-Knopf → „Tabelle einfügen“, dann mit <kbd>Tab</kbd> von Zelle zu Zelle. Im selben Menü: Zeilen und Spalten ergänzen oder löschen, Zellen verbinden, erste Zeile als Kopf. <b>„Besucher können sortieren“</b> macht die Spaltenköpfe klickbar; <b>„Auf dem Handy als Karten“</b> zeigt jede Zeile auf schmalen Bildschirmen als Karte mit den Spaltennamen. Breite Tabellen lassen sich auf der Website waagerecht scrollen. Tipp: Tabellen aus Excel oder Word einfach einfügen.</li>
+    <li><b>Bild oder Video</b> (nur wenn das Profil es erlaubt): Knopf → Datei aus der Mediathek wählen; anschließend im selben Menü ausrichten (normal, links oder rechts mit Textumfluss, breit). Der Alternativtext kommt aus der Mediathek. Für Bildstrecken und Gestaltung bleiben die Blöcke der richtige Weg.</li>
+    <li><b>HTML-Quelltext</b> (unter <b>⋯</b>, in Formularfeldern): zeigt den Text als HTML. Was Studio nicht erlaubt (etwa Skripte oder fremde Stile), fällt beim Zurückwechseln und Speichern weg.</li>
+  </ul>
+
   <h3 id="markdown">Markdown einfügen und importieren</h3>
   <p>Texte aus Markdown-Dateien, Notiz-Apps oder von der KI (z.&nbsp;B. <code>## Überschrift</code>, <code>- Punkt</code>, <code>**fett**</code>) müssen Sie nicht von Hand formatieren:</p>
   <ul>
@@ -181,13 +191,3 @@ $__sample = $vars['blocks_page'] ?? null;
     <li>Menüpunkt entfernen: Haken wieder herausnehmen. <b>Veröffentlichen</b> nicht vergessen.</li>
   </ol>
   <div class="doc-note doc-note--warn"><strong>Vor dem Verlassen speichern</strong><p>Der Browser warnt, wenn ungespeicherte Änderungen vorliegen. Der Status in der Leiste zeigt „Ungespeichert“, bis Sie speichern; „Abbrechen“ fragt vorher nach.</p></div>
-
-  <h3 id="text-formatieren">Text formatieren</h3>
-  <p>In Feldern mit formatiertem Text erscheint eine Leiste – im Formular oben am Feld, auf der Website schwebend über dem Text. Welche Werkzeuge sie zeigt, bestimmt das <b>Editor-Profil</b> des Felds: ein Kurztext bekommt vielleicht nur Fett, Kursiv und Link, ein langer Artikel auch Überschriften, Listen und Kästen.</p>
-  <ul>
-    <li><b>Link:</b> Text markieren, Link-Knopf oder <kbd>⌘</kbd>/<kbd>Strg</kbd>+<kbd>K</kbd>. Steht der Cursor in einem Link, zeigt eine kleine Leiste das Ziel – zum Öffnen, Bearbeiten oder Entfernen.</li>
-    <li><b>Nummerierte Liste:</b> unter <b>⋯</b> lassen sich die Zählweise (1, a, A, i, I) und die Startnummer einstellen, etwa um eine Aufzählung nach einem Bild fortzusetzen.</li>
-    <li><b>Tabellen</b> (nur wenn das Profil sie erlaubt): Tabellen-Knopf → „Tabelle einfügen“, dann mit <kbd>Tab</kbd> von Zelle zu Zelle. Im selben Menü: Zeilen und Spalten ergänzen oder löschen, Zellen verbinden, erste Zeile als Kopf. <b>„Besucher können sortieren“</b> macht die Spaltenköpfe klickbar; <b>„Auf dem Handy als Karten“</b> zeigt jede Zeile auf schmalen Bildschirmen als Karte mit den Spaltennamen. Breite Tabellen lassen sich auf der Website waagerecht scrollen. Tipp: Tabellen aus Excel oder Word einfach einfügen.</li>
-    <li><b>Bild oder Video</b> (nur wenn das Profil es erlaubt): Knopf → Datei aus der Mediathek wählen; anschließend im selben Menü ausrichten (normal, links oder rechts mit Textumfluss, breit). Der Alternativtext kommt aus der Mediathek. Für Bildstrecken und Gestaltung bleiben die Blöcke der richtige Weg.</li>
-    <li><b>HTML-Quelltext</b> (unter <b>⋯</b>, in Formularfeldern): zeigt den Text als HTML. Was Studio nicht erlaubt (etwa Skripte oder fremde Stile), fällt beim Zurückwechseln und Speichern weg.</li>
-  </ul>
