@@ -94,7 +94,8 @@ final class EditorProfilesController extends AdminController
         $this->guard($r);
         $raw = $r->str('json');
         $f = $r->files['file'] ?? null;
-        if (is_array($f) && ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && ($f['size'] ?? 0) < 512000) $raw = (string) file_get_contents($f['tmp_name']);
+        if (is_array($f) && ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && ($f['size'] ?? 0) < 512000
+            && is_uploaded_file((string) ($f['tmp_name'] ?? ''))) $raw = (string) file_get_contents((string) $f['tmp_name']);
         $data = json_decode($raw, true);
         $list = is_array($data) ? ($data['profiles'] ?? $data) : null;
         if (!is_array($list) || !$list) return $this->back(self::BASE, 'error', __('Keine Profile in den Daten gefunden.'));

@@ -252,6 +252,11 @@
       <code><![CDATA[$dir . '/' . $key . '.md']]></code>
     </TaintedFile>
   </file>
+  <file src="../../app/Http/Controllers/Admin/EditorProfilesController.php">
+    <TaintedFile>
+      <code><![CDATA[(string) $f['tmp_name']]]></code>
+    </TaintedFile>
+  </file>
   <file src="../../app/Http/Controllers/Admin/BlockController.php">
     <TaintedFile>
       <code><![CDATA[$f['tmp_name']]]></code>
