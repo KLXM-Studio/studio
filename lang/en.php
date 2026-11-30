@@ -10732,4 +10732,16 @@ return [
     'Leiste durch die Vorlage ersetzen?' => 'Replace the toolbar with the template?',
     'Vorlage übernommen' => 'Template applied',
     '{name} verschoben' => '{name} moved',
+    // Editor-Profile: Baukasten als Leiste
+    'In die Leiste ziehen – oder anklicken: dann kommt es an die zuletzt angeklickte Gruppe (bzw. ins Menü „⋯“). „Trenner“ zwischen zwei Knöpfe ziehen teilt eine Gruppe. Tabellen und Bild/Video nur bewusst einschalten.' => 'Drag into the toolbar – or click: the tool then goes to the group clicked last (or into the “⋯” menu). Drag “Separator” between two buttons to split a group. Enable tables and image/video deliberately.',
+    'So sieht die Leiste im Editor aus. Werkzeuge an ihren Platz ziehen; auf einen Trenner oder ans Ende ziehen beginnt eine neue Gruppe; zurück in die Liste ziehen entfernt. Tastatur: Pfeile wählen, Alt + Pfeil verschiebt, Alt + Enter neue Gruppe, Entf entfernt.' => 'This is how the toolbar looks in the editor. Drag tools into place; dropping on a separator or at the end starts a new group; dragging back into the list removes. Keyboard: arrows select, Alt + arrow moves, Alt + Enter new group, Delete removes.',
+    'Trenner' => 'Separator',
+    'Hierher ziehen: neue Gruppe' => 'Drop here: new group',
+    'neue Gruppe' => 'new group',
+    'Seltenes hierher ziehen (nur Knöpfe)' => 'Drag less frequent tools here (buttons only)',
+    'Aufbau' => 'Structure',
+    'Zwischen zwei Knöpfe ziehen teilt die Gruppe; Klick beginnt eine neue Gruppe am Ende' => 'Dragging between two buttons splits the group; a click starts a new group at the end',
+    'Neue Gruppe am Ende – jetzt Werkzeuge anklicken' => 'New group at the end – now click tools',
+    'Neue Gruppe nach {name}' => 'New group after {name}',
+    'Gruppe geteilt' => 'Group split',
 ];

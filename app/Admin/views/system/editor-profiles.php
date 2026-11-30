@@ -95,7 +95,7 @@ $origin = fn(array $p): string => match (true) {
         <input type="hidden" name="layout" value="<?= e(json_encode(['toolbar' => $edit['toolbar'], 'more' => $edit['more']], JSON_UNESCAPED_UNICODE)) ?>" data-epb-value>
         <script type="application/json" id="epb-data"><?= json_encode(['catalog' => EditorProfiles::catalog(), 'templates' => EditorProfiles::templates()], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
         <div class="epb-head">
-          <p class="epb-hint" id="epb-hint"><?= e(__('Gruppe anklicken, dann Werkzeuge unten anklicken oder hineinziehen. Tastatur: Alt + ←/→ verschiebt, Entf entfernt.')) ?></p>
+          <p class="epb-hint" id="epb-hint"><?= e(__('So sieht die Leiste im Editor aus. Werkzeuge an ihren Platz ziehen; auf einen Trenner oder ans Ende ziehen beginnt eine neue Gruppe; zurück in die Liste ziehen entfernt. Tastatur: Pfeile wählen, Alt + Pfeil verschiebt, Alt + Enter neue Gruppe, Entf entfernt.')) ?></p>
           <p class="epb-tpl" role="group" aria-label="<?= e(__('Vorlage')) ?>"><span><?= e(__('Vorlage:')) ?></span>
             <button type="button" class="adm-btn adm-btn--small" data-epb-tpl="minimal"><?= e(__('Minimal')) ?></button>
             <button type="button" class="adm-btn adm-btn--small" data-epb-tpl="standard"><?= e(__('Standard')) ?></button>
@@ -103,7 +103,7 @@ $origin = fn(array $p): string => match (true) {
         </div>
         <div class="epb-bar" data-epb-bar aria-describedby="epb-hint"></div>
         <h3 class="epb-sub"><?= e(__('Werkzeuge')) ?></h3>
-        <p class="f-help"><?= e(__('Ein Klick fügt das Werkzeug in die markierte Gruppe ein (verwendete Werkzeuge wandern dorthin), Ziehen geht auch. Tabellen und Bild/Video nur bewusst einschalten.')) ?></p>
+        <p class="f-help"><?= e(__('In die Leiste ziehen – oder anklicken: dann kommt es an die zuletzt angeklickte Gruppe (bzw. ins Menü „⋯“). „Trenner“ zwischen zwei Knöpfe ziehen teilt eine Gruppe. Tabellen und Bild/Video nur bewusst einschalten.')) ?></p>
         <div class="epb-palette" data-epb-palette></div>
       </div>
     </section>
