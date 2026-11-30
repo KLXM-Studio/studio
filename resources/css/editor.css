@@ -460,3 +460,11 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .ProseMirror figure.rt-media.rt-right{float:right;width:40%;margin:.3em 0 .8em 1.2em}
 .ProseMirror figure.rt-media.ProseMirror-selectednode img{outline:3px solid Highlight;outline-offset:2px}
 .ProseMirror::after{content:"";display:table;clear:both}
+/* Ausrichtung beim Bearbeiten (Ausgabe: css/rich-align.css) */
+.ProseMirror .ta-center,.rte-area .ta-center{text-align:center}
+.ProseMirror .ta-right,.rte-area .ta-right{text-align:right}
+.ProseMirror .ta-justify,.rte-area .ta-justify{text-align:justify}
+.ProseMirror figure.rt-media.rt-center{margin-inline:auto}
+.ProseMirror figure.rt-media.rt-size-s{width:33%}
+.ProseMirror figure.rt-media.rt-size-m{width:50%}
+.ProseMirror figure.rt-media figcaption{margin-top:.4em;font-size:.875em;opacity:.8}

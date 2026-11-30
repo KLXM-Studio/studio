@@ -21,17 +21,31 @@ import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table
 import { Plugin } from '@tiptap/pm/state';
 import { DOMSerializer } from '@tiptap/pm/model';
 
-// Klassen an Absätzen, Überschriften und Listen (Kit-Formate: Core\TextFormats) – genau ein Attribut „class“
+// Klassen an Absätzen, Überschriften und Listen (Kit-Formate: Core\TextFormats) – genau ein Attribut „class“.
+// Option alignCenter: Kit-Stil „Zentriert“ (t-center) wird zur Ausrichtung (Profil mit Werkzeug „Ausrichtung“)
 const Classes = Extension.create({
   name: 'cmsClasses',
+  addOptions() { return { alignCenter: false }; },
   addGlobalAttributes() {
+    const conv = this.options.alignCenter;
     return [{
       types: ['paragraph', 'heading', 'bulletList', 'orderedList', 'table'],
       attributes: {
         class: {
           default: null,
-          parseHTML: el => (el.getAttribute('class') || '').trim() || null,
+          // ohne Ausrichtung (ta-*): die hat ein eigenes Attribut
+          parseHTML: el => (el.getAttribute('class') || '').split(/\s+/).filter(c => c && !c.startsWith('ta-') && !(conv && c === 't-center')).join(' ') || null,
           renderHTML: a => (a.class ? { class: a.class } : {}),
+        },
+      },
+    }, {
+      // Ausrichtung (Werkzeug „Ausrichtung“): Klasse ta-center|ta-right|ta-justify zusätzlich zum Stil des Kits
+      types: ['paragraph', 'heading'],
+      attributes: {
+        align: {
+          default: null,
+          parseHTML: el => ([...el.classList].find(c => /^ta-(center|right|justify)$/.test(c)) || '').slice(3) || (conv && el.classList.contains('t-center') ? 'center' : null),
+          renderHTML: a => (a.align ? { class: 'ta-' + a.align } : {}),
         },
       },
     }];
@@ -136,14 +150,18 @@ const CmsMedia = Node.create({
     return {
       id: { default: null, parseHTML: el => +el.getAttribute('data-media') || null, renderHTML: a => ({ 'data-media': a.id }) },
       kind: { default: 'image', parseHTML: el => (el.getAttribute('data-kind') === 'video' ? 'video' : 'image'), renderHTML: a => ({ 'data-kind': a.kind }) },
-      align: { default: null, parseHTML: el => (el.className.match(/\brt-(left|right|wide)\b/) || [])[1] || null, renderHTML: a => ({ class: 'rt-media' + (a.align ? ' rt-' + a.align : '') }) },
+      align: { default: null, parseHTML: el => (el.className.match(/\brt-(left|center|right|wide)\b/) || [])[1] || null,
+        renderHTML: a => ({ class: 'rt-media' + (a.align ? ' rt-' + a.align : '') + (a.size && a.align !== 'wide' ? ' rt-size-' + a.size : '') }) },
+      size: { default: null, parseHTML: el => (el.className.match(/\brt-size-(s|m)\b/) || [])[1] || null, rendered: false },
+      caption: { default: '', parseHTML: el => el.querySelector('figcaption')?.textContent.trim() || '', rendered: false },
       thumb: { default: '', parseHTML: el => el.querySelector('img')?.getAttribute('src') || '', rendered: false },
       alt: { default: '', parseHTML: el => el.querySelector('img')?.getAttribute('alt') || '', rendered: false },
     };
   },
   parseHTML() { return [{ tag: 'figure[data-media]' }]; },
   renderHTML({ node, HTMLAttributes }) {
-    return ['figure', HTMLAttributes, ['img', { src: node.attrs.thumb || '', alt: node.attrs.alt || '' }]];
+    const img = ['img', { src: node.attrs.thumb || '', alt: node.attrs.alt || '' }];
+    return node.attrs.caption ? ['figure', HTMLAttributes, img, ['figcaption', {}, node.attrs.caption]] : ['figure', HTMLAttributes, img];
   },
   // Ansicht im Editor: fehlt die Vorschau oder ist sie veraltet (Cache-Name), holt sie die aktuelle aus der Mediathek –
   // nur die Anzeige, der gespeicherte Text bleibt unverändert
@@ -151,8 +169,11 @@ const CmsMedia = Node.create({
     return ({ node }) => {
       const dom = document.createElement('figure');
       const img = document.createElement('img');
+      const cap = document.createElement('figcaption');
       const paint = n => {
-        dom.className = 'rt-media' + (n.attrs.align ? ' rt-' + n.attrs.align : '');
+        dom.className = 'rt-media' + (n.attrs.align ? ' rt-' + n.attrs.align : '') + (n.attrs.size && n.attrs.align !== 'wide' ? ' rt-size-' + n.attrs.size : '');
+        cap.textContent = n.attrs.caption || '';
+        if (n.attrs.caption) dom.append(cap); else cap.remove();
         dom.dataset.media = n.attrs.id;
         dom.dataset.kind = n.attrs.kind;
         img.alt = n.attrs.alt || '';
@@ -171,7 +192,7 @@ const CmsMedia = Node.create({
       img.addEventListener('error', fresh);
       paint(node);
       if (node.attrs.thumb) img.src = node.attrs.thumb; else fresh();
-      dom.append(img);
+      dom.prepend(img);
       return {
         dom,
         update(n) { if (n.type.name !== 'cmsMedia' || n.attrs.id !== node.attrs.id) return false; paint(n); return true; },
@@ -200,7 +221,7 @@ function extensions(mode, mount = false, tools = null, headings = [2, 3, 4]) {
       code: false, codeBlock: false, strike: false, underline: false, horizontalRule: false, link: false, trailingNode: false,
     }),
     ...(inline ? [OneLine, InlineKeys] : [RichKeys]),
-    Classes,
+    Classes.configure({ alignCenter: has('align') && !!tools }),
     ...(has('color') ? [TextColor] : []),
     ...(has('link') ? [CmsLink] : []),
     ...(has('mark') ? [Highlight.configure({ multicolor: false })] : []),
@@ -323,6 +344,17 @@ export function create(el, opts = {}) {
   const adapter = {
     editor, mode,
     get html() { return htmlOf(editor, mode); },
+    /** Gewähltes Bild/Video ändern (Bildunterschrift, Austauschen) */
+    setMedia(attrs) {
+      if (!editor.isActive('cmsMedia')) return false;
+      return ch().updateAttributes('cmsMedia', attrs).run();
+    },
+    /** Lage des gewählten Bilds (Bild-Leiste) */
+    mediaRect() {
+      const { from } = editor.state.selection;
+      const n = editor.view.nodeDOM(from);
+      return n?.getBoundingClientRect?.() || null;
+    },
     /** Bild/Video einfügen (m aus CMSMedia.pick: id, kind, thumb, alt) */
     insertMedia(m) {
       if (!editor.schema.nodes.cmsMedia || !m?.id) return false;
@@ -351,6 +383,8 @@ export function create(el, opts = {}) {
         link: editor.isActive('link'), linkClass: attr('link', 'class'),
         table: !!editor.schema.nodes.table && editor.isActive('table'), tableClass: attr('table', 'class'),
         media: !!editor.schema.nodes.cmsMedia && editor.isActive('cmsMedia'), mediaAlign: editor.schema.nodes.cmsMedia ? attr('cmsMedia', 'align') : '',
+        mediaSize: editor.schema.nodes.cmsMedia ? attr('cmsMedia', 'size') : '', mediaCaption: editor.schema.nodes.cmsMedia ? attr('cmsMedia', 'caption') : '',
+        align: editor.isActive('heading') ? attr('heading', 'align') || 'left' : editor.isActive('paragraph') ? attr('paragraph', 'align') || 'left' : '',
         olType: editor.isActive('orderedList') ? attr('orderedList', 'type') || '1' : '', olStart: editor.isActive('orderedList') ? +(editor.getAttributes('orderedList').start || 1) : 0,
         headerRow: !!editor.schema.nodes.table && editor.isActive('table') && rowIsHeader(),
         color: attr('textColor', 'color'),
@@ -408,8 +442,12 @@ export function create(el, opts = {}) {
         return ch().updateAttributes(n, { class: hasClass(cls, n) ? null : cls }).run();
       }
       if (cmd.startsWith('table:')) return tableCmd(cmd.slice(6));
+      if (cmd.startsWith('align:')) { const v = cmd.slice(6); const a = v === 'left' ? null : v; return ch().updateAttributes('paragraph', { align: a }).updateAttributes('heading', { align: a }).run(); }
+      if (cmd === 'undo') return ch().undo().run();
+      if (cmd === 'redo') return ch().redo().run();
       if (cmd.startsWith('media:align:')) { const a = cmd.slice(12); return editor.isActive('cmsMedia') && ch().updateAttributes('cmsMedia', { align: a === 'none' ? null : a }).run(); }
       if (cmd === 'media:delete') return editor.isActive('cmsMedia') && ch().deleteSelection().run();
+      if (cmd.startsWith('media:size:')) { const v = cmd.slice(11); return editor.isActive('cmsMedia') && ch().updateAttributes('cmsMedia', { size: v === 'full' ? null : v }).run(); }
       if (cmd.startsWith('oltype:')) return editor.isActive('orderedList') && ch().updateAttributes('orderedList', { type: cmd.slice(7) === '1' ? null : cmd.slice(7) }).run();
       if (cmd.startsWith('olstart:')) return editor.isActive('orderedList') && ch().updateAttributes('orderedList', { start: Math.max(1, parseInt(cmd.slice(8), 10) || 1) }).run();
       if (cmd === 'indent') return ch().sinkListItem('listItem').run();

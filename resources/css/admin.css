@@ -4193,3 +4193,45 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 .ProseMirror figure.rt-media.ProseMirror-selectednode img{outline:3px solid Highlight;outline-offset:2px}
 .ProseMirror::after{content:"";display:table;clear:both}
 .ProseMirror figure.rt-media.is-missing img{outline:2px dashed #B42318}
+/* Ausrichtung beim Bearbeiten (Ausgabe: css/rich-align.css) */
+.ProseMirror .ta-center,.rte-area .ta-center{text-align:center}
+.ProseMirror .ta-right,.rte-area .ta-right{text-align:right}
+.ProseMirror .ta-justify,.rte-area .ta-justify{text-align:justify}
+/* Bild-Leiste (_rte.js mediaBubble) */
+.rte-bubble--media{padding:4px}
+.rte-bubble--media button[aria-pressed=true]{background:var(--adm-accent-subtle,#E3F1EF);color:var(--adm-accent,#0F6E68)}
+.rte-bubble--media button:disabled{opacity:.35;cursor:default}
+.rte-bubble__sep{width:1px;align-self:stretch;margin:4px 2px;background:var(--adm-line,#D5D8E2)}
+.rte-numdlg__h{margin:0;font-size:13px;color:var(--adm-t2,#59616B)}
+/* Bild im Editor: zentriert, Größe, Unterschrift */
+.ProseMirror figure.rt-media.rt-center{margin-inline:auto}
+.ProseMirror figure.rt-media.rt-size-s{width:33%}
+.ProseMirror figure.rt-media.rt-size-m{width:50%}
+.ProseMirror figure.rt-media figcaption{margin-top:.4em;font-size:.875em;opacity:.8}
+
+/* Menü „⋯“: Abschnitte als Spalten (viele Einträge), Zählweise als Knopfreihe (_rte.js barHtml) */
+.rte-menu__sec{display:grid;gap:0;align-content:start}
+.rte-menu > .rte-menu__sec+.rte-menu__sec,.rte-menu > .rte-narrow+.rte-menu__sec{border-top:1px solid var(--rte-border-soft,#E3E6EC);margin-top:4px;padding-top:2px}
+.rte-menu--cols{max-width:min(600px,calc(100vw - 24px))}
+@media (min-width:640px){
+  .rte-menu--cols{grid-template-columns:repeat(2,minmax(230px,1fr));column-gap:8px}
+  .rte-menu--cols > .rte-menu__sec+.rte-menu__sec{border-top:0;margin-top:0;padding-top:0}
+  .rte-menu--cols > .rte-narrow{grid-column:1/-1;display:none}
+  .rte-bar.is-tight .rte-menu--cols > .rte-narrow,.cms-inline-bar.is-tight .rte-menu--cols > .rte-narrow{display:block}
+}
+.rte-mi-row{display:flex;align-items:center;gap:2px;padding:4px 6px;flex-wrap:wrap}
+.rte-mi-row__l{display:inline-flex;width:24px;color:var(--rte-muted,#59616B)}
+.rte-mi-row__l .rte-icon{width:16px;height:16px}
+.rte-mi-row > button{min-width:30px;height:30px;padding:0 6px;border:1px solid var(--rte-border-soft,#E3E6EC);border-radius:6px;background:transparent;color:inherit;font:600 13px/1 var(--adm-font,system-ui);cursor:pointer}
+.rte-mi-row > button:hover,.rte-mi-row > button:focus-visible{background:var(--rte-hover,#EEF0F4)}
+.rte-mi-row > button[aria-checked=true]{background:var(--rte-accent-subtle,#E3F1EF);border-color:var(--rte-accent,#0F6E68);color:var(--rte-accent,#0F6E68)}
+.rte-mi-row > button[aria-disabled=true]{opacity:.4;cursor:default}
+.rte-mi-row > .rte-mi-row__start{margin-left:6px;border-style:dashed;font-weight:500}
+
+/* Zählweise-Reihe in Menüs: gegen die allgemeinen Menü-Knöpfe (.rte-bar/.cms-inline-bar .rte-menu button) */
+.rte-bar .rte-menu .rte-mi-row,.cms-inline-bar .rte-menu .rte-mi-row{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:3px;padding:4px 8px}
+.rte-bar .rte-menu .rte-mi-row > button,.cms-inline-bar .rte-menu .rte-mi-row > button{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:30px;height:30px;min-height:30px;padding:0 7px;border:1px solid var(--rte-border-soft,#E3E6EC);border-radius:6px;font:600 13px/1 var(--adm-font,system-ui)}
+.rte-bar .rte-menu .rte-mi-row > button[aria-checked=true],.cms-inline-bar .rte-menu .rte-mi-row > button[aria-checked=true]{background:var(--rte-accent-subtle,#E3F1EF);border-color:var(--rte-accent,#0F6E68);color:var(--rte-accent,#0F6E68)}
+.rte-bar .rte-menu .rte-mi-row > .rte-mi-row__start,.cms-inline-bar .rte-menu .rte-mi-row > .rte-mi-row__start{margin-left:6px;border-style:dashed;font-weight:500}
+.rte-bar .rte-menu .rte-mi-row > button[aria-checked]{grid-template-columns:none}
+.rte-bar .rte-menu .rte-mi-row > button::after,.cms-inline-bar .rte-menu .rte-mi-row > button::after{content:none;display:none}

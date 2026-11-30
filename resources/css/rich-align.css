@@ -1,0 +1,4 @@
+/* Ausrichtung im formatierten Text (Core\Sanitizer::ALIGN) – Null-Spezifität, Kit-Regeln gewinnen; eigene css/rich-align.css des Kits ersetzt sie */
+:where(.ta-center){text-align:center}
+:where(.ta-right){text-align:right}
+:where(.ta-justify){text-align:justify;hyphens:auto}

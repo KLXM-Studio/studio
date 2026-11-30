@@ -19,11 +19,16 @@ final class EditorProfilesSelfTest
         $all = EditorProfiles::all();
         $eq('Kern-Profile vorhanden', [isset($all['standard']), isset($all['einfach']), isset($all['minimal'])], [true, true, true]);
         foreach (EditorProfiles::core() as $name => $p) {
-            $eq("$name: keine Tabellen/Bilder/Videos ab Werk", array_values(array_intersect($p['tools'], EditorProfiles::OPT_IN)), []);
+            $n = EditorProfiles::normalize($p, $name);
+            $eq("$name: keine Tabellen/Bilder/Videos ab Werk", array_values(array_intersect($n['tools'], ['table', 'image', 'video'])), []);
         }
-        $eq('normalize: unbekannte Werkzeuge weg, Reihenfolge fest, Überschriften 2–4',
-            EditorProfiles::normalize(['tools' => ['link', 'quatsch', 'bold'], 'headings' => [1, 3, 9]], 'x'),
-            ['name' => 'x', 'label' => 'x', 'description' => '', 'tools' => ['bold', 'link'], 'headings' => [3]]);
+        $eq('Standard wie bisher: Fähigkeiten', EditorProfiles::get('standard')['tools'],
+            ['heading', 'styles', 'quote', 'align', 'bold', 'italic', 'mark', 'color', 'superscript', 'subscript', 'clear', 'bullet', 'ordered', 'checklist', 'listformats', 'link', 'linkformats', 'markdown', 'source', 'ai']);
+        $n = EditorProfiles::normalize(['toolbar' => [['bold', 'quatsch', 'bold'], [], ['link', 'table']], 'more' => ['style', 'clear', 'link'], 'headings' => [1, 3, 9]], 'x');
+        $eq('normalize: Leiste ohne Unbekanntes/Doppeltes, „⋯“ nur Knöpfe', [$n['toolbar'], $n['more'], $n['headings']], [[['bold'], ['link', 'table']], ['clear'], [3]]);
+        $eq('normalize: Fähigkeiten aus der Leiste', $n['tools'], ['bold', 'clear', 'link', 'linkformats', 'table']);
+        $eq('ältere Angabe tools → Leiste', EditorProfiles::normalize(['tools' => ['link', 'heading', 'bold', 'clear']], 'y')['toolbar'], [['style'], ['bold', 'clear'], ['link']]);
+        $eq('Ausrichtung: Fähigkeit', in_array('align', EditorProfiles::normalize(['toolbar' => [['alignCenter']]])['tools'], true), true);
         $eq('key', [EditorProfiles::key(' Mein Profil! '), EditorProfiles::key('news.kurz')], ['mein-profil-', 'news.kurz']);
         $eq('unbekanntes Profil → standard', EditorProfiles::get('gibtsnicht')['name'], 'standard');
 
@@ -69,6 +74,8 @@ final class EditorProfilesSelfTest
         $eq('Video nicht im Bild-Profil', Sanitizer::block('<figure class="rt-media" data-media="5" data-kind="video"><img src="/t.jpg" alt=""></figure>', 'selftest-img'), '');
         $eq('Vorschau lokal bleibt', Sanitizer::block('<figure class="rt-media" data-media="5" data-kind="image"><img src="/media/t.jpg" alt=""></figure>'), '<figure class="rt-media" data-media="5" data-kind="image"><img src="/media/t.jpg" alt=""></figure>');
         $eq('Ausgabe ohne Datei: Figur fällt weg', RichText::media('<figure class="rt-media" data-media="999999999" data-kind="image"><img src="" alt=""></figure>'), '');
+        $eq('Ausrichtung + Stil', Sanitizer::block('<p class="t-lead ta-center">a</p><h2 class="ta-right x">b</h2><p class="ta-left">c</p>'), '<p class="t-lead ta-center">a</p><h2 class="ta-right">b</h2><p>c</p>');
+        $eq('Ausrichtung ohne Profil-Werkzeug', Sanitizer::block('<p class="ta-center">a</p>', 'minimal'), '<p>a</p>');
         return ['ok' => $ok, 'fails' => $fails];
     }
 }

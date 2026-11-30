@@ -4,52 +4,73 @@ declare(strict_types=1);
 namespace Core;
 
 /**
- * Editor-Profile: welche Werkzeuge ein Feld mit formatiertem Text zeigt und welches HTML es speichern darf.
+ * Editor-Profile: wie die Werkzeugleiste eines Felds mit formatiertem Text aussieht und welches HTML es speichern darf.
  *
  * Quellen (spätere überschreiben frühere mit gleichem Namen):
  *  1. Kern: standard (alles wie bisher), einfach, minimal
- *  2. Kit: theme.php 'editor_profiles' => ['news' => ['label' => 'Meldungen', 'tools' => ['bold', 'italic', 'link']]]
+ *  2. Kit: theme.php 'editor_profiles' => ['news' => ['label' => 'Meldungen', 'toolbar' => [['bold', 'italic'], ['link']]]]
  *  3. Erweiterungen: EditorProfiles::register('name', [...]) in boot
- *  4. Verwaltung (System → Editor-Profile): Website-Einstellung sys.editor_profiles – auch angepasste Kern-Profile
+ *  4. Verwaltung (System → Editor-Profile, Baukasten): Website-Einstellung sys.editor_profiles – auch angepasste Kern-Profile
  *
- * Felder wählen ihr Profil mit 'profile' => 'einfach' (Formularfelder, Blockfelder, Datenfelder); ohne Angabe gilt
- * „standard“. Die Leiste zeigt nur die Werkzeuge des Profils, Core\Sanitizer entfernt beim Speichern alles andere
- * (Text bleibt erhalten: nicht erlaubte Überschriften und Listenpunkte werden zu Absätzen).
+ * Ein Profil:
+ *   toolbar   Gruppen der Leiste in Reihenfolge, je eine Liste von Werkzeugen (ITEMS), z. B. [['style'], ['bold', 'italic']]
+ *   more      Werkzeuge im Menü „⋯“ (nur Knöpfe, keine Menüs); „Zitat“ dort erscheint im Menü „Absatzstil“, wenn es eines gibt
+ *   headings  Ebenen im Menü „Absatzstil“ (2–4), styles: Absatz-/Überschriftenstile des Kits im selben Menü
+ *   listformats / linkformats: Formate des Kits für Listen bzw. Links (Menü „⋯“), media: ['image', 'video'] für „Bild/Video“
+ * Ältere Angaben 'tools' => ['bold', …] werden in eine Leiste umgerechnet.
  *
- * Tabellen, Bilder und Videos sind ab Werk in keinem Profil – nur wenn ein Admin ein Profil entsprechend ändert.
+ * Erlaubt ist, was in der Leiste steht (tools(), Fähigkeiten): Core\Sanitizer entfernt beim Speichern alles andere – der
+ * Text bleibt (nicht erlaubte Überschriften und Listenpunkte werden zu Absätzen). Felder wählen ihr Profil mit
+ * 'profile' => 'einfach'; ohne Angabe gilt „standard“. Tabellen, Bilder und Videos sind ab Werk in keinem Profil.
  */
 final class EditorProfiles
 {
     public const SETTING = 'sys.editor_profiles';
     public const DEFAULT = 'standard';
 
-    /** Werkzeuge: Schlüssel → [Bezeichnung, Gruppe, nur Absatzmodus (nicht im Einzeiler), verfügbar] */
-    public const TOOLS = [
-        'heading'     => ['Überschriften', 'Absatz', true, true],
-        'styles'      => ['Absatzstile des Kits (Hervorgehoben, Kästen …)', 'Absatz', true, true],
-        'quote'       => ['Zitat', 'Absatz', true, true],
-        'bold'        => ['Fett', 'Zeichen', false, true],
-        'italic'      => ['Kursiv', 'Zeichen', false, true],
-        'mark'        => ['Markieren (Textmarker)', 'Zeichen', false, true],
-        'color'       => ['Textfarbe', 'Zeichen', false, true],
-        'superscript' => ['Hochgestellt', 'Zeichen', false, true],
-        'subscript'   => ['Tiefgestellt', 'Zeichen', false, true],
-        'clear'       => ['Formatierung entfernen', 'Zeichen', false, true],
-        'bullet'      => ['Aufzählung', 'Listen', true, true],
-        'ordered'     => ['Nummerierte Liste', 'Listen', true, true],
-        'checklist'   => ['Häkchen-Liste', 'Listen', true, true],
-        'listformats' => ['Listenformate des Kits', 'Listen', true, true],
-        'link'        => ['Link', 'Einfügen', false, true],
-        'linkformats' => ['Linkformate des Kits (z. B. Button)', 'Einfügen', false, true],
-        'table'       => ['Tabelle', 'Einfügen', true, true],
-        'image'       => ['Bild aus der Mediathek', 'Einfügen', true, true],
-        'video'       => ['Video aus der Mediathek', 'Einfügen', true, true],
-        'markdown'    => ['Markdown einfügen', 'Extras', false, true],
-        'source'      => ['HTML-Quelltext', 'Extras', true, true],
-        'ai'          => ['KI-Assistent', 'Extras', false, true],
+    /**
+     * Werkzeuge der Leiste: Schlüssel → [Bezeichnung, Bereich, Art (button|menu), nur mehrzeilig, Symbol (resources/js/_rte_icons.js)]
+     */
+    public const ITEMS = [
+        'undo'        => ['Rückgängig', 'Verlauf', 'button', false, 'undo'],
+        'redo'        => ['Wiederholen', 'Verlauf', 'button', false, 'redo'],
+        'style'       => ['Absatzstil', 'Absatz & Formate', 'menu', true, 'style'],
+        'quote'       => ['Zitat', 'Absatz & Formate', 'button', true, 'quote'],
+        'align'       => ['Ausrichtung', 'Ausrichtung', 'menu', true, 'align-left'],
+        'alignLeft'   => ['Linksbündig', 'Ausrichtung', 'button', true, 'align-left'],
+        'alignCenter' => ['Zentriert', 'Ausrichtung', 'button', true, 'align-center'],
+        'alignRight'  => ['Rechtsbündig', 'Ausrichtung', 'button', true, 'align-right'],
+        'alignJustify' => ['Blocksatz', 'Ausrichtung', 'button', true, 'align-justify'],
+        'bold'        => ['Fett', 'Zeichen', 'button', false, 'bold'],
+        'italic'      => ['Kursiv', 'Zeichen', 'button', false, 'italic'],
+        'mark'        => ['Markieren', 'Zeichen', 'button', false, 'mark'],
+        'color'       => ['Textfarbe', 'Zeichen', 'menu', false, 'color'],
+        'superscript' => ['Hochgestellt', 'Zeichen', 'button', false, 'superscript'],
+        'subscript'   => ['Tiefgestellt', 'Zeichen', 'button', false, 'subscript'],
+        'clear'       => ['Formatierung entfernen', 'Zeichen', 'button', false, 'clear'],
+        'bullet'      => ['Aufzählung', 'Listen', 'button', true, 'bullet'],
+        'ordered'     => ['Nummerierte Liste', 'Listen', 'button', true, 'ordered'],
+        'checklist'   => ['Häkchen-Liste', 'Listen', 'button', true, 'check'],
+        'listmenu'    => ['Listen-Menü (Art, Einrücken, Zählweise, Formate)', 'Listen', 'menu', true, 'list-menu'],
+        'indent'      => ['Einrücken', 'Listen', 'button', true, 'indent'],
+        'outdent'     => ['Ausrücken', 'Listen', 'button', true, 'outdent'],
+        'link'        => ['Link', 'Einfügen', 'button', false, 'link'],
+        'unlink'      => ['Link entfernen', 'Einfügen', 'button', false, 'unlink'],
+        'table'       => ['Tabelle', 'Einfügen', 'menu', true, 'table'],
+        'media'       => ['Bild / Video', 'Einfügen', 'menu', true, 'image'],
+        'markdown'    => ['Markdown einfügen', 'Extras', 'button', false, 'markdown'],
+        'source'      => ['HTML-Quelltext', 'Extras', 'button', true, 'code'],
+        'ai'          => ['KI-Assistent', 'Extras', 'menu', false, 'ai'],
     ];
     /** Nie ab Werk eingeschaltet – nur per Profil durch einen Admin */
-    public const OPT_IN = ['table', 'image', 'video'];
+    public const OPT_IN = ['table', 'media'];
+
+    /**
+     * Fähigkeiten (was gespeichert werden darf) – abgeleitet aus Leiste und Einstellungen; Grundlage für Sanitizer und Tiptap.
+     * Ältere Namen für 'tools'.
+     */
+    public const CAPS = ['heading', 'styles', 'quote', 'align', 'bold', 'italic', 'mark', 'color', 'superscript', 'subscript', 'clear', 'bullet',
+        'ordered', 'checklist', 'listformats', 'link', 'linkformats', 'table', 'image', 'video', 'markdown', 'source', 'ai'];
 
     /** @var array<string, array> von Erweiterungen */
     private static array $registered = [];
@@ -62,14 +83,28 @@ final class EditorProfiles
         self::$cache = null;
     }
 
+    /** Vorlagen des Baukastens (auch Kern-Profile) */
+    public static function templates(): array
+    {
+        return [
+            'minimal' => ['toolbar' => [['bold', 'italic', 'clear'], ['link']], 'more' => []],
+            'standard' => ['toolbar' => [['style', 'align'], ['bold', 'italic', 'mark', 'color', 'clear'], ['link'], ['bullet', 'ordered', 'checklist', 'listmenu'], ['superscript', 'subscript'], ['ai']],
+                'more' => ['quote', 'markdown', 'source'], 'styles' => true, 'listformats' => true, 'linkformats' => true],
+            'alles' => ['toolbar' => [['undo', 'redo'], ['style', 'quote', 'align'], ['bold', 'italic', 'mark', 'color', 'clear'], ['link', 'unlink'],
+                ['bullet', 'ordered', 'checklist', 'listmenu'], ['table', 'media'], ['ai']],
+                'more' => ['superscript', 'subscript', 'markdown', 'source'], 'styles' => true, 'listformats' => true, 'linkformats' => true, 'media' => ['image', 'video']],
+        ];
+    }
+
     /** Eingebaute Profile des Kerns */
     public static function core(): array
     {
-        $all = array_values(array_diff(array_keys(self::TOOLS), self::OPT_IN));
+        $t = self::templates();
         return [
-            'standard' => ['label' => __('Standard'), 'description' => __('Alle Formate des Kits – wie bisher.'), 'tools' => $all],
-            'einfach' => ['label' => __('Einfach'), 'description' => __('Fett, kursiv, Links und Listen.'), 'tools' => ['bold', 'italic', 'link', 'bullet', 'ordered', 'clear', 'markdown']],
-            'minimal' => ['label' => __('Minimal'), 'description' => __('Nur fett, kursiv und Links.'), 'tools' => ['bold', 'italic', 'link', 'clear']],
+            'standard' => ['label' => __('Standard'), 'description' => __('Alle Formate des Kits – wie bisher.')] + $t['standard'],
+            'einfach' => ['label' => __('Einfach'), 'description' => __('Fett, kursiv, Links und Listen.'),
+                'toolbar' => [['bold', 'italic', 'clear'], ['link'], ['bullet', 'ordered', 'listmenu']], 'more' => ['markdown']],
+            'minimal' => ['label' => __('Minimal'), 'description' => __('Nur fett, kursiv und Links.')] + $t['minimal'],
         ];
     }
 
@@ -84,7 +119,8 @@ final class EditorProfiles
                 $name = self::key((string) $name);
                 if ($name === '') continue;
                 $base = $out[$name] ?? null;
-                $p = self::normalize($def + ($base ?? []), $name);
+                // Überschreiben: neue Leiste ersetzt die alte ganz (nicht zusammenführen)
+                $p = self::normalize($def + array_diff_key($base ?? [], isset($def['toolbar']) || isset($def['tools']) ? ['toolbar' => 1, 'more' => 1, 'tools' => 1] : []), $name);
                 $p['origin'] = $base['origin'] ?? ($def['origin'] ?? $origin);
                 $p['overridden'] = $base !== null && $origin === 'custom';
                 $out[$name] = $p;
@@ -123,12 +159,18 @@ final class EditorProfiles
     {
         $name = self::key($name);
         if ($name === '') throw new \InvalidArgumentException(__('Bitte einen Namen angeben.'));
-        $p = self::normalize($def, $name);
         $list = self::stored();
-        $list[$name] = ['label' => $p['label'], 'description' => $p['description'], 'tools' => $p['tools'], 'headings' => $p['headings']];
+        $list[$name] = self::export(self::normalize($def, $name));
         app()->settings->set(self::SETTING, $list);
         self::$cache = null;
         return $name;
+    }
+
+    /** Gespeicherte Form eines Profils (Export, Einstellung) */
+    public static function export(array $p): array
+    {
+        return ['label' => $p['label'], 'description' => $p['description'], 'toolbar' => $p['toolbar'], 'more' => $p['more'], 'headings' => $p['headings'],
+            'styles' => $p['styles'], 'listformats' => $p['listformats'], 'linkformats' => $p['linkformats'], 'media' => $p['media']];
     }
 
     /** Eigenes Profil löschen bzw. angepasstes Kern-/Kit-Profil zurücksetzen */
@@ -151,40 +193,124 @@ final class EditorProfiles
         return substr((string) preg_replace('~[^a-z0-9._-]+~', '-', strtolower(trim($name))), 0, 60);
     }
 
-    /** Werte prüfen: nur bekannte Werkzeuge (Reihenfolge wie TOOLS), Überschriften 2–4 */
-    public static function normalize(array $def, string $name = ''): array
+    /** Ältere Angabe 'tools' (Fähigkeiten) → Leiste in fester Reihenfolge */
+    public static function fromTools(array $tools): array
     {
-        $tools = array_values(array_intersect(array_keys(self::TOOLS), array_map('strval', (array) ($def['tools'] ?? []))));
-        // Noch nicht verfügbare Werkzeuge bleiben gespeichert (wirken, sobald es sie gibt), erscheinen aber nicht in der Leiste
-        $heads = array_values(array_intersect([2, 3, 4], array_map('intval', (array) ($def['headings'] ?? [2, 3, 4]))));
+        $has = fn(string $t) => in_array($t, $tools, true);
+        $groups = [
+            array_values(array_filter([($has('heading') || $has('styles')) ? 'style' : null, $has('align') ? 'align' : null])),
+            array_values(array_filter(['bold', 'italic', 'mark', 'color', 'clear'], $has)),
+            $has('link') ? ['link'] : [],
+            array_values(array_filter(['bullet', 'ordered', 'checklist'], $has)),
+            array_values(array_filter([$has('table') ? 'table' : null, $has('image') || $has('video') ? 'media' : null])),
+            $has('ai') ? ['ai'] : [],
+        ];
         return [
-            'name' => $name,
-            'label' => trim((string) ($def['label'] ?? '')) ?: $name,
-            'description' => trim((string) ($def['description'] ?? '')),
-            'tools' => $tools,
-            'headings' => $heads ?: [2, 3, 4],
+            'toolbar' => array_values(array_filter($groups)),
+            'more' => array_values(array_filter(['quote', 'superscript', 'subscript', 'markdown', 'source'], $has)),
+            'styles' => $has('styles'), 'listformats' => $has('listformats'), 'linkformats' => $has('linkformats'),
+            'media' => array_values(array_filter(['image', 'video'], $has)),
         ];
     }
 
-    /** Hat das Profil das Werkzeug (und gibt es das Werkzeug schon)? */
-    public static function has(array $p, string $tool): bool
+    /** Werte prüfen: nur bekannte Werkzeuge, jedes höchstens einmal; „⋯“ nur Knöpfe; Überschriften 2–4 */
+    public static function normalize(array $def, string $name = ''): array
     {
-        return in_array($tool, $p['tools'], true) && (self::TOOLS[$tool][3] ?? false);
+        if (!isset($def['toolbar']) && isset($def['tools'])) $def = self::fromTools(array_map('strval', (array) $def['tools'])) + $def;
+        $seen = [];
+        $toolbar = [];
+        foreach ((array) ($def['toolbar'] ?? []) as $g) {
+            $row = [];
+            foreach ((array) $g as $it) {
+                $it = (string) $it;
+                if (!isset(self::ITEMS[$it]) || isset($seen[$it])) continue;
+                $seen[$it] = true;
+                $row[] = $it;
+            }
+            if ($row) $toolbar[] = $row;
+        }
+        $more = [];
+        foreach ((array) ($def['more'] ?? []) as $it) {
+            $it = (string) $it;
+            if (!isset(self::ITEMS[$it]) || isset($seen[$it]) || self::ITEMS[$it][2] !== 'button') continue;
+            $seen[$it] = true;
+            $more[] = $it;
+        }
+        $heads = array_values(array_intersect([2, 3, 4], array_map('intval', (array) ($def['headings'] ?? [2, 3, 4]))));
+        $media = array_values(array_intersect(['image', 'video'], array_map('strval', (array) ($def['media'] ?? ['image', 'video']))));
+        $p = [
+            'name' => $name,
+            'label' => trim((string) ($def['label'] ?? '')) ?: $name,
+            'description' => trim((string) ($def['description'] ?? '')),
+            'toolbar' => $toolbar,
+            'more' => $more,
+            'headings' => $heads,
+            'styles' => (bool) ($def['styles'] ?? true),
+            'listformats' => (bool) ($def['listformats'] ?? true),
+            'linkformats' => (bool) ($def['linkformats'] ?? true),
+            'media' => $media ?: ['image'],
+        ];
+        $p['tools'] = self::caps($p);
+        return $p;
     }
 
-    /** Für die Werkzeugleiste (JSON cms-rich): Name → {label, tools, headings} – nur verfügbare Werkzeuge */
+    /** Alle Werkzeuge eines Profils (Leiste + „⋯“) */
+    public static function items(array $p): array
+    {
+        return array_merge(array_merge(...($p['toolbar'] ?: [[]])), $p['more']);
+    }
+
+    /** Fähigkeiten aus Leiste und Einstellungen (CAPS) */
+    public static function caps(array $p): array
+    {
+        $it = array_flip(self::items($p));
+        $c = [];
+        if (isset($it['style'])) {
+            if ($p['headings']) $c[] = 'heading';
+            if ($p['styles']) $c[] = 'styles';
+        }
+        foreach (['quote', 'bold', 'italic', 'mark', 'color', 'superscript', 'subscript', 'clear', 'bullet', 'ordered', 'checklist', 'link', 'table', 'markdown', 'source', 'ai'] as $k) {
+            if (isset($it[$k])) $c[] = $k;
+        }
+        // Listen-Menü allein: Aufzählung und nummerierte Liste über das Menü
+        if (isset($it['listmenu'])) array_push($c, 'bullet', 'ordered');
+        if (array_intersect_key($it, array_flip(['align', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify']))) $c[] = 'align';
+        if (isset($it['unlink']) && !isset($it['link'])) $c[] = 'link';   // „Link entfernen“ allein: vorhandene Links bleiben
+        if ($p['listformats'] && (isset($it['bullet']) || isset($it['ordered']) || isset($it['listmenu']))) $c[] = 'listformats';
+        if ($p['linkformats'] && isset($it['link'])) $c[] = 'linkformats';
+        if (isset($it['media'])) foreach ($p['media'] as $m) $c[] = $m;
+        return array_values(array_intersect(self::CAPS, $c));
+    }
+
+    /** Hat das Profil die Fähigkeit? */
+    public static function has(array $p, string $cap): bool
+    {
+        return in_array($cap, $p['tools'], true);
+    }
+
+    /** Für die Werkzeugleiste (JSON cms-rich): Name → {label, tools (Fähigkeiten), toolbar, more, headings} */
     public static function client(): array
     {
         $out = [];
         foreach (self::all() as $name => $p) {
-            $out[$name] = ['label' => $p['label'], 'tools' => array_values(array_filter($p['tools'], fn($t) => self::TOOLS[$t][3])), 'headings' => $p['headings']];
+            $out[$name] = ['label' => $p['label'], 'tools' => $p['tools'], 'toolbar' => $p['toolbar'], 'more' => $p['more'], 'headings' => $p['headings']];
+        }
+        return $out;
+    }
+
+    /** Für den Baukasten: Werkzeuge mit Bezeichnung, Bereich, Art, Symbol */
+    public static function catalog(): array
+    {
+        $out = [];
+        foreach (self::ITEMS as $k => [$label, $group, $kind, $richOnly, $icon]) {
+            $out[] = ['key' => $k, 'label' => __($label), 'group' => __($group), 'kind' => $kind, 'rich' => $richOnly, 'icon' => $icon, 'optin' => in_array($k, self::OPT_IN, true)];
         }
         return $out;
     }
 
     /**
      * Regeln für Core\Sanitizer: erlaubte Tags und Klassen je Tag.
-     * @return array{tags: list<string>, classes: \Closure(string): ?list<string>, media: list<string>}
+     * @return array{tags: list<string>, classes: \Closure(string): ?list<string>, media: list<string>, caps: list<string>}
      */
     public static function rules(?string $name): array
     {
@@ -219,6 +345,6 @@ final class EditorProfiles
                 default => [],
             };
         };
-        return ['tags' => $tags, 'classes' => $classes, 'media' => $media];
+        return ['tags' => $tags, 'classes' => $classes, 'media' => $media, 'caps' => $p['tools']];
     }
 }

@@ -96,20 +96,24 @@ final class RichText
     {
         if (!str_contains($html, 'data-media=')) return $html;
         $used = false;
-        $out = preg_replace_callback('~<figure class="rt-media( rt-(?:left|right|wide))?" data-media="(\d+)" data-kind="(image|video)">.*?</figure>~s', function ($m) use (&$used) {
+        $out = preg_replace_callback('~<figure class="rt-media( rt-(?:left|center|right|wide))?( rt-size-(?:s|m))?" data-media="(\d+)" data-kind="(image|video)">(.*?)</figure>~s', function ($m) use (&$used) {
             $align = trim($m[1] ?? '');
+            $size = trim($m[2] ?? '');
+            $cap = preg_match('~<figcaption>(.*?)</figcaption>~s', $m[5], $cm) ? $cm[1] : '';
+            $m = [$m[0], $m[1], $m[3], $m[4]];
             try {
                 $media = Media::find((int) $m[2]);
             } catch (\Throwable) {
                 $media = null;
             }
             if (!$media) return '';
-            $sizes = in_array($align, ['rt-left', 'rt-right'], true) ? '(min-width: 40em) 40vw, 100vw' : '(min-width: 60em) 60rem, 100vw';
+            $sizes = $size === 'rt-size-s' ? '(min-width: 40em) 33vw, 100vw' : (in_array($align, ['rt-left', 'rt-right'], true) || $size === 'rt-size-m' ? '(min-width: 40em) 50vw, 100vw' : '(min-width: 60em) 60rem, 100vw');
             $inner = $m[3] === 'video' && str_starts_with((string) $media['mime'], 'video/') ? MediaTracks::player($media, ['class' => 'rt-media__video'])
                 : Media::pictureOf($media, $sizes);
             if ($inner === '') return '';
             $used = true;
-            return '<figure class="rt-media' . ($align !== '' ? ' ' . $align : '') . '">' . $inner . '</figure>';
+            return '<figure class="rt-media' . ($align !== '' ? ' ' . $align : '') . ($size !== '' ? ' ' . $size : '') . '">' . $inner
+                . ($cap !== '' ? '<figcaption>' . $cap . '</figcaption>' : '') . '</figure>';
         }, $html) ?? $html;
         if ($used) {
             try {

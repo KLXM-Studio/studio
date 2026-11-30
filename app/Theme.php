@@ -983,6 +983,10 @@ final class Theme
         if ($types === null || Sanitizer::extra()) {
             $out[] = $this->coreCss('rich-extra.css');
         }
+        // Ausrichtung im formatierten Text (ta-center/-right/-justify, Editor-Profil „Ausrichtung“)
+        if ($types === null || Sanitizer::aligned()) {
+            $out[] = $this->coreCss('rich-align.css');
+        }
         if ($types === null || $this->sectionCss) {
             $out[] = $this->coreCss('sections.css');
         }

@@ -58,10 +58,11 @@ function styleMenu(prof = profile()) {
   const sec = (label, rows) => rows.length ? `<p class="rte-menu__h" role="presentation">${esc(t(label))}</p>` + rows.join('') : '';
   const it = ([v, label, , hint]) => item('style:' + v, label, { radio: 1, hint, cls: 'rte-mi rte-mi--' + v });
   const c = textCfg(), styles = prof.has('styles');
-  const paras = !styles ? [] : c ? c.paragraphs : BASE_STYLES.filter(x => x[0].startsWith('t-')).map(x => [...x, ['t-note', 't-tip', 't-warn'].includes(x[0]) ? 'box' : 'text']);
+  const paras = (!styles ? [] : c ? c.paragraphs : BASE_STYLES.filter(x => x[0].startsWith('t-')).map(x => [...x, ['t-note', 't-tip', 't-warn'].includes(x[0]) ? 'box' : 'text']))
+    .filter(x => !(x[0] === 't-center' && prof.has('align') && Rich.kind() === 'tiptap'));   // Ausrichtung (Kern, auch für Überschriften) ersetzt den Kit-Stil
   const heads = !prof.has('heading') ? [] : BASE_STYLES.filter(x => HEADINGS.includes(x[0]) && prof.headings.includes(+x[0][1])).map(it)
     .concat(styles ? headStyles().map(([v, label, , hint]) => item('hstyle:' + v, label, { radio: 1, hint: hint || t('Stil der Überschrift'), cls: 'rte-mi rte-mi--' + v })) : []);
-  const quote = prof.has('quote') ? BASE_STYLES.filter(x => x[0] === 'blockquote').map(it) : [];
+  const quote = prof.has('quote') && !prof.inBar?.('quote') ? BASE_STYLES.filter(x => x[0] === 'blockquote').map(it) : [];
   return it(BASE_STYLES[0])
     + sec('Überschriften', heads)
     + sec('Text', paras.filter(x => x[4] === 'text').map(it).concat(quote))
@@ -254,82 +255,162 @@ const menuBtn = (name, label, title, extra = '', aria = '') => `<button type="bu
  */
 const ALL_TOOLS = ['heading', 'styles', 'quote', 'bold', 'italic', 'mark', 'color', 'superscript', 'subscript', 'clear', 'bullet', 'ordered',
   'checklist', 'listformats', 'link', 'linkformats', 'markdown', 'source', 'ai'];
+// Leiste ohne Profil-Daten (ältere Seiten): wie das Kern-Profil „standard“
+const STD_BAR = { toolbar: [['style'], ['bold', 'italic', 'mark', 'color', 'clear'], ['link'], ['bullet', 'ordered', 'checklist', 'listmenu'], ['superscript', 'subscript'], ['ai']],
+  more: ['quote', 'markdown', 'source'] };
 function profile(name) {
   const all = palette().profiles;
   const p = all ? (all[name || 'standard'] || all.standard) : null;
   const tools = new Set(p ? p.tools : ALL_TOOLS);
-  return { name: p ? (all[name] ? name : 'standard') : 'standard', tools, headings: p?.headings || [2, 3, 4], has: k => tools.has(k) };
+  const toolbar = p?.toolbar || STD_BAR.toolbar, more = p?.more || STD_BAR.more;
+  const bar = new Set(toolbar.flat());
+  return { name: p ? (all[name] ? name : 'standard') : 'standard', tools, toolbar, more, headings: p?.headings || [2, 3, 4],
+    has: k => tools.has(k), inBar: k => bar.has(k), placed: k => bar.has(k) || more.includes(k) };
 }
+
+/*
+ * Werkzeuge der Leiste (Core\EditorProfiles::ITEMS): Knöpfe [Befehl, Symbol, Bezeichnung, {pressed, keys, shift, radio}].
+ * Menüs (style, color, align, table, media, ai) baut barHtml selbst. Knöpfe stehen in der Leiste oder als Eintrag im Menü „⋯“.
+ */
+const BUTTONS = {
+  undo: ['undo', 'undo', 'Rückgängig', { keys: 'Z' }],
+  redo: ['redo', 'redo', 'Wiederholen', { keys: 'Z', shift: 1 }],
+  quote: ['style:blockquote', 'quote', 'Zitat', { pressed: 1 }],
+  bold: ['bold', 'bold', 'Fett', { pressed: 1, keys: 'B' }],
+  italic: ['italic', 'italic', 'Kursiv', { pressed: 1, keys: 'I' }],
+  mark: ['mark', 'mark', 'Markieren (Textmarker)', { pressed: 1, keys: 'H', shift: 1 }],
+  superscript: ['superscript', 'superscript', 'Hochgestellt', { pressed: 1, radio: 1 }],
+  subscript: ['subscript', 'subscript', 'Tiefgestellt', { pressed: 1, radio: 1 }],
+  clear: ['paragraph', 'clear', 'Formatierung entfernen', {}],
+  bullet: ['insertUnorderedList', 'bullet', 'Aufzählung', { pressed: 1, radio: 1 }],
+  ordered: ['insertOrderedList', 'ordered', 'Nummerierte Liste', { pressed: 1, radio: 1 }],
+  checklist: ['checklist', 'check', 'Häkchen-Liste', { pressed: 1, radio: 1 }],
+  indent: ['indent', 'indent', 'Einrücken (Tab)', {}],
+  outdent: ['outdent', 'outdent', 'Ausrücken (Umschalt+Tab)', {}],
+  link: ['link', 'link', 'Link einfügen oder bearbeiten', { pressed: 1, keys: 'K' }],
+  unlink: ['unlink', 'unlink', 'Link entfernen', {}],
+  markdown: ['markdown', 'markdown', 'Markdown einfügen …', {}],
+  source: ['source', 'code', 'HTML-Quelltext', { radio: 1 }],
+  alignLeft: ['align:left', 'align-left', 'Linksbündig', { pressed: 1, radio: 1 }],
+  alignCenter: ['align:center', 'align-center', 'Zentriert', { pressed: 1, radio: 1 }],
+  alignRight: ['align:right', 'align-right', 'Rechtsbündig', { pressed: 1, radio: 1 }],
+  alignJustify: ['align:justify', 'align-justify', 'Blocksatz', { pressed: 1, radio: 1 }],
+};
+const ALIGNS = [['left', 'align-left', 'Linksbündig'], ['center', 'align-center', 'Zentriert'], ['right', 'align-right', 'Rechtsbündig'], ['justify', 'align-justify', 'Blocksatz']];
+/** Nur mehrzeilig bzw. nur mit Tiptap */
+const RICH_ONLY = new Set(['style', 'quote', 'listmenu', 'bullet', 'ordered', 'checklist', 'indent', 'outdent', 'table', 'media', 'source', 'align', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify']);
+const TIPTAP_ONLY = new Set(['table', 'media', 'source', 'align', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify']);
 
 let uid = 0;
 function barHtml(mode, profName) {
   const prof = profile(profName);
   const has = prof.has;
+  const tiptap = Rich.kind() === 'tiptap';
   const n = ++uid;
-  const menu = (name, label, body) => `<div class="rte-menu rte-menu--${name}" role="menu" id="rte-m${n}-${name}" aria-label="${esc(t(label))}" hidden>${body}</div>`;
-  const lists = [...(has('bullet') ? [['insertUnorderedList', icon('bullet'), 'Aufzählung']] : []), ...(has('ordered') ? [['insertOrderedList', icon('ordered'), 'Nummerierte Liste']] : []),
-    ...(has('checklist') && listFormats().some(l => l[0] === 'check') ? [['checklist', icon('check'), listFormats().find(l => l[0] === 'check')[1]]] : [])];
-  const extraLists = has('listformats') ? listFormats().filter(l => l[0] !== 'check' && (l[4] === 'both' || (l[4] === 'ol' ? has('ordered') : has('bullet')))) : [];
-  const linkItems = has('link') && has('linkformats') && linkFormats().length ? '<span class="rte-menu__sep" role="separator"></span>' + linkFormats().map(([v, l, , h]) => item('linkfmt:' + v, t('Link als {name}', { name: l }), { radio: 1, hint: h, pre: `<span class="rte-mi__i">${icon('link')}</span>` })).join('') : '';
-  const fmtItems = (extraLists.length ? '<span class="rte-menu__sep" role="separator"></span>' + extraLists.map(([v, l, , h, kind]) => item('listfmt:' + v, l, { radio: 1, hint: h, pre: `<span class="rte-mi__i">${icon(kind === 'ol' ? 'ordered' : 'bullet')}</span>` })).join('') : '') + linkItems;
-  const chars = (has('bold') ? btn('bold', icon('bold'), 'Fett', { pressed: 1, keys: kbd('B'), aria: ariaKeys('B') }) : '')
-    + (has('italic') ? btn('italic', icon('italic'), 'Kursiv', { pressed: 1, keys: kbd('I'), aria: ariaKeys('I') }) : '')
-    + (has('mark') ? btn('mark', icon('mark'), 'Markieren (Textmarker)', { pressed: 1, keys: kbd('H', 1), aria: ariaKeys('H', 1) }) : '')
-    + (!has('color') || !colorNames().length ? '' : `<span class="rte-mwrap">${menuBtn('color', `<span class="rte-ico-a" aria-hidden="true">${icon('color')}<span class="rte-cbar"></span></span>`, 'Textfarbe')}`
-    + menu('color', 'Textfarbe', colorNames().map(c => item('color:' + c, colorLabel(c), { radio: 1, pre: `<span class="rte-sw" data-sw="${c}" aria-hidden="true"></span>`, post: '<small class="rte-mi__warn" hidden></small>', cls: 'rte-mi rte-mi--c-' + c })).join('')
-      + '<span class="rte-menu__sep" role="separator"></span>' + item('color:none', 'Keine Farbe', { pre: '<span class="rte-sw rte-sw--none" aria-hidden="true"></span>' })
-      + `<p class="rte-menu__note" data-contrast-note hidden></p>`) + '</span>');
-  const inl = (chars ? `<span class="rte-group">${chars}</span>` : '')
-    + (has('link') ? `<span class="rte-group">${btn('link', icon('link'), 'Link einfügen oder bearbeiten', { pressed: 1, keys: kbd('K'), aria: ariaKeys('K') })}</span>` : '');
-  const more = (extra) => {
-    const tail = (has('superscript') ? item('superscript', 'Hochgestellt', { radio: 1, pre: `<span class="rte-mi__i">${icon('superscript')}</span>` }) : '')
-      + (has('subscript') ? item('subscript', 'Tiefgestellt', { radio: 1, pre: `<span class="rte-mi__i">${icon('subscript')}</span>` }) : '')
-      + (has('link') ? item('unlink', 'Link entfernen', { pre: `<span class="rte-mi__i">${icon('unlink')}</span>` }) : '')
-      + (has('clear') ? item('paragraph', 'Formatierung entfernen', { pre: `<span class="rte-mi__i">${icon('clear')}</span>`, hint: mode === 'inline' ? '' : 'Normaler Text ohne Überschrift, Liste, Farbe' }) : '')
-      + (has('markdown') ? '<span class="rte-menu__sep" role="separator"></span>'
-        + item('markdown', 'Markdown einfügen …', { pre: `<span class="rte-mi__i">${icon('markdown')}</span>`, hint: 'Text mit # Überschriften, - Listen, **fett** umwandeln' }) : '')
-      // HTML-Quelltext (Tiptap, nur Formularfelder – auf der Website bleibt der Text in der Gestaltung des Kits)
-      + (has('source') && mode !== 'inline' && Rich.kind() === 'tiptap' ? item('source', 'HTML-Quelltext', { radio: 1, pre: `<span class="rte-mi__i">${icon('code')}</span>`, hint: 'Quelltext ansehen und bearbeiten – nicht erlaubte Elemente entfernt Studio beim Speichern' }) : '');
-    const body = (extra + tail).replace(/^(<span class="rte-menu__sep" role="separator"><\/span>)+|(<span class="rte-menu__sep" role="separator"><\/span>)+$/g, '');
-    if (!body.replace(/<span class="rte-narrow"><\/span>/g, '')) return '';
-    return `<span class="rte-group"><span class="rte-mwrap">${menuBtn('more', icon('more'), 'Weitere Formatierungen')}` + menu('more', 'Weitere Formatierungen', body) + '</span></span>';
-  };
-  const ai = has('ai') ? aiBarHtml() : '';
-  if (mode === 'inline') return inl + more(linkItems) + ai;
-  const sm = styleMenu(prof);
-  const style = (sm.match(/data-cmd=/g) || []).length < 2 ? '' : `<span class="rte-group"><span class="rte-mwrap">${menuBtn('style', `<span class="rte-style-l">${esc(t('Normal'))}</span>`, 'Absatzstil', '', `${t('Normal')} (${t('Absatzstil')})`)}`
-    + menu('style', 'Absatzstil', sm) + '</span></span>';
-  const ti = (cmd, label, ic, o = {}) => item('table:' + cmd, label, { ...o, pre: `<span class="rte-mi__i">${icon(ic)}</span>` });
   const sep = '<span class="rte-menu__sep" role="separator"></span>';
-  const tableGroup = !has('table') || Rich.kind() !== 'tiptap' ? '' : `<span class="rte-group"><span class="rte-mwrap">${menuBtn('table', icon('table'), 'Tabelle')}`
-    + menu('table', 'Tabelle', ti('insert', 'Tabelle einfügen (3 × 3)', 'table') + sep
-      + ti('rowBefore', 'Zeile darüber', 'row-add') + ti('rowAfter', 'Zeile darunter', 'row-add')
-      + ti('colBefore', 'Spalte links', 'col-add') + ti('colAfter', 'Spalte rechts', 'col-add')
-      + ti('merge', 'Zellen verbinden / teilen', 'table') + sep
-      + ti('header', 'Erste Zeile als Kopf', 'table', { radio: 1 }) + ti('headerCol', 'Erste Spalte als Kopf', 'table', { radio: 1 })
-      + ti('sortable', 'Besucher können sortieren', 'sort', { radio: 1, hint: 'Klick auf einen Spaltenkopf sortiert die Tabelle – braucht eine Kopfzeile' })
-      + ti('cards', 'Auf dem Handy als Karten', 'table', { radio: 1, hint: 'Auf schmalen Bildschirmen wird jede Zeile eine Karte mit den Spaltenköpfen als Beschriftung' }) + sep
-      + ti('delRow', 'Zeile löschen', 'trash') + ti('delCol', 'Spalte löschen', 'trash') + ti('delete', 'Tabelle löschen', 'trash'))
-    + '</span></span>';
-  // Bild/Video aus der Mediathek (Tiptap, Werkzeuge „image“/„video“)
-  const mi = (cmd, label, ic, o = {}) => item('media:' + cmd, label, { ...o, pre: `<span class="rte-mi__i">${icon(ic)}</span>` });
-  const mediaLabel = has('image') && has('video') ? 'Bild oder Video einfügen …' : has('video') ? 'Video einfügen …' : 'Bild einfügen …';
-  const mediaGroup = !(has('image') || has('video')) || Rich.kind() !== 'tiptap' ? '' : `<span class="rte-group"><span class="rte-mwrap">${menuBtn('media', icon('image'), 'Bild oder Video')}`
-    + menu('media', 'Bild oder Video', mi('insert', mediaLabel, 'image') + sep
-      + mi('align:none', 'Normal (volle Textbreite)', 'image', { radio: 1 }) + mi('align:left', 'Links, Text fließt rechts', 'image', { radio: 1 })
-      + mi('align:right', 'Rechts, Text fließt links', 'image', { radio: 1 }) + mi('align:wide', 'Breit (über die Textspalte)', 'image', { radio: 1 }) + sep
-      + mi('delete', 'Entfernen', 'trash'))
-    + '</span></span>';
-  const listGroup = lists.length ? `<span class="rte-group rte-wide">${lists.map(([c, l, ti]) => btn(c, l, ti, { pressed: 1 })).join('')}</span>` : '';
-  // Nummerierte Liste (Tiptap): Zählweise und Startnummer
-  const olItems = has('ordered') && Rich.kind() === 'tiptap' ? '<span class="rte-menu__sep" role="separator"></span>'
-    + [['1', 'Zählweise 1, 2, 3'], ['a', 'Zählweise a, b, c'], ['A', 'Zählweise A, B, C'], ['i', 'Zählweise i, ii, iii'], ['I', 'Zählweise I, II, III']]
-      .map(([v, l]) => item('oltype:' + v, l, { radio: 1, pre: `<span class="rte-mi__i">${icon('ordered')}</span>` })).join('')
-    + item('olstart', 'Beginnt bei …', { pre: `<span class="rte-mi__i">${icon('ordered')}</span>`, hint: 'Startnummer der Liste, z. B. um eine Aufzählung fortzusetzen' }) : '';
-  const listItems = !lists.length ? fmtItems : `<span class="rte-narrow">${lists.map(([c, , ti]) => item(c, ti, { radio: 1, pre: `<span class="rte-mi__i">${icon(c === 'checklist' ? 'check' : c === 'insertOrderedList' ? 'ordered' : 'bullet')}</span>` })).join('')}</span>`
-    + item('indent', 'Einrücken (Tab)', { pre: `<span class="rte-mi__i">${icon('indent')}</span>` }) + item('outdent', 'Ausrücken (Umschalt+Tab)', { pre: `<span class="rte-mi__i">${icon('outdent')}</span>` })
-    + olItems + fmtItems + '<span class="rte-menu__sep" role="separator"></span>';
-  return style + inl + listGroup + mediaGroup + tableGroup + more(listItems) + ai;
+  const menu = (name, label, body) => `<div class="rte-menu rte-menu--${name}" role="menu" id="rte-m${n}-${name.split(' ')[0]}" aria-label="${esc(t(label))}" hidden>${body}</div>`;
+  const wrapMenu = (name, label, title, body, aria = '') => `<span class="rte-mwrap">${menuBtn(name, label, title, '', aria)}` + menu(name, title, body) + '</span>';
+  const ok = k => !(mode === 'inline' && RICH_ONLY.has(k)) && !(TIPTAP_ONLY.has(k) && !tiptap)
+    && !(k === 'checklist' && !listFormats().some(l => l[0] === 'check'))
+    && !(k === 'source' && mode === 'inline');
+  const label = k => k === 'checklist' ? (listFormats().find(l => l[0] === 'check')?.[1] || BUTTONS.checklist[2]) : BUTTONS[k][2];
+  const asBtn = k => { const [cmd, ic, , o] = BUTTONS[k]; return btn(cmd, icon(ic), label(k), { pressed: o.pressed, keys: o.keys ? kbd(o.keys, o.shift) : '', aria: o.keys ? ariaKeys(o.keys, o.shift) : '' }); };
+  const asItem = k => { const [cmd, ic, , o] = BUTTONS[k]; return item(cmd, label(k), { radio: o.radio, pre: `<span class="rte-mi__i">${icon(ic)}</span>` }); };
+
+  // Menüs
+  const menus = {
+    style: () => {
+      const sm = styleMenu(prof);
+      return (sm.match(/data-cmd=/g) || []).length < 2 ? '' : wrapMenu('style', `<span class="rte-style-l">${esc(t('Normal'))}</span>`, 'Absatzstil', sm, `${t('Normal')} (${t('Absatzstil')})`);
+    },
+    color: () => !colorNames().length ? '' : wrapMenu('color', `<span class="rte-ico-a" aria-hidden="true">${icon('color')}<span class="rte-cbar"></span></span>`, 'Textfarbe',
+      colorNames().map(c => item('color:' + c, colorLabel(c), { radio: 1, pre: `<span class="rte-sw" data-sw="${c}" aria-hidden="true"></span>`, post: '<small class="rte-mi__warn" hidden></small>', cls: 'rte-mi rte-mi--c-' + c })).join('')
+      + sep + item('color:none', 'Keine Farbe', { pre: '<span class="rte-sw rte-sw--none" aria-hidden="true"></span>' }) + `<p class="rte-menu__note" data-contrast-note hidden></p>`),
+    align: () => wrapMenu('align', `<span class="rte-ico-al" aria-hidden="true">${icon('align-left')}</span>`, 'Ausrichtung',
+      ALIGNS.map(([v, ic, l]) => item('align:' + v, l, { radio: 1, pre: `<span class="rte-mi__i">${icon(ic)}</span>` })).join('')),
+    table: () => {
+      const ti = (cmd, l, ic, o = {}) => item('table:' + cmd, l, { ...o, pre: `<span class="rte-mi__i">${icon(ic)}</span>` });
+      return wrapMenu('table', icon('table'), 'Tabelle', ti('insert', 'Tabelle einfügen (3 × 3)', 'table') + sep
+        + ti('rowBefore', 'Zeile darüber', 'row-add') + ti('rowAfter', 'Zeile darunter', 'row-add')
+        + ti('colBefore', 'Spalte links', 'col-add') + ti('colAfter', 'Spalte rechts', 'col-add')
+        + ti('merge', 'Zellen verbinden / teilen', 'table') + sep
+        + ti('header', 'Erste Zeile als Kopf', 'table', { radio: 1 }) + ti('headerCol', 'Erste Spalte als Kopf', 'table', { radio: 1 })
+        + ti('sortable', 'Besucher können sortieren', 'sort', { radio: 1, hint: 'Klick auf einen Spaltenkopf sortiert die Tabelle – braucht eine Kopfzeile' })
+        + ti('cards', 'Auf dem Handy als Karten', 'table', { radio: 1, hint: 'Auf schmalen Bildschirmen wird jede Zeile eine Karte mit den Spaltenköpfen als Beschriftung' }) + sep
+        + ti('delRow', 'Zeile löschen', 'trash') + ti('delCol', 'Spalte löschen', 'trash') + ti('delete', 'Tabelle löschen', 'trash'));
+    },
+    media: () => {
+      if (!(has('image') || has('video'))) return '';
+      const mi = (cmd, l, ic, o = {}) => item('media:' + cmd, l, { ...o, pre: `<span class="rte-mi__i">${icon(ic)}</span>` });
+      const ml = has('image') && has('video') ? 'Bild oder Video einfügen …' : has('video') ? 'Video einfügen …' : 'Bild einfügen …';
+      return wrapMenu('media', icon('image'), 'Bild oder Video', mi('insert', ml, 'image') + sep
+        + mi('align:none', 'Normal (volle Textbreite)', 'image', { radio: 1 }) + mi('align:left', 'Links, Text fließt rechts', 'media-left', { radio: 1 })
+        + mi('align:center', 'Zentriert', 'media-center', { radio: 1 }) + mi('align:right', 'Rechts, Text fließt links', 'media-right', { radio: 1 })
+        + mi('align:wide', 'Breit (über die Textspalte)', 'media-wide', { radio: 1 }) + sep
+        + mi('size:s', 'Klein', 'size', { radio: 1 }) + mi('size:m', 'Mittel', 'size', { radio: 1 }) + mi('size:full', 'Voll', 'size', { radio: 1 }) + sep
+        + mi('delete', 'Entfernen', 'trash'));
+    },
+    ai: () => has('ai') ? aiBarHtml() : '',
+    listmenu: () => '<!--listmenu-->',   // erst nach den Listen-Inhalten (unten) eingesetzt
+  };
+  const render = k => menus[k] ? menus[k]() : BUTTONS[k] ? asBtn(k) : '';
+
+  // Gruppen der Leiste; reine Knopf-Gruppen ab der dritten weichen bei Platzmangel ins Menü „⋯“ (.rte-wide/.rte-narrow)
+  const narrow = [];
+  const groups = prof.toolbar.map((g, gi) => {
+    const keys = g.filter(ok);
+    const html = keys.map(k => (k === 'ai' ? '' : render(k))).join('');
+    const ai = keys.includes('ai') ? menus.ai() : '';
+    if (!html && !ai) return '';
+    const buttonsOnly = keys.every(k => BUTTONS[k]);
+    if (buttonsOnly && gi >= 2 && html) { narrow.push(...keys); return `<span class="rte-group rte-wide">${html}</span>`; }
+    return (html ? `<span class="rte-group">${html}</span>` : '') + ai;
+  });
+
+  // Menü „⋯“ in beschrifteten Abschnitten (role=presentation, wie „Absatzstil“): Werkzeuge der Ablage und was zum Kontext
+  // gehört (Einrücken, Zählweise, Listen-/Linkformate, Link entfernen). Bei Platzmangel oben die Knöpfe der Leiste.
+  const SECTION = { quote: 'Absatz', alignLeft: 'Absatz', alignCenter: 'Absatz', alignRight: 'Absatz', alignJustify: 'Absatz',
+    bold: 'Zeichen', italic: 'Zeichen', mark: 'Zeichen', superscript: 'Zeichen', subscript: 'Zeichen', clear: 'Zeichen',
+    bullet: 'Liste', ordered: 'Liste', checklist: 'Liste', indent: 'Liste', outdent: 'Liste', link: 'Link', unlink: 'Link',
+    undo: 'Extras', redo: 'Extras', markdown: 'Extras', source: 'Extras' };
+  const secs = { Absatz: [], Zeichen: [], Liste: [], Link: [], Extras: [] };
+  const moreKeys = prof.more.filter(k => ok(k) && BUTTONS[k] && !(k === 'quote' && prof.inBar('style') && mode !== 'inline'));
+  moreKeys.forEach(k => secs[SECTION[k] || 'Extras'].push(asItem(k)));
+  // Listen: Art, Einrücken, Zählweise (Knopfreihe), Startnummer, Formate des Kits – im Listen-Menü oder im Menü „⋯“
+  const lists = has('bullet') || has('ordered') || has('checklist');
+  const listHtml = [];
+  if (mode !== 'inline' && lists) {
+    const inMenu = prof.inBar('listmenu');
+    if (inMenu) ['bullet', 'ordered', 'checklist'].forEach(k => { if (has(k) && ok(k)) listHtml.push(asItem(k)); });
+    if (listHtml.length) listHtml.push(sep);
+    ['indent', 'outdent'].forEach(k => { if (!prof.inBar(k)) listHtml.push(asItem(k)); });
+    if (has('ordered') && tiptap) {
+      listHtml.push(sep,`<div class="rte-mi-row" role="group" aria-label="${esc(t('Zählweise'))}"><span class="rte-mi-row__l" aria-hidden="true">${icon('ordered')}</span>`
+        + [['1', 'Zählweise 1, 2, 3'], ['a', 'Zählweise a, b, c'], ['A', 'Zählweise A, B, C'], ['i', 'Zählweise i, ii, iii'], ['I', 'Zählweise I, II, III']]
+          .map(([v, l]) => `<button type="button" role="menuitemradio" tabindex="-1" data-cmd="oltype:${v}" aria-checked="false" aria-label="${esc(t(l))}" title="${esc(t(l))}">${v}</button>`).join('')
+        + `<button type="button" role="menuitem" tabindex="-1" data-cmd="olstart" class="rte-mi-row__start" title="${esc(t('Startnummer der Liste, z. B. um eine Aufzählung fortzusetzen'))}"><span class="rte-mi__t">${esc(t('Beginnt bei …'))}</span></button></div>`);
+    }
+    const extraLists = has('listformats') ? listFormats().filter(l => l[0] !== 'check' && (l[4] === 'both' || (l[4] === 'ol' ? has('ordered') : has('bullet')))) : [];
+    listHtml.push(...extraLists.map(([v, l, , h, kind]) => item('listfmt:' + v, l, { radio: 1, hint: h, pre: `<span class="rte-mi__i">${icon(kind === 'ol' ? 'ordered' : 'bullet')}</span>` })));
+  }
+  if (!prof.inBar('listmenu')) secs.Liste.push(...listHtml);
+  if (has('link') && !prof.placed('unlink')) secs.Link.push(asItem('unlink'));
+  if (has('link') && has('linkformats')) secs.Link.push(...linkFormats().map(([v, l, , h]) => item('linkfmt:' + v, t('Link als {name}', { name: l }), { radio: 1, hint: h, pre: `<span class="rte-mi__i">${icon('link')}</span>` })));
+  const head = l => `<p class="rte-menu__h" role="presentation">${esc(t(l))}</p>`;
+  if (prof.inBar('listmenu') && listHtml.length) {
+    const lm = wrapMenu('list', `<span aria-hidden="true">${icon('list-menu')}</span>`, 'Liste', listHtml.join(''));
+    for (let i = 0; i < groups.length; i++) groups[i] = groups[i].replace('<!--listmenu-->', lm);
+  }
+  const sec = (l, html) => `<div class="rte-menu__sec" role="group" aria-label="${esc(t(l))}">${head(l)}${html}</div>`;
+  const filled = Object.entries(secs).filter(([, v]) => v.length);
+  const body = (narrow.length ? `<span class="rte-narrow">${sec('Leiste', narrow.map(asItem).join(''))}</span>` : '')
+    + filled.map(([l, v]) => sec(l, v.join(''))).join('');
+  const cols = filled.reduce((n, [, v]) => n + v.length, 0) > 6 ? ' rte-menu--cols' : '';
+  const more = moreKeys.length || Object.values(secs).some(v => v.length) || narrow.length
+    ? `<span class="rte-group"><span class="rte-mwrap">${menuBtn('more', icon('more'), 'Weitere Formatierungen')}` + menu('more' + cols, 'Weitere Formatierungen', body) + '</span></span>' : '';
+  // Menü „⋯“ vor einer KI-Gruppe am Ende, sonst ans Ende
+  const lastAi = groups.length && prof.toolbar[prof.toolbar.length - 1].every(k => k === 'ai');
+  return lastAi ? groups.slice(0, -1).join('') + more + groups[groups.length - 1] : groups.join('') + more;
 }
 
 // ------------------------------------------------------------------ Menüs
@@ -345,9 +426,17 @@ function openMenu(bar, b, area, focus) {
   // Menü im Fenster halten (CSSOM, CSP-konform)
   m.style.left = ''; m.style.right = ''; m.style.maxHeight = ''; m.classList.remove('rte-menu--up');
   // Unten kein Platz (Leiste am Fensterrand): nach oben öffnen, sonst Höhe begrenzen und scrollen
-  const br = b.getBoundingClientRect(), below = innerHeight - br.bottom - 12, above = br.top - 12;
+  // Oben verdeckt die Werkzeugleiste der Website bzw. die Kopfleiste der Verwaltung einen Streifen – nicht dorthin öffnen
+  const inset = Math.max(0, ...['.cms-bar-host', '#cms-bar', '.adm-tb:not(.is-hidden)'].map(sel => {
+    const e = d.querySelector(sel);
+    const r = e?.getBoundingClientRect();
+    return r && r.height && r.top <= 1 && r.bottom > 0 ? r.bottom : 0;
+  }));
+  const br = b.getBoundingClientRect(), below = innerHeight - br.bottom - 12, above = br.top - inset - 12;
   if (m.offsetHeight > below) {
-    if (above > below) { m.classList.add('rte-menu--up'); if (m.offsetHeight > above) m.style.maxHeight = above + 'px'; }
+    // Lieber nach unten und innen scrollen (verdeckt nur Text des Felds) – nach oben nur, wenn unten kaum Platz ist
+    if (below >= 260) m.style.maxHeight = below + 'px';
+    else if (above > below) { m.classList.add('rte-menu--up'); if (m.offsetHeight > above) m.style.maxHeight = above + 'px'; }
     else m.style.maxHeight = Math.max(160, below) + 'px';
   }
   const r = m.getBoundingClientRect();
@@ -588,6 +677,7 @@ const Rich = {
   /** Formatierungsbefehl auf ein bearbeitbares Element anwenden */
   async exec(area, cmd) {
     if (area._tt) return ttExec(area, cmd);
+    if (cmd === 'undo' || cmd === 'redo') { area.focus(); d.execCommand(cmd); return; }
     if (cmd === 'ai') { aiExec(area); return; }   // KI-Assistent (_ai.js)
     if (cmd === 'markdown') { await Rich.markdown(area); return; }
     restoreSel(area);
@@ -965,9 +1055,94 @@ function askNumber(label, value, returnFocus) {
     inp.select();
   });
 }
+/*
+ * Bild-Leiste (Tiptap): Bild/Video gewählt → Leiste darunter mit Ausrichtung, Größe, Bildunterschrift, Austauschen, Entfernen.
+ */
+let mbubble = null;
+const MEDIA_ALIGNS = [['none', 'image', 'Normal (volle Textbreite)'], ['left', 'media-left', 'Links, Text fließt rechts'], ['center', 'media-center', 'Zentriert'],
+  ['right', 'media-right', 'Rechts, Text fließt links'], ['wide', 'media-wide', 'Breit (über die Textspalte)']];
+const MEDIA_SIZES = [['s', 'Klein'], ['m', 'Mittel'], ['full', 'Voll']];
+function hideMediaBubble(area) {
+  if (mbubble && (!area || mbubble._area === area)) { mbubble.hidden = true; mbubble._area = null; }
+}
+function mediaBubble(area, st) {
+  const tt = area._tt;
+  if (!st.media || !tt.editor.isFocused) { hideMediaBubble(area); return; }
+  if (!mbubble) {
+    mbubble = d.createElement('div');
+    mbubble.className = 'rte-bubble rte-bubble--media';
+    mbubble.setAttribute('role', 'toolbar');
+    mbubble.setAttribute('aria-label', t('Bild formatieren'));
+    mbubble.hidden = true;
+    mbubble.innerHTML = MEDIA_ALIGNS.map(([v, ic, l]) => `<button type="button" data-bcmd="media:align:${v}" aria-pressed="false" aria-label="${esc(t(l))}" title="${esc(t(l))}">${icon(ic)}</button>`).join('')
+      + '<span class="rte-bubble__sep" aria-hidden="true"></span>'
+      + MEDIA_SIZES.map(([v, l]) => `<button type="button" data-bcmd="media:size:${v}" aria-pressed="false" title="${esc(t('Größe: {size}', { size: t(l) }))}">${esc(t(l))}</button>`).join('')
+      + '<span class="rte-bubble__sep" aria-hidden="true"></span>'
+      + `<button type="button" data-bcmd="media:caption" aria-pressed="false" title="${esc(t('Bildunterschrift'))}">${icon('caption')}<span>${esc(t('Unterschrift'))}</span></button>`
+      + `<button type="button" data-bcmd="media:replace" aria-label="${esc(t('Austauschen'))}" title="${esc(t('Austauschen'))}">${icon('replace')}</button>`
+      + `<button type="button" data-bcmd="media:delete" aria-label="${esc(t('Entfernen'))}" title="${esc(t('Entfernen'))}">${icon('trash')}</button>`;
+    layerBox().append(mbubble);
+    mbubble.addEventListener('mousedown', e => e.preventDefault());
+    mbubble.addEventListener('click', async e => {
+      const b = e.target.closest('[data-bcmd]');
+      const a = mbubble._area;
+      if (!b || !a) return;
+      const cmd = b.dataset.bcmd;
+      if (cmd === 'media:caption') {
+        const cur = a._tt.state().mediaCaption || '';
+        const v = await askText(t('Bildunterschrift'), cur, a, t('Leer lassen für keine Unterschrift. Der Alternativtext kommt aus der Mediathek.'));
+        a._tt.focus();
+        if (v !== null) a._tt.setMedia({ caption: v.trim().slice(0, 300) });
+      } else if (cmd === 'media:replace') {
+        const prof = profile(a.closest('.rte')?.dataset.profile ?? a.dataset.editProfile ?? a.dataset.entryProfile);
+        const m = await window.CMSMedia?.pick(prof.has('video') ? 'visual' : 'image');
+        a._tt.focus();
+        if (m && ((m.kind === 'video' && prof.has('video')) || (m.kind !== 'video' && prof.has('image')))) a._tt.setMedia({ id: +m.id, kind: m.kind === 'video' ? 'video' : 'image', thumb: m.thumb || '', alt: m.alt || '' });
+      } else {
+        a._tt.exec(cmd);
+      }
+      if (a._rteBar) Rich.state(a, a._rteBar); else mediaBubble(a, a._tt.state());
+    });
+    addEventListener('scroll', () => { if (mbubble._area) mediaBubble(mbubble._area, mbubble._area._tt.state()); }, { passive: true });
+  }
+  mbubble._area = area;
+  mbubble.hidden = false;
+  $$('[data-bcmd^="media:align:"]', mbubble).forEach(b => b.setAttribute('aria-pressed', (st.mediaAlign || 'none') === b.dataset.bcmd.slice(12) ? 'true' : 'false'));
+  $$('[data-bcmd^="media:size:"]', mbubble).forEach(b => {
+    b.setAttribute('aria-pressed', (st.mediaSize || 'full') === b.dataset.bcmd.slice(11) ? 'true' : 'false');
+    b.disabled = st.mediaAlign === 'wide';
+  });
+  mbubble.querySelector('[data-bcmd="media:caption"]').setAttribute('aria-pressed', st.mediaCaption ? 'true' : 'false');
+  const r = tt.mediaRect();
+  if (!r) return;
+  const w = mbubble.offsetWidth, h = mbubble.offsetHeight;
+  let top = r.bottom + 8;
+  if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 8);
+  mbubble.style.top = (top + scrollY) + 'px';
+  mbubble.style.left = (Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)) + scrollX) + 'px';
+}
+/** Kleiner Dialog mit Textfeld – Ergebnis Text oder null (Abbrechen) */
+function askText(label, value, returnFocus, hint = '') {
+  return new Promise(resolve => {
+    const dlg = d.createElement('dialog');
+    dlg.className = 'adm-dialog adm-dialog--small rte-numdlg';
+    dlg.innerHTML = `<form method="dialog"><label class="rte-numdlg__l">${esc(label)} <input type="text" maxlength="300" value="${esc(value || '')}"></label>`
+      + (hint ? `<p class="rte-numdlg__h">${esc(hint)}</p>` : '')
+      + `<p class="rte-numdlg__b"><button type="button" class="adm-btn" value="cancel">${esc(t('Abbrechen'))}</button> <button class="adm-btn adm-btn--primary" value="ok">${esc(t('Übernehmen'))}</button></p></form>`;
+    layerBox().append(dlg);
+    const inp = dlg.querySelector('input');
+    let res = null;
+    dlg.querySelector('[value=cancel]').addEventListener('click', () => dlg.close());
+    dlg.querySelector('form').addEventListener('submit', () => { res = inp.value; });
+    dlg.addEventListener('close', () => { dlg.remove(); returnFocus?.focus?.(); resolve(res); });
+    dlg.showModal();
+    inp.select();
+  });
+}
 function ttState(area, bar) {
   const st = area._tt.state();
   linkBubble(area, st);
+  mediaBubble(area, st);
   const style = st.quote ? 'blockquote' : st.heading || (pStyles().includes(st.paragraphClass) ? st.paragraphClass : 'p');
   const inList = !!st.list;
   const has = (list, c) => String(list || '').split(/\s+/).includes(c);
@@ -989,11 +1164,21 @@ function ttState(area, bar) {
   $$('[data-cmd^="style:"]', bar).forEach(b => { if (!/^style:(p|h[2-4]|blockquote)$/.test(b.dataset.cmd)) b.setAttribute('aria-disabled', inList ? 'true' : 'false'); });
   $$('[data-cmd^="hstyle:"]', bar).forEach(b => b.setAttribute('aria-disabled', st.heading ? 'false' : 'true'));
   $$('[data-cmd^="linkfmt:"]', bar).forEach(b => b.setAttribute('aria-disabled', st.link ? 'false' : 'true'));
+  // Ausrichtung: Knöpfe/Menü zeigen die des aktuellen Absatzes; Symbol des Menüs folgt
+  $$('[data-cmd^="align:"]', bar).forEach(b => {
+    const v = b.dataset.cmd.slice(6);
+    b.setAttribute('aria-disabled', st.align ? 'false' : 'true');
+    if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', st.align === v ? 'true' : 'false');
+    if (b.hasAttribute('aria-checked')) b.setAttribute('aria-checked', st.align === v ? 'true' : 'false');
+  });
+  const alb = bar.querySelector('[data-menu=align] .rte-ico-al');
+  if (alb && st.align) alb.innerHTML = icon('align-' + st.align);
   // Bild/Video: Ausrichtung und Entfernen nur bei gewähltem Bild
   $$('[data-cmd^="media:"]', bar).forEach(b => {
     const c = b.dataset.cmd;
     b.setAttribute('aria-disabled', c === 'media:insert' ? 'false' : st.media ? 'false' : 'true');
     if (c.startsWith('media:align:')) b.setAttribute('aria-checked', st.media && (st.mediaAlign || 'none') === c.slice(12) ? 'true' : 'false');
+    if (c.startsWith('media:size:')) b.setAttribute('aria-checked', st.media && (st.mediaSize || 'full') === c.slice(11) ? 'true' : 'false');
   });
   // Nummerierte Liste: Zählweise/Startnummer nur in einer nummerierten Liste
   $$('[data-cmd^="oltype:"], [data-cmd="olstart"]', bar).forEach(b => {
@@ -1032,9 +1217,9 @@ Rich.attach = async (area, mode, onChange, o = {}) => {
     onSelection: () => { if (area._rteBar) Rich.state(area, area._rteBar); } });
   if (o.onFocus) tt.editor.on('focus', o.onFocus);
   if (o.onBlur) tt.editor.on('blur', o.onBlur);
-  tt.editor.on('blur', () => setTimeout(() => { if (!tt.editor.isDestroyed && !tt.editor.isFocused) hideBubble(area); }, 150));
-  tt.editor.on('selectionUpdate', () => { if (!area._rteBar) linkBubble(area, tt.state()); });
-  tt.editor.on('destroy', () => hideBubble(area));
+  tt.editor.on('blur', () => setTimeout(() => { if (!tt.editor.isDestroyed && !tt.editor.isFocused) { hideBubble(area); hideMediaBubble(area); } }, 150));
+  tt.editor.on('selectionUpdate', () => { if (!area._rteBar) { const st = tt.state(); linkBubble(area, st); mediaBubble(area, st); } });
+  tt.editor.on('destroy', () => { hideBubble(area); hideMediaBubble(area); });
   return tt;
 };
 /** Welcher Editor? 'tiptap' laut <script data-editor> von admin.js bzw. <html data-editor> (Konfiguration 'editor') */

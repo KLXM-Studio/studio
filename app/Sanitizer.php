@@ -28,7 +28,9 @@ final class Sanitizer
     /** Bild/Video der Mediathek im Text (nur mit Editor-Profil „Bild“/„Video“): <figure data-media="ID" data-kind> mit Vorschau-<img> */
     public const MEDIA = ['figure', 'img'];
     /** Ausrichtung von Bildern/Videos im Text */
-    public const MEDIA_ALIGN = ['left', 'right', 'wide'];
+    public const MEDIA_ALIGN = ['left', 'center', 'right', 'wide'];
+    /** Größe von Bildern/Videos im Text (rt-size-s ≈ ein Drittel, rt-size-m ≈ die Hälfte; ohne = volle Breite) */
+    public const MEDIA_SIZE = ['s', 'm'];
     /** Klassen an <table>: t-sortable (Besucher sortieren Spalten), t-cards (schmale Bildschirme: Zeilen als Karten) */
     public const TABLE_CLASSES = ['t-sortable', 't-cards'];
     /** Erlaubte Absatz-Stile (<p class="…">) */
@@ -40,11 +42,20 @@ final class Sanitizer
     /** Tags/Klassen, für die Themes Zusatz-CSS brauchen (conditional_css „@rich“, Core\Theme::conditionalCss) */
     private static bool $styled = false;
     private static bool $extra = false;
+    private static bool $aligned = false;
+    /** Ausrichtung an Absätzen und Überschriften (zusätzlich zum Absatzstil): ta-center, ta-right, ta-justify (links = ohne) */
+    public const ALIGN = ['ta-center', 'ta-right', 'ta-justify'];
 
     /** Wurden in dieser Anfrage Rich-Text-Stile (h2–h4, Zitat, t-*, c-*, mark, sup/sub) ausgegeben? */
     public static function styled(): bool
     {
         return self::$styled;
+    }
+
+    /** Wurde Ausrichtung (ALIGN) ausgegeben? → css/rich-align.css */
+    public static function aligned(): bool
+    {
+        return self::$aligned;
     }
 
     /** Wurden neuere Absatz-Stile (P_EXTRA) ausgegeben? */
@@ -230,6 +241,11 @@ final class Sanitizer
                 continue;
             }
             $cls = self::classOf($tag, $child->getAttribute('class'));
+            // Ausrichtung zusätzlich zum Stil (Editor-Profil: Fähigkeit „align“)
+            if (in_array($tag, ['p', 'h2', 'h3', 'h4'], true) && (self::$rules === null || in_array('align', self::$rules['caps'] ?? [], true))) {
+                $al = array_values(array_intersect(preg_split('~\s+~', trim($child->getAttribute('class'))) ?: [], self::ALIGN))[0] ?? null;
+                if ($al !== null) { $cls = $cls !== null ? $cls . ' ' . $al : $al; self::$aligned = true; }
+            }
             if ($tag === 'span') {
                 // Nur Textfarben aus der Liste – sonst bleibt nur der Inhalt
                 $out .= $cls === null ? $inner : '<span class="' . $cls . '">' . $inner . '</span>';
@@ -238,7 +254,7 @@ final class Sanitizer
             }
             if ($cls !== null || in_array($tag, ['h2', 'h3', 'h4', 'blockquote', 'mark', 'sup', 'sub'], true)) {
                 self::$styled = true;
-                if ($cls !== null && in_array($cls, self::P_EXTRA, true)) self::$extra = true;
+                if ($cls !== null && in_array(explode(' ', $cls)[0], self::P_EXTRA, true)) self::$extra = true;
             }
             // Nummerierte Liste: Zählweise (type 1/a/A/i/I, ohne CSS) und Startnummer
             $olAttr = '';
@@ -261,15 +277,20 @@ final class Sanitizer
         $kind = $f->getAttribute('data-kind') === 'video' ? 'video' : 'image';
         if ($id <= 0) return '';
         if (self::$rules !== null && !in_array($kind, self::$rules['media'] ?? [], true)) return '';
-        preg_match('~\brt-(left|right|wide)\b~', $f->getAttribute('class'), $m);
+        preg_match('~\brt-(left|center|right|wide)\b~', $f->getAttribute('class'), $m);
         $align = in_array($m[1] ?? '', self::MEDIA_ALIGN, true) ? ' rt-' . $m[1] : '';
+        preg_match('~\brt-size-(s|m)\b~', $f->getAttribute('class'), $sm);
+        $size = isset($sm[1]) && $align !== ' rt-wide' ? ' rt-size-' . $sm[1] : '';
+        $capEl = $f->getElementsByTagName('figcaption')->item(0);
+        $cap = $capEl ? mb_substr(trim((string) preg_replace('~\s+~u', ' ', $capEl->textContent)), 0, 300) : '';
         $img = $f->getElementsByTagName('img')->item(0);
         // Vorschau im Editor: nur lokale Adresse (die Website gibt das Bild aus der Mediathek aus)
         $src = $img ? (string) $img->getAttribute('src') : '';
         $src = $src !== '' && preg_match('~^/(?![/\\\\])[^\s"<>]*$~', $src) ? $src : '';
         $alt = $img ? mb_substr(trim((string) preg_replace('~\s+~u', ' ', $img->getAttribute('alt'))), 0, 300) : '';
         self::$styled = true;
-        return '<figure class="rt-media' . $align . '" data-media="' . $id . '" data-kind="' . $kind . '"><img src="' . htmlspecialchars($src, ENT_QUOTES) . '" alt="' . htmlspecialchars($alt, ENT_QUOTES) . '"></figure>';
+        return '<figure class="rt-media' . $align . $size . '" data-media="' . $id . '" data-kind="' . $kind . '"><img src="' . htmlspecialchars($src, ENT_QUOTES) . '" alt="' . htmlspecialchars($alt, ENT_QUOTES) . '">'
+            . ($cap !== '' ? '<figcaption>' . htmlspecialchars($cap, ENT_QUOTES | ENT_HTML5, 'UTF-8') . '</figcaption>' : '') . '</figure>';
     }
 
     /** Tabellen-Elemente: Klassen nur an <table> (TABLE_CLASSES, mehrere), colspan/rowspan > 1 an Zellen */
