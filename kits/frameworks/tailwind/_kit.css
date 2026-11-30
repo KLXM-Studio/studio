@@ -120,3 +120,27 @@
     }
   }
 }
+
+/* Akzentfläche (bg-band): alle Farben der Typografie auf die Textfarbe der Fläche – Absätze, Listen, Tabellen,
+   Bildunterschriften, Zähler; Linien halbtransparent. In „utilities“, weil prose-slate / dark:prose-invert dort liegen. */
+@layer utilities {
+  .bg-band .prose, .bg-band .prose.prose-slate {
+    --tw-prose-body: var(--color-on-accent); --tw-prose-headings: var(--color-on-accent); --tw-prose-lead: var(--color-on-accent);
+    --tw-prose-links: var(--color-on-accent); --tw-prose-bold: var(--color-on-accent); --tw-prose-counters: var(--color-on-accent);
+    --tw-prose-bullets: var(--color-on-accent); --tw-prose-quotes: var(--color-on-accent); --tw-prose-captions: var(--color-on-accent);
+    --tw-prose-th-borders: color-mix(in srgb, var(--color-on-accent) 50%, transparent);
+    --tw-prose-td-borders: color-mix(in srgb, var(--color-on-accent) 30%, transparent);
+    --tw-prose-hr: color-mix(in srgb, var(--color-on-accent) 30%, transparent);
+    --tw-prose-invert-body: var(--color-on-accent); --tw-prose-invert-headings: var(--color-on-accent); --tw-prose-invert-lead: var(--color-on-accent);
+    --tw-prose-invert-links: var(--color-on-accent); --tw-prose-invert-bold: var(--color-on-accent); --tw-prose-invert-counters: var(--color-on-accent);
+    --tw-prose-invert-bullets: var(--color-on-accent); --tw-prose-invert-quotes: var(--color-on-accent); --tw-prose-invert-captions: var(--color-on-accent);
+    --tw-prose-invert-th-borders: color-mix(in srgb, var(--color-on-accent) 50%, transparent);
+    --tw-prose-invert-td-borders: color-mix(in srgb, var(--color-on-accent) 30%, transparent);
+    color: var(--color-on-accent);
+  }
+  .bg-band .prose :where(p, li, td, th, figcaption, b, i, a, h2, h3, h4) { color: inherit; }
+}
+/* Bildunterschriften im Fließtext in Textfarbe (das Grau der Typografie unterschreitet 4,5:1 auf getönten Flächen) */
+@layer utilities {
+  .prose.prose-slate { --tw-prose-captions: var(--tw-prose-body); --tw-prose-invert-captions: var(--tw-prose-invert-body); }
+}

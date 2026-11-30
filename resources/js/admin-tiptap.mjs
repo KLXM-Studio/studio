@@ -214,6 +214,19 @@ const ForeignMarks = Extension.create({
  * <figure class="rt-media [rt-left|rt-right|rt-wide]" data-media="ID" data-kind="image|video"><img src="Vorschau" alt></figure>.
  * Die Website gibt daraus Bild bzw. Player aus der Mediathek aus (Core\RichText::media) – Alt-Text aus der Mediathek.
  */
+/* Tabelle mit Überschrift (<caption>, Attribut caption): im Editor nicht direkt bearbeitbar – über „Tabellenüberschrift …“ */
+const CmsTable = Table.extend({
+  addAttributes() {
+    return { ...this.parent?.(), caption: { default: '', parseHTML: el => el.querySelector(':scope > caption')?.textContent.trim() || '', rendered: false } };
+  },
+  renderHTML(props) {
+    const r = this.parent(props);
+    const cap = props.node.attrs.caption;
+    if (!cap || !Array.isArray(r) || r[0] !== 'table') return r;
+    return [r[0], r[1], ['caption', { contenteditable: 'false' }, cap], ...r.slice(2)];
+  },
+});
+
 const CmsMedia = Node.create({
   name: 'cmsMedia',
   group: 'block',
@@ -306,7 +319,7 @@ function extensions(mode, mount = false, tools = null, headings = [2, 3, 4]) {
     ...(has('superscript') ? [Superscript] : []),
     // Tabellen nur mit Werkzeug „Tabelle“ im Profil (ab Werk aus); Breiten ziehen gibt es nicht – die Website legt sie fest
     ...(!inline && tools && (tools.includes('image') || tools.includes('video')) ? [CmsMedia] : []),
-    ...(!inline && tools && tools.includes('table') ? [Table.configure({ resizable: false, allowTableNodeSelection: false }), TableRow, TableHeader, TableCell] : []),
+    ...(!inline && tools && tools.includes('table') ? [CmsTable.configure({ resizable: false, allowTableNodeSelection: false }), TableRow, TableHeader, TableCell] : []),
     ...(mount ? [ForeignMarks] : []),
   ];
 }
@@ -325,6 +338,7 @@ function htmlOf(editor, mode) {
   // Tabellen: ohne colgroup/style (Breiten legt die Website fest), Zellen mit einer Zeile ohne <p>, colspan/rowspan nur > 1
   t.content.querySelectorAll('table').forEach(tb => {
     tb.querySelectorAll('colgroup').forEach(c => c.remove());
+    tb.querySelectorAll('caption').forEach(c => c.removeAttribute('contenteditable'));
     tb.removeAttribute('style');
     tb.querySelectorAll('td, th').forEach(c => {
       ['colspan', 'rowspan'].forEach(k => { if (+c.getAttribute(k) <= 1) c.removeAttribute(k); });
@@ -416,6 +430,7 @@ export function create(el, opts = {}) {
       case 'cards': return toggleCls('t-cards');
       case 'delete': return ch().deleteTable().run();
     }
+    if (c.startsWith('caption:')) return ch().updateAttributes('table', { caption: c.slice(8).trim().slice(0, 200) }).run();
     return false;
   };
   const adapter = {
@@ -458,7 +473,7 @@ export function create(el, opts = {}) {
         bold: editor.isActive('bold'), italic: editor.isActive('italic'), mark: editor.isActive('highlight'),
         superscript: editor.isActive('superscript'), subscript: editor.isActive('subscript'),
         link: editor.isActive('link'), linkClass: attr('link', 'class'),
-        table: !!editor.schema.nodes.table && editor.isActive('table'), tableClass: attr('table', 'class'),
+        table: !!editor.schema.nodes.table && editor.isActive('table'), tableClass: attr('table', 'class'), tableCaption: attr('table', 'caption'),
         media: !!editor.schema.nodes.cmsMedia && editor.isActive('cmsMedia'), mediaAlign: editor.schema.nodes.cmsMedia ? attr('cmsMedia', 'align') : '',
         mediaSize: editor.schema.nodes.cmsMedia ? attr('cmsMedia', 'size') : '', mediaCaption: editor.schema.nodes.cmsMedia ? attr('cmsMedia', 'caption') : '',
         align: editor.isActive('heading') ? attr('heading', 'align') || 'left' : editor.isActive('paragraph') ? attr('paragraph', 'align') || 'left' : '',

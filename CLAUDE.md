@@ -46,7 +46,8 @@ Browser-Tests: Playwright aus `tools/node_modules/playwright` (Shadow-DOM-Elemen
 
 - **CSP der Website:** keine Inline-Skripte, keine `style`-Attribute. Dynamische Werte per Klasse oder CSSOM (`el.style.setProperty`).
 - **Rich-Text** nur über `Core\Sanitizer` (Klassenvertrag `P_CLASSES`, Textfarben `c-*`); Kits gestalten die Klassen, Zusatz-CSS
-  lädt bedingt über `conditional_css` mit Pseudo-Typ `'@rich'`. Keine Bilder im Rich-Text.
+  lädt bedingt über `conditional_css` mit Pseudo-Typ `'@rich'`. Werkzeuge je Feld: Editor-Profile (`Core\EditorProfiles`);
+  Bilder, Videos und Tabellen im Rich-Text sind ab Werk aus. Editor wahlweise Tiptap (`'editor' => 'tiptap'`).
 - **Kern-CSS je Block** über `Theme::conditionalCss()` / `coreCss('x.css')` – ein Kit ersetzt es mit eigener `css/x.css`.
 - **Budgets:** Frontend-JS eines Kits < 8 KB, CSS der Startseite < 30 KB; Kern-Skripte für Besucher laden erst bei Bedarf.
 - **Neue Funktionen standardmäßig aus**, wenn sie Daten nach außen schicken oder Kosten verursachen (z. B. KI-Antwort in der Suche).

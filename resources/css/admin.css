@@ -4348,3 +4348,8 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 .ProseMirror .cms-note-tt{background:color-mix(in srgb,#F2C063 35%,transparent);border-bottom:1px dashed #8A4B00;color:inherit}
 .ProseMirror .cms-note-tt__btn{display:inline-block;margin:0 3px 0 0;padding:0 6px;border:0;border-radius:4px;background:#8A4B00;color:#fff;font:600 11px/1.6 system-ui,sans-serif;vertical-align:.15em;cursor:pointer;user-select:none}
 .ProseMirror .cms-note-tt__btn:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+
+/* Kontextmenü (Tiptap, _rte.js openCtx): nur das Menü, ohne die Fläche der Leiste */
+.rte-bar.rte-ctx{position:absolute;z-index:2147483150;display:block;width:auto;min-height:0;padding:0;margin:0;border:0;background:none;box-shadow:none}
+.rte-bar.rte-ctx[hidden]{display:none}
+.rte-bar.rte-ctx > .rte-menu{position:static;display:grid}

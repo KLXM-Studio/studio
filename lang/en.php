@@ -10745,4 +10745,9 @@ return [
     'Neue Gruppe am Ende – jetzt Werkzeuge anklicken' => 'New group at the end – now click tools',
     'Neue Gruppe nach {name}' => 'New group after {name}',
     'Gruppe geteilt' => 'Group split',
+    'Tabellenüberschrift' => 'Table caption',
+    'Tabellenüberschrift …' => 'Table caption …',
+    'Steht über der Tabelle und benennt sie für Screenreader' => 'Shown above the table and names it for screen readers',
+    'Kurz sagen, was die Tabelle zeigt – leer lassen für keine Überschrift.' => 'Briefly say what the table shows – leave empty for no caption.',
+    'Link bearbeiten …' => 'Edit link …',
 ];

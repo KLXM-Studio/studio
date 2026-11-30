@@ -97,8 +97,9 @@ final class RichText
         if (!str_contains($html, 'data-media=')) return $html;
         $used = false;
         $out = preg_replace_callback('~<figure class="rt-media( rt-(?:left|center|right|wide))?( rt-size-(?:s|m))?" data-media="(\d+)" data-kind="(image|video)">(.*?)</figure>~s', function ($m) use (&$used) {
-            $align = trim($m[1] ?? '');
-            $size = trim($m[2] ?? '');
+            // Leere optionale Gruppen liefert preg_replace_callback als '' (nicht null)
+            $align = trim($m[1]);
+            $size = trim($m[2]);
             $cap = preg_match('~<figcaption>(.*?)</figcaption>~s', $m[5], $cm) ? $cm[1] : '';
             $m = [$m[0], $m[1], $m[3], $m[4]];
             try {

@@ -40,8 +40,9 @@ Entwicklerhandbuch (`/admin/hilfe/technik`).
 - **CSP:** Website `script-src 'self'`, `style-src 'self'` – keine Inline-Skripte, keine `style`-Attribute, keine
   Event-Handler im HTML; Verwaltung erlaubt nur Inline-Stile. Fremde Quellen nur über `Extension::csp()` (Hosts, nie
   `'unsafe-inline'`/`'unsafe-eval'`).
-- Jede Ausgabe mit `e()` escapen; Rich-Text nur über `rich()`/`inline()` (Whitelist). **Keine Bilder im Rich-Text** –
-  Bilder kommen aus der Mediathek über Bildfelder und Blöcke.
+- Jede Ausgabe mit `e()` escapen; Rich-Text nur über `rich()`/`inline()` (Whitelist). **Ab Werk keine Bilder, Videos und
+  Tabellen im Rich-Text** – Bilder kommen aus der Mediathek über Bildfelder und Blöcke; nur ein Editor-Profil
+  (`Core\EditorProfiles`), das ein Admin bewusst so einstellt, erlaubt sie (als Verweis `data-media` auf die Mediathek).
 - Verwaltungsrouten prüfen Anmeldung, Recht und CSRF (`auth()` im Core, für Erweiterungen der Router).
 - Schema-Änderungen nur **additiv** (neue Tabellen/Spalten), damit Rollbacks möglich bleiben.
 
@@ -71,5 +72,5 @@ Entwicklerhandbuch (`/admin/hilfe/technik`).
 **English:** No secrets or client data in this public repo. Extensions live in their own repositories and integrate only
 through the documented `Core\Extension` integration points (routes with permissions, admin pages, six admin slots, typed
 events, `Core\Db\Table`). User-facing terms: “Kit”, uppercase “KI/AI”, formal “Sie” in the admin. Strict CSP (no inline
-scripts/styles on the website), escape everything, no images in rich text. Run all `*:selftest` commands and
+scripts/styles on the website), escape everything, no images/tables in rich text unless an admin enables them in an editor profile. Run all `*:selftest` commands and
 `i18n:missing en` (0) before committing; German commit messages.

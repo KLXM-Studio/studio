@@ -333,7 +333,7 @@ function barHtml(mode, profName) {
       return wrapMenu('table', icon('table'), 'Tabelle', ti('insert', 'Tabelle einfügen (3 × 3)', 'table') + sep
         + ti('rowBefore', 'Zeile darüber', 'row-add') + ti('rowAfter', 'Zeile darunter', 'row-add')
         + ti('colBefore', 'Spalte links', 'col-add') + ti('colAfter', 'Spalte rechts', 'col-add')
-        + ti('merge', 'Zellen verbinden / teilen', 'table') + sep
+        + ti('merge', 'Zellen verbinden / teilen', 'table') + ti('caption', 'Tabellenüberschrift …', 'caption', { hint: 'Steht über der Tabelle und benennt sie für Screenreader' }) + sep
         + ti('header', 'Erste Zeile als Kopf', 'table', { radio: 1 }) + ti('headerCol', 'Erste Spalte als Kopf', 'table', { radio: 1 })
         + ti('sortable', 'Besucher können sortieren', 'sort', { radio: 1, hint: 'Klick auf einen Spaltenkopf sortiert die Tabelle – braucht eine Kopfzeile' })
         + ti('cards', 'Auf dem Handy als Karten', 'table', { radio: 1, hint: 'Auf schmalen Bildschirmen wird jede Zeile eine Karte mit den Spaltenköpfen als Beschriftung' }) + sep
@@ -946,6 +946,10 @@ async function ttExec(area, cmd) {
   } else if (cmd === 'source') {
     toggleSource(area);
     return;
+  } else if (cmd === 'table:caption') {
+    const v = await askText(t('Tabellenüberschrift'), tt.state().tableCaption || '', area, t('Kurz sagen, was die Tabelle zeigt – leer lassen für keine Überschrift.'));
+    tt.focus();
+    if (v !== null) tt.exec('table:caption:' + v);
   } else if (cmd === 'olstart') {
     const n = await askNumber(t('Liste beginnt bei'), tt.state().olStart || 1, area);
     tt.focus();
@@ -1127,6 +1131,76 @@ function mediaBubble(area, st) {
   mbubble.style.top = (top + scrollY) + 'px';
   mbubble.style.left = (Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)) + scrollX) + 'px';
 }
+/*
+ * Kontextmenü (Tiptap): Rechtsklick, Kontextmenü-Taste oder Umschalt+F10 in einer Tabelle, auf einem Bild, in einem Link oder
+ * in einer Liste zeigt die passenden Befehle an der Stelle – dieselben Einträge wie die Menüs der Leiste (role=menu, Pfeile,
+ * Esc). Anderswo bleibt das Menü des Browsers (Rechtschreibung).
+ */
+let ctx = null;
+function closeCtx(focus) {
+  if (!ctx || ctx.hidden) return;
+  ctx.hidden = true;
+  const a = ctx._area;
+  ctx._area = null;
+  if (focus && a?._tt) a._tt.focus();
+}
+function openCtx(area, x, y) {
+  const tt = area._tt, bar = area._rteBar;
+  if (!tt || !bar) return false;
+  const st = tt.state();
+  const menuOf = n => bar.querySelector(`.rte-menu--${n}`);
+  let html = '', label = '';
+  if (st.media && menuOf('media')) { html = menuOf('media').innerHTML; label = t('Bild oder Video'); }
+  else if (st.table && menuOf('table')) { html = menuOf('table').innerHTML; label = t('Tabelle'); }
+  else if (st.link) {
+    label = t('Link');
+    html = item('link', 'Link bearbeiten …', { pre: `<span class="rte-mi__i">${icon('link')}</span>` }) + item('unlink', 'Link entfernen', { pre: `<span class="rte-mi__i">${icon('unlink')}</span>` })
+      + [...bar.querySelectorAll('[data-cmd^="linkfmt:"]')].map(b => b.outerHTML).join('');
+  } else if (st.list && menuOf('list')) { html = menuOf('list').innerHTML; label = t('Liste'); }
+  if (!html) return false;
+  if (!ctx) {
+    ctx = d.createElement('div');
+    ctx.className = 'rte-bar rte-ctx';
+    ctx.innerHTML = '<div class="rte-menu" role="menu"></div>';
+    ctx.hidden = true;
+    layerBox().append(ctx);
+    const m = ctx.firstChild;
+    m.addEventListener('mousedown', e => e.preventDefault());
+    m.addEventListener('click', async e => {
+      const b = e.target.closest('[data-cmd]');
+      const a = ctx._area;
+      if (!b || !a || b.getAttribute('aria-disabled') === 'true') return;
+      closeCtx(false);
+      await Rich.exec(a, b.dataset.cmd);
+      if (a._rteBar) Rich.state(a, a._rteBar);
+    });
+    m.addEventListener('keydown', e => {
+      const list = items(m), i = list.indexOf(e.target);
+      const go = n => { e.preventDefault(); list[(n + list.length) % list.length]?.focus(); };
+      if (e.key === 'ArrowDown') go(i + 1);
+      else if (e.key === 'ArrowUp') go(i - 1);
+      else if (e.key === 'Home') go(0);
+      else if (e.key === 'End') go(list.length - 1);
+      else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); closeCtx(true); }
+    });
+    d.addEventListener('mousedown', e => { if (ctx && !ctx.hidden && !e.composedPath().includes(ctx)) closeCtx(false); }, true);
+    addEventListener('scroll', () => closeCtx(false), { passive: true });
+    addEventListener('resize', () => closeCtx(false));
+  }
+  const m = ctx.firstChild;
+  m.innerHTML = html;
+  m.setAttribute('aria-label', label);
+  ctx._area = area;
+  ctx.hidden = false;
+  ttState(area, ctx);   // Zustände (gesperrt, gewählt) wie in der Leiste
+  // Lage: an der Stelle, im Fenster gehalten (Ebene: Verwaltung body, Website Shadow DOM – Dokument-Koordinaten)
+  const w = ctx.offsetWidth, h = ctx.offsetHeight;
+  const left = Math.max(8, Math.min(x, innerWidth - w - 8)), top = Math.max(8, Math.min(y, innerHeight - h - 8));
+  ctx.style.left = (left + scrollX) + 'px';
+  ctx.style.top = (top + scrollY) + 'px';
+  (items(m)[0])?.focus();
+  return true;
+}
 /** Kleiner Dialog mit Textfeld – Ergebnis Text oder null (Abbrechen) */
 function askText(label, value, returnFocus, hint = '') {
   return new Promise(resolve => {
@@ -1233,7 +1307,29 @@ Rich.attach = async (area, mode, onChange, o = {}) => {
   if (o.onBlur) tt.editor.on('blur', o.onBlur);
   tt.editor.on('blur', () => setTimeout(() => { if (!tt.editor.isDestroyed && !tt.editor.isFocused) { hideBubble(area); hideMediaBubble(area); } }, 150));
   tt.editor.on('selectionUpdate', () => { if (!area._rteBar) { const st = tt.state(); linkBubble(area, st); mediaBubble(area, st); } });
-  tt.editor.on('destroy', () => { hideBubble(area); hideMediaBubble(area); });
+  tt.editor.on('destroy', () => { hideBubble(area); hideMediaBubble(area); closeCtx(false); });
+  // Kontextmenü: Rechtsklick bzw. Kontextmenü-Taste / Umschalt+F10 (an der Schreibmarke)
+  const dom = tt.editor.view.dom;
+  dom.addEventListener('contextmenu', e => {
+    if (e.clientX || e.clientY) {
+      const pos = tt.editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
+      // Rechtsklick außerhalb der Auswahl: Schreibmarke dorthin (Bild: Bild auswählen)
+      const sel = tt.editor.state.selection;
+      if (pos && (pos.pos < sel.from || pos.pos > sel.to)) {
+        const node = pos.inside >= 0 ? tt.editor.state.doc.nodeAt(pos.inside) : null;
+        if (node?.type.name === 'cmsMedia') tt.editor.commands.setNodeSelection(pos.inside); else tt.editor.commands.setTextSelection(pos.pos);
+      }
+    }
+    const c = tt.editor.view.coordsAtPos(tt.editor.state.selection.from);
+    const x = e.clientX || c.left, y = e.clientY || c.bottom + 4;
+    if (openCtx(area, x, y)) e.preventDefault();
+  });
+  dom.addEventListener('keydown', e => {
+    if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
+      const c = tt.editor.view.coordsAtPos(tt.editor.state.selection.from);
+      if (openCtx(area, c.left, c.bottom + 4)) { e.preventDefault(); e.stopPropagation(); }
+    }
+  });
   return tt;
 };
 /** Welcher Editor? 'tiptap' laut <script data-editor> von admin.js bzw. <html data-editor> (Konfiguration 'editor') */
