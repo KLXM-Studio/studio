@@ -10,6 +10,15 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### KI-Assistent kann alles, was MCP kann
+
+Der Assistent der Redaktion nutzt dieselben Werkzeuge wie der MCP-Server (`Core\Api\McpTools`, Kern und Erweiterungen) mit
+den Rechten der angemeldeten Person: Lesendes läuft sofort (Seiten, Einträge, Termine, Medien, Einstellungen, Suche), Änderungen
+erscheinen als Vorschlag zum Bestätigen – mit „KI-Übernahmen ebenfalls zur Freigabe“ unter „Eingereicht“. Kontext mit heutigem
+Datum und den neuesten Einträgen („fasse die letzten 3 News zusammen“), Werkzeugliste und Ergebnisse kompakt für kleine lokale
+Modelle, Pflichtfelder vor „Ausführen“ geprüft, keine Aktionen bei reinen Wie-Fragen. MCP: `list_occurrences` für „nächste
+Termine“ deutlicher.
+
 ### Editor Tiptap (wahlweise), Editor-Profile, Tabellen, Bilder und Videos im Text
 
 - **Tiptap** hinter der bisherigen Leiste: `'editor' => 'tiptap'` in der Konfiguration. Gleiches HTML wie bisher (keine
