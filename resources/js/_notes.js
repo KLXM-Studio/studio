@@ -47,3 +47,6 @@ d.addEventListener('click', async e => {
   field.dispatchEvent(new Event('input', { bubbles: true }));
   field.focus({ preventScroll: true });
 }, true);
+
+// Für den Tiptap-Editor (admin-tiptap.mjs, Notizen als Hervorhebung): derselbe Dialog
+window.CMSNotes = { pick };

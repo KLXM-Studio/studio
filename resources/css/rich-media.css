@@ -7,7 +7,7 @@
   .rt-media { margin: 1.5em 0; }
   .rt-media img, .rt-media picture, .rt-media video { display: block; width: 100%; height: auto; border-radius: var(--rt-media-radius, .375em); }
   .rt-media::after { content: ""; display: table; clear: both; }
-  .rt-media figcaption { margin-top: .5em; font-size: .875em; opacity: .8; }
+  .rt-media figcaption { margin-top: .5em; font-size: .875em; }   /* volle Textfarbe: Kontrast wie der Text */
   .rt-media.rt-center { margin-inline: auto; }
   .rt-media.rt-size-s { width: min(33%, 18rem); }
   .rt-media.rt-size-m { width: min(50%, 28rem); }

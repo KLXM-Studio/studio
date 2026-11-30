@@ -8,7 +8,7 @@
 @layer components {
   .rt-table {
     --rt-table-line: color-mix(in srgb, currentColor 18%, transparent);
-    --rt-table-head: color-mix(in srgb, currentColor 6%, transparent);
+    --rt-table-head: transparent;   /* ohne Tönung: der Kopf behält vollen Kontrast auf jedem Hintergrund des Kits */
     --rt-table-pad: .55em .75em;
     margin-block: 1.25em;
     max-width: 100%;

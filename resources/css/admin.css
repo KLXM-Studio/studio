@@ -235,9 +235,11 @@ a.adm-stat:hover{box-shadow:0 0 0 2px var(--adm-a);color:inherit}
 .rte-area p{margin:0 0 .7em}
 /* Absatzformate sichtbar machen (nur im Editor): „Hervorgehoben“, „Klein“ – Streifen links und Etikett, damit klar ist, warum ein Absatz anders aussieht */
 .rte-area :is(p.t-lead,p.t-small){position:relative;padding-left:10px;box-shadow:inset 2px 0 0 color-mix(in srgb,var(--adm-a) 45%,transparent)}
-.rte-area :is(p.t-lead,p.t-small)::after{position:absolute;top:-.15em;right:0;padding:0 5px;border-radius:4px;background:var(--adm-fill);color:var(--adm-t3);font:600 10px/1.6 var(--adm-font);letter-spacing:.03em;pointer-events:none}
+.rte-area :is(p.t-lead,p.t-small)::after{display:none;position:absolute;top:-.15em;right:0;padding:0 5px;border-radius:4px;background:var(--adm-fill);color:var(--adm-t3);font:600 10px/1.6 var(--adm-font);letter-spacing:.03em;pointer-events:none}
 .rte-area p.t-lead::after{content:"Hervorgehoben"}
 .rte-area p.t-small::after{content:"Klein"}
+/* Etikett nur beim Zeigen bzw. wenn der Cursor im Absatz steht (Tiptap: .has-focus); der Streifen links bleibt immer */
+.rte-area :is(p.t-lead,p.t-small):is(:hover,.has-focus)::after{display:block}
 .rte-area h3{font-size:17px;margin:.8em 0 .4em}
 .rte-area ul,.rte-area ol{margin:.4em 0 .7em;padding-left:1.5em}
 .rte-area ul{list-style:"— "}
@@ -4340,3 +4342,9 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 .rte-txtdlg__meta{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0;font-size:13px;color:var(--adm-t2,#59616B)}
 .rte-txtdlg__n{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rte-txtdlg .rte-numdlg__b{margin-top:8px}
+/* Offenes Menü: Leiste nach vorn (über klebende Speichern-Leiste und Nachbarfelder) */
+.rte > .rte-bar:has(.rte-menu:not([hidden])){z-index:40}
+/* Redaktionsnotiz [# … #] im Tiptap-Editor (admin-tiptap.mjs Notes): hervorgehoben, Knopf „Notiz“ öffnet den Dialog */
+.ProseMirror .cms-note-tt{background:color-mix(in srgb,#F2C063 35%,transparent);border-bottom:1px dashed #8A4B00;color:inherit}
+.ProseMirror .cms-note-tt__btn{display:inline-block;margin:0 3px 0 0;padding:0 6px;border:0;border-radius:4px;background:#8A4B00;color:#fff;font:600 11px/1.6 system-ui,sans-serif;vertical-align:.15em;cursor:pointer;user-select:none}
+.ProseMirror .cms-note-tt__btn:focus-visible{outline:2px solid currentColor;outline-offset:1px}

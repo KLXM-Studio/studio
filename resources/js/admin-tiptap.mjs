@@ -12,13 +12,15 @@
  */
 import { Editor, Extension, Mark, Node, mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
+import { Focus } from '@tiptap/extensions';
 import Document from '@tiptap/extension-document';
 import Highlight from '@tiptap/extension-highlight';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
 import Link from '@tiptap/extension-link';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
-import { Plugin } from '@tiptap/pm/state';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { DOMSerializer } from '@tiptap/pm/model';
 
 // Klassen an Absätzen, Überschriften und Listen (Kit-Formate: Core\TextFormats) – genau ein Attribut „class“.
@@ -119,6 +121,78 @@ const RichKeys = Extension.create({
  * Knotenansicht hier rendert wie gewohnt (toDOM), lässt aber genau diese Markierung durchgehen.
  */
 const FOREIGN_ATTRS = ['data-empty'];
+/*
+ * Redaktionsnotizen [# … #] (Core\EditorNotes): im Text hervorgehoben, davor ein Knopf „Notiz“ – er öffnet denselben Dialog wie
+ * im bisherigen Editor (_notes.js: „Als Text übernehmen“ / „Notiz löschen“). Nur Dekoration: der gespeicherte Text bleibt gleich.
+ */
+const NOTE_RE = /\[#[\s ][\s\S]*?#\]/g;
+const notesKey = new PluginKey('cmsNotes');
+function noteRanges(doc) {
+  const out = [];
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true;
+    // Text des Absatzes mit Zuordnung Zeichen → Dokumentposition (Text kann über Marken verteilt sein)
+    let text = '';
+    const map = [];
+    node.forEach((child, off) => {
+      if (child.isText) { for (let i = 0; i < child.text.length; i++) map.push(pos + 1 + off + i); text += child.text; }
+      else { map.push(-1); text += '￼'; }
+    });
+    for (const m of text.matchAll(NOTE_RE)) {
+      const a = map[m.index], b = map[m.index + m[0].length - 1];
+      if (a >= 0 && b >= 0) out.push({ from: a, to: b + 1, text: m[0].replace(/^\[#[\s ]*/, '').replace(/\s*#\]$/, '') });
+    }
+    return false;
+  });
+  return out;
+}
+const Notes = Extension.create({
+  name: 'cmsNotes',
+  addProseMirrorPlugins() {
+    const editor = this.editor;
+    const build = doc => DecorationSet.create(doc, noteRanges(doc).flatMap(r => [
+      Decoration.widget(r.from, () => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cms-note-tt__btn';
+        b.contentEditable = 'false';
+        b.textContent = window.CMSAdmin?.t ? window.CMSAdmin.t('Notiz') : 'Notiz';
+        b.dataset.noteFrom = r.from;
+        return b;
+      }, { side: -1, key: 'n' + r.from + ':' + r.text }),
+      Decoration.inline(r.from, r.to, { class: 'cms-note-tt', title: r.text }),
+    ]));
+    return [new Plugin({
+      key: notesKey,
+      state: { init: (_, s) => build(s.doc), apply: (tr, old) => (tr.docChanged ? build(tr.doc) : old) },
+      props: {
+        decorations: s => notesKey.getState(s),
+        handleDOMEvents: {
+          mousedown: (view, e) => (e.target.closest?.('.cms-note-tt__btn') ? (e.preventDefault(), true) : false),
+          click: (view, e) => {
+            const btn = e.target.closest?.('.cms-note-tt__btn');
+            if (!btn) return false;
+            e.preventDefault();
+            const from = +btn.dataset.noteFrom;
+            const r = noteRanges(view.state.doc).find(x => x.from === from);
+            if (!r || !window.CMSNotes?.pick) return true;
+            window.CMSNotes.pick(r.text).then(res => {
+              if (!res) return;
+              const cur = noteRanges(editor.state.doc).find(x => x.from === from);
+              if (!cur) return;
+              const tr = editor.state.tr;
+              if (res === 'text') tr.insertText(cur.text, cur.from, cur.to); else tr.delete(cur.from, cur.to);
+              editor.view.dispatch(tr);
+              editor.commands.focus();
+            });
+            return true;
+          },
+        },
+      },
+    })];
+  },
+});
+
 const ForeignMarks = Extension.create({
   name: 'cmsForeignMarks',
   addProseMirrorPlugins() {
@@ -222,6 +296,9 @@ function extensions(mode, mount = false, tools = null, headings = [2, 3, 4]) {
     }),
     ...(inline ? [OneLine, InlineKeys] : [RichKeys]),
     Classes.configure({ alignCenter: has('align') && !!tools }),
+    // Absatz mit dem Cursor: .has-focus (Etikett „Hervorgehoben“/„Klein“ nur dort, admin.css)
+    Focus.configure({ className: 'has-focus', mode: 'shallowest' }),
+    Notes,
     ...(has('color') ? [TextColor] : []),
     ...(has('link') ? [CmsLink] : []),
     ...(has('mark') ? [Highlight.configure({ multicolor: false })] : []),

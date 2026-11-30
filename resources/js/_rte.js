@@ -432,7 +432,13 @@ function openMenu(bar, b, area, focus) {
     const r = e?.getBoundingClientRect();
     return r && r.height && r.top <= 1 && r.bottom > 0 ? r.bottom : 0;
   }));
-  const br = b.getBoundingClientRect(), below = innerHeight - br.bottom - 12, above = br.top - inset - 12;
+  // Unten: klebende Speichern-Leiste der Verwaltung (.adm-savebar) bzw. untere Leiste der Website zählen als belegt
+  const floor = Math.min(innerHeight, ...['.adm-savebar', '.cms-bottom-bar'].map(sel => {
+    const e = d.querySelector(sel);
+    const r = e?.getBoundingClientRect();
+    return r && r.height && r.top < innerHeight && r.bottom >= innerHeight - 2 ? r.top : innerHeight;
+  }));
+  const br = b.getBoundingClientRect(), below = floor - br.bottom - 12, above = br.top - inset - 12;
   if (m.offsetHeight > below) {
     // Lieber nach unten und innen scrollen (verdeckt nur Text des Felds) – nach oben nur, wenn unten kaum Platz ist
     if (below >= 260) m.style.maxHeight = below + 'px';

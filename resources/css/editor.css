@@ -468,3 +468,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .ProseMirror figure.rt-media.rt-size-s{width:33%}
 .ProseMirror figure.rt-media.rt-size-m{width:50%}
 .ProseMirror figure.rt-media figcaption{margin-top:.4em;font-size:.875em;opacity:.8}
+/* Redaktionsnotiz [# … #] im Tiptap-Editor (admin-tiptap.mjs Notes): hervorgehoben, Knopf „Notiz“ öffnet den Dialog */
+.ProseMirror .cms-note-tt{background:color-mix(in srgb,#F2C063 35%,transparent);border-bottom:1px dashed #8A4B00;color:inherit}
+.ProseMirror .cms-note-tt__btn{display:inline-block;margin:0 3px 0 0;padding:0 6px;border:0;border-radius:4px;background:#8A4B00;color:#fff;font:600 11px/1.6 system-ui,sans-serif;vertical-align:.15em;cursor:pointer;user-select:none}
+.ProseMirror .cms-note-tt__btn:focus-visible{outline:2px solid currentColor;outline-offset:1px}
