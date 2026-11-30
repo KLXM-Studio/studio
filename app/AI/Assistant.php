@@ -217,6 +217,8 @@ final class Assistant
             throw new AiException(__('Das Tageslimit für KI-Aufrufe dieser Website ist erreicht ({n}). Morgen geht es weiter – oder die Administration erhöht das Limit unter Grundeinstellungen → KI.', ['n' => $quota['cap']]));
         }
         $ctx = self::context($ctxIn);
+        // „Fasse die letzten 3 News zusammen“: neueste Einträge der offenen bzw. genannten Tabelle als Daten mitgeben
+        if (($recent = self::recentEntries($q, $ctx)) !== '') $ctx['text'] .= "\n\n" . $recent;
         $sources = self::sources($q);
         $emit('sources', ['items' => array_map(fn($s) => ['n' => $s['n'], 'title' => $s['title'], 'url' => $s['url'], 'kind' => $s['kind']], $sources)]);
         $actions = self::actions();
@@ -329,6 +331,47 @@ final class Assistant
             error_log('[ai] assistant kb: ' . $e->getMessage());
         }
         return $out;
+    }
+
+    /**
+     * Neueste Einträge für die KI: die offene Tabelle (Liste in der Verwaltung) bzw. in der Frage genannte Tabellen (Name,
+     * Einzahl oder Kurzname), wenn nach „letzten/neuesten/aktuellen …“ gefragt wird oder die Tabelle offen ist. Nur Tabellen, die
+     * die Person bearbeiten darf; Anzahl aus der Frage (z. B. „die letzten 3“), sonst 5, höchstens 10 – je Eintrag ID, Titel,
+     * Status, Datum und ein kurzer Textauszug (ohne Redaktionsnotizen). So kann der Assistent darüber schreiben oder
+     * zusammenfassen, ohne IDs zu raten.
+     */
+    public static function recentEntries(string $q, array $ctx): string
+    {
+        if (!Features::on('data', false)) return '';
+        $ql = mb_strtolower($q);
+        $asks = (bool) preg_match('~\b(letzte[nrms]?|neueste[nrms]?|aktuelle[nrms]?|jüngste[nrms]?|zuletzt|latest|recent|newest|last)\b~iu', $q);
+        $tables = [];
+        if (!empty($ctx['table']) && empty($ctx['entry'])) $tables[$ctx['table']['handle']] = $ctx['table'];
+        foreach (Tables::content() as $t) {
+            if (!can('data.edit', $t['handle']) || isset($tables[$t['handle']])) continue;
+            foreach ([$t['name'], $t['singular'] ?? '', $t['handle']] as $n) {
+                $n = mb_strtolower(trim((string) $n));
+                if (mb_strlen($n) >= 3 && preg_match('~\b' . preg_quote($n, '~') . '~u', $ql)) { $tables[$t['handle']] = $t; break; }
+            }
+        }
+        if (!$tables || (!$asks && empty($ctx['table']))) return '';
+        $n = preg_match('~\b(\d{1,2})\b~', $q, $m) ? max(1, min(10, (int) $m[1])) : 5;
+        $out = [];
+        foreach (array_slice($tables, 0, 2, true) as $t) {
+            try {
+                $rows = Entries::query($t, ['status' => 'all', 'sort' => 'created_at', 'dir' => 'desc', 'limit' => $n]);
+            } catch (\Throwable) {
+                continue;
+            }
+            if (!$rows) continue;
+            $out[] = 'Neueste Einträge in „' . $t['name'] . '“ (Tabelle ' . $t['handle'] . ', neueste zuerst):';
+            foreach ($rows as $e) {
+                $date = (string) ($e['published_at'] ?? '') ?: (string) ($e['created_at'] ?? '');
+                $text = mb_strimwidth(trim((string) preg_replace('~\s+~u', ' ', \Core\EditorNotes::strip(Assist::entryText($t, $e, 700)))), 0, 600, '…');
+                $out[] = '- Eintrag #' . $e['id'] . ' „' . Entries::title($t, $e) . '“ (Status: ' . ($e['status'] ?? '') . ($date !== '' ? ', ' . substr($date, 0, 10) : '') . '): ' . $text;
+            }
+        }
+        return implode("\n", $out);
     }
 
     /** Inhalte suchen (veröffentlicht, wie Besucher) + Seiten nach Titel (auch Entwürfe) → Text für die KI */
