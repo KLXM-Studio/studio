@@ -4279,3 +4279,4 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 .epb-code pre{margin:6px 0 10px;padding:10px 12px;border-radius:8px;background:var(--adm-surface);font:12px/1.5 var(--adm-mono);white-space:pre-wrap;word-break:break-word}
 .epb-code summary{cursor:pointer;font-size:13px;color:var(--adm-t2)}
 .ep-settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px 24px}
+.rte-bubble.rte-bubble--media{width:max-content;max-width:calc(100vw - 16px);flex-wrap:wrap}
