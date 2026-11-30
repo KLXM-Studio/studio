@@ -49,6 +49,7 @@ const PATHS = {
   "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>",
   "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>",
   "check-mark": "<path d=\"M20 6 9 17l-5-5\"/>",
+  "note": "<path d=\"M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z\"/><path d=\"M15 3v4a2 2 0 0 0 2 2h4\"/>",
   "table": "<path d=\"M12 3v18\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M3 15h18\"/>",
   "row-add": "<rect width=\"18\" height=\"8\" x=\"3\" y=\"3\" rx=\"1\"/><path d=\"M12 15v6\"/><path d=\"M9 18h6\"/>",
   "col-add": "<rect width=\"8\" height=\"18\" x=\"3\" y=\"3\" rx=\"1\"/><path d=\"M15 12h6\"/><path d=\"M18 9v6\"/>",

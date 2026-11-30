@@ -378,12 +378,32 @@ export function create(el, opts = {}) {
     content: start,
     editorProps: {
       attributes: { class: 'tt-area' + (mode === 'inline' ? ' tt-inline' : ''), role: 'textbox', 'aria-multiline': mode === 'inline' ? 'false' : 'true', ...(opts.label ? { 'aria-label': opts.label } : {}) },
+      // Getippte Telefonnummer verlinken, sobald danach Leerzeichen, Satzzeichen folgen (wie der bisherige Editor; Web- und
+      // E-Mail-Adressen verlinkt die Link-Erweiterung selbst) – opts.autoHref(text) → 'tel:…' | null
+      handleTextInput(view, from, to, text) {
+        if (!opts.autoHref || !/^[\s,;:!?)]$/.test(text) || !editor.schema.marks.link) return false;
+        const $f = view.state.doc.resolve(from);
+        if (editor.schema.marks.link.isInSet($f.marks())) return false;
+        const before = $f.parent.textBetween(Math.max(0, $f.parentOffset - 40), $f.parentOffset, '\ufffc');
+        const m = before.match(/(?:\+|\(?0)[\d\s/().-]*\d$/);
+        if (!m) return false;
+        let v = m[0].replace(/^[\s/.-]+/, '');
+        let href = null;
+        while (v && !(href = opts.autoHref(v))?.startsWith('tel:')) { v = v.replace(/^\S+\s*/, ''); href = null; }
+        if (!href || /[\w+@/-]/.test(before.charAt(before.length - v.length - 1) || ' ')) return false;
+        const tr = view.state.tr.addMark(from - v.length, from, editor.schema.marks.link.create({ href })).insertText(text, from, to);
+        view.dispatch(tr);
+        return true;
+      },
       // Einfügen: reiner Text – außer eindeutiges Markdown (wie bisher, _markdown.js über opts.markdown)
       handlePaste(view, event) {
         const cd = event.clipboardData;
         if (!cd) return false;
         const text = cd.getData('text/plain');
-        const md = opts.markdown?.(text, mode, cd.getData('text/html'));
+        const html = cd.getData('text/html');
+        // Tabellen aus Excel, Word, Numbers … als Tabelle übernehmen, wenn das Profil Tabellen erlaubt (Tiptap filtert auf das Schema)
+        if (html && /<table[\s>]/i.test(html) && editor.schema.nodes.table) return false;
+        const md = opts.markdown?.(text, mode, html);
         if (md) { editor.chain().focus().insertContent(md).run(); opts.onMarkdownPaste?.(text); return true; }
         editor.chain().focus().insertContent(text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\r?\n/g, mode === 'inline' ? '<br>' : '<br>')).run();
         return true;

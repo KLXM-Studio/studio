@@ -59,6 +59,7 @@ final class EditorProfiles
         'table'       => ['Tabelle', 'Einfügen', 'menu', true, 'table'],
         'media'       => ['Bild / Video', 'Einfügen', 'menu', true, 'image'],
         'markdown'    => ['Markdown einfügen', 'Extras', 'button', false, 'markdown'],
+        'note'        => ['Notiz für die Redaktion', 'Extras', 'button', false, 'note'],
         'source'      => ['HTML-Quelltext', 'Extras', 'button', true, 'code'],
         'ai'          => ['KI-Assistent', 'Extras', 'menu', false, 'ai'],
     ];
@@ -89,10 +90,10 @@ final class EditorProfiles
         return [
             'minimal' => ['toolbar' => [['bold', 'italic', 'clear'], ['link']], 'more' => []],
             'standard' => ['toolbar' => [['style', 'align'], ['bold', 'italic', 'mark', 'color', 'clear'], ['link'], ['bullet', 'ordered', 'checklist', 'listmenu'], ['superscript', 'subscript'], ['ai']],
-                'more' => ['quote', 'markdown', 'source'], 'styles' => true, 'listformats' => true, 'linkformats' => true],
+                'more' => ['quote', 'markdown', 'note', 'source'], 'styles' => true, 'listformats' => true, 'linkformats' => true],
             'alles' => ['toolbar' => [['undo', 'redo'], ['style', 'quote', 'align'], ['bold', 'italic', 'mark', 'color', 'clear'], ['link', 'unlink'],
                 ['bullet', 'ordered', 'checklist', 'listmenu'], ['table', 'media'], ['ai']],
-                'more' => ['superscript', 'subscript', 'markdown', 'source'], 'styles' => true, 'listformats' => true, 'linkformats' => true, 'media' => ['image', 'video']],
+                'more' => ['superscript', 'subscript', 'markdown', 'note', 'source'], 'styles' => true, 'listformats' => true, 'linkformats' => true, 'media' => ['image', 'video']],
         ];
     }
 
@@ -103,7 +104,7 @@ final class EditorProfiles
         return [
             'standard' => ['label' => __('Standard'), 'description' => __('Alle Formate des Kits – wie bisher.')] + $t['standard'],
             'einfach' => ['label' => __('Einfach'), 'description' => __('Fett, kursiv, Links und Listen.'),
-                'toolbar' => [['bold', 'italic', 'clear'], ['link'], ['bullet', 'ordered', 'listmenu']], 'more' => ['markdown']],
+                'toolbar' => [['bold', 'italic', 'clear'], ['link'], ['bullet', 'ordered', 'listmenu']], 'more' => ['markdown', 'note']],
             'minimal' => ['label' => __('Minimal'), 'description' => __('Nur fett, kursiv und Links.')] + $t['minimal'],
         ];
     }

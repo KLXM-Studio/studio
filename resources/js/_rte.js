@@ -257,7 +257,7 @@ const ALL_TOOLS = ['heading', 'styles', 'quote', 'bold', 'italic', 'mark', 'colo
   'checklist', 'listformats', 'link', 'linkformats', 'markdown', 'source', 'ai'];
 // Leiste ohne Profil-Daten (ältere Seiten): wie das Kern-Profil „standard“
 const STD_BAR = { toolbar: [['style'], ['bold', 'italic', 'mark', 'color', 'clear'], ['link'], ['bullet', 'ordered', 'checklist', 'listmenu'], ['superscript', 'subscript'], ['ai']],
-  more: ['quote', 'markdown', 'source'] };
+  more: ['quote', 'markdown', 'note', 'source'] };
 function profile(name) {
   const all = palette().profiles;
   const p = all ? (all[name || 'standard'] || all.standard) : null;
@@ -290,6 +290,7 @@ const BUTTONS = {
   link: ['link', 'link', 'Link einfügen oder bearbeiten', { pressed: 1, keys: 'K' }],
   unlink: ['unlink', 'unlink', 'Link entfernen', {}],
   markdown: ['markdown', 'markdown', 'Markdown einfügen …', {}],
+  note: ['note', 'note', 'Notiz für die Redaktion einfügen …', {}],
   source: ['source', 'code', 'HTML-Quelltext', { radio: 1 }],
   alignLeft: ['align:left', 'align-left', 'Linksbündig', { pressed: 1, radio: 1 }],
   alignCenter: ['align:center', 'align-center', 'Zentriert', { pressed: 1, radio: 1 }],
@@ -372,7 +373,7 @@ function barHtml(mode, profName) {
   const SECTION = { quote: 'Absatz', alignLeft: 'Absatz', alignCenter: 'Absatz', alignRight: 'Absatz', alignJustify: 'Absatz',
     bold: 'Zeichen', italic: 'Zeichen', mark: 'Zeichen', superscript: 'Zeichen', subscript: 'Zeichen', clear: 'Zeichen',
     bullet: 'Liste', ordered: 'Liste', checklist: 'Liste', indent: 'Liste', outdent: 'Liste', link: 'Link', unlink: 'Link',
-    undo: 'Extras', redo: 'Extras', markdown: 'Extras', source: 'Extras' };
+    undo: 'Extras', redo: 'Extras', markdown: 'Extras', source: 'Extras', note: 'Extras' };
   const secs = { Absatz: [], Zeichen: [], Liste: [], Link: [], Extras: [] };
   const moreKeys = prof.more.filter(k => ok(k) && BUTTONS[k] && !(k === 'quote' && prof.inBar('style') && mode !== 'inline'));
   moreKeys.forEach(k => secs[SECTION[k] || 'Extras'].push(asItem(k)));
@@ -684,6 +685,13 @@ const Rich = {
   async exec(area, cmd) {
     if (area._tt) return ttExec(area, cmd);
     if (cmd === 'undo' || cmd === 'redo') { area.focus(); d.execCommand(cmd); return; }
+    if (cmd === 'note') {
+      keepSel(area);
+      const v = await askText(t('Notiz für die Redaktion'), '', area, t('Sieht nur die Redaktion – z. B. „Bild noch tauschen“. Erscheint unter „Was ist zu tun?“, bis die Notiz entfernt ist.'));
+      area.focus(); restoreSel(area);
+      if (v && v.trim()) { d.execCommand('insertText', false, ' [# ' + v.trim().replace(/#\]/g, '# ]') + ' #] '); area.dispatchEvent(new Event('input', { bubbles: true })); }
+      return;
+    }
     if (cmd === 'ai') { aiExec(area); return; }   // KI-Assistent (_ai.js)
     if (cmd === 'markdown') { await Rich.markdown(area); return; }
     restoreSel(area);
@@ -946,6 +954,10 @@ async function ttExec(area, cmd) {
   } else if (cmd === 'source') {
     toggleSource(area);
     return;
+  } else if (cmd === 'note') {
+    const v = await askText(t('Notiz für die Redaktion'), '', area, t('Sieht nur die Redaktion – z. B. „Bild noch tauschen“. Erscheint unter „Was ist zu tun?“, bis die Notiz entfernt ist.'));
+    tt.focus();
+    if (v && v.trim()) tt.editor.chain().focus().insertContent(' [# ' + v.trim().replace(/#\]/g, '# ]').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + ' #] ').run();
   } else if (cmd === 'table:caption') {
     const v = await askText(t('Tabellenüberschrift'), tt.state().tableCaption || '', area, t('Kurz sagen, was die Tabelle zeigt – leer lassen für keine Überschrift.'));
     tt.focus();
@@ -1308,6 +1320,9 @@ Rich.attach = async (area, mode, onChange, o = {}) => {
   // Editor-Profil: am Formularfeld (.rte data-profile), Seitenfeld (data-edit-profile) bzw. Eintragsfeld (data-entry-profile)
   const prof = profile(o.profile ?? area.closest('.rte')?.dataset.profile ?? area.dataset.editProfile ?? area.dataset.entryProfile);
   const tt = m.create(area, { mode, onChange, markdown: markdownPaste, mount: !!o.mount, html: o.html, label: o.label, tools: [...prof.tools], headings: prof.headings,
+    autoHref: text => hrefFor(text),
+    // Wie bisher: nach umgewandeltem Markdown bietet ein Hinweis „Als Text einfügen“
+    onMarkdownPaste: text => pasteTip(layerBox(), () => { tt.editor.commands.undo(); tt.editor.chain().focus().insertContent(text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\r?\n/g, '<br>')).run(); }),
     onSelection: () => { if (area._rteBar) Rich.state(area, area._rteBar); } });
   if (o.onFocus) tt.editor.on('focus', o.onFocus);
   if (o.onBlur) tt.editor.on('blur', o.onBlur);

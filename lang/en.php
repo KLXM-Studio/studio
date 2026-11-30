@@ -10756,4 +10756,7 @@ return [
     'Angabe „{p}“ fehlt.' => '“{p}” is missing.',
     'Achtung: Dieses Werkzeug löscht bzw. entfernt etwas – nur ausführen, wenn Sie das wirklich wollen.' => 'Caution: this tool deletes or removes something – only run it if you really want to.',
     'Wird sofort auf der Website sichtbar.' => 'Becomes visible on the website immediately.',
+    'Notiz für die Redaktion einfügen …' => 'Insert note for editors …',
+    'Notiz für die Redaktion' => 'Note for editors',
+    'Sieht nur die Redaktion – z. B. „Bild noch tauschen“. Erscheint unter „Was ist zu tun?“, bis die Notiz entfernt ist.' => 'Only editors see it – e.g. “replace image”. Shown under “What needs doing?” until the note is removed.',
 ];
