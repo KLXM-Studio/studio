@@ -765,6 +765,13 @@ final class Theme
 
     public function renderBlock(Block $block): string
     {
+        $html = $this->renderBlockHtml($block);
+        // Editor: Links in die Verwaltung für Inhalte, die nicht auf der Seite gepflegt werden (Core\Blocks\AdminLinks)
+        return app()->editing && $block->parent === null ? Blocks\AdminLinks::template($block) . $html : $html;
+    }
+
+    private function renderBlockHtml(Block $block): string
+    {
         // Einstieg als Slider (Core\Blocks\HeroSlider): Folien um den Hero des Kits legen – null bei nur einer Folie (wie bisher)
         if (!empty($block->data['slider']) && Blocks\HeroSlider::active($block) && ($slider = Blocks\HeroSlider::render($this, $block)) !== null) return $slider;
         $inner = $this->renderInner($block);

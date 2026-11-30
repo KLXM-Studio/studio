@@ -2082,6 +2082,9 @@ switch ($cmd) {
     case 'blocks:selftest':
         // Block-Designer (Core\Blocks): Escaping/XSS, Ablehnung unsicherer Vorlagen und CSS, Gleichheit mit dem Theme-Export
         $res = Core\Blocks\SelfTest::run();
+        $x = Core\Blocks\AdminLinks::selftest();   // Links in die Verwaltung (Seiten-Editor)
+        $res['ok'] += $x['ok'];
+        array_push($res['fails'], ...$x['fails']);
         foreach ($res['fails'] as $f) echo "  FEHLER: $f\n";
         echo "  {$res['ok']} Prüfungen bestanden, " . count($res['fails']) . " fehlgeschlagen\n";
         exit($res['fails'] ? 1 : 0);

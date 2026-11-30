@@ -568,6 +568,18 @@ class SectionTune {
  * Geöffnet über „⋯“ in der Blockleiste oder einen Klick auf den Griff ⠿ (Ziehen am Griff verschiebt weiterhin).
  * Gleicher Stil wie „+ Block einfügen“. Reihenfolge: Verschieben · Duplizieren/Kopieren/Einfügen · Einklappen/Abschnitt · Löschen.
  */
+/** Beschriftung eines Links in die Verwaltung (Core\Blocks\AdminLinks) */
+const linkTitle = l => CMSAdmin.t('{label} in der Verwaltung öffnen (neuer Tab)', { label: l.label });
+
+/** Seitenleiste: Hinweis „zentral gepflegt“ und Links in die Verwaltung (auch nach geänderter Auswahl, z. B. andere Karte) */
+function paintDrawerLinks(tool) {
+  const central = $('[data-drawer-central]', drawer), def = tool.def, E = CMSAdmin.esc;
+  const links = (tool.isChild ? tool.parent.childLinks?.[tool.blockId] : tool.links) || [];
+  central.hidden = !def.central && !links.length;
+  central.innerHTML = [def.central ? E(def.central) : links.length ? E(CMSAdmin.t('Inhalte werden in der Verwaltung gepflegt:')) : '',
+    ...links.map(l => `<a href="${E(l.href)}" target="_blank" rel="noopener">${E(l.label)} ↗</a>`)].filter(Boolean).join(' ');
+}
+
 const BlockMenu = (() => {
   const T = CMSAdmin.t;
   const el = d.createElement('div');
@@ -589,6 +601,8 @@ const BlockMenu = (() => {
     const b = extBlock(tool), list = EXT.actions.filter(a => { try { return !a.when || a.when(b); } catch { return false; } });
     return list.length ? '<hr>' + list.map(a => item('ext:' + a.id, a.icon || '◆', a.label)).join('') : '';
   };
+  // Inhalte in der Verwaltung (Core\Blocks\AdminLinks)
+  const linkItems = () => (tool.links || []).length ? '<hr>' + tool.links.map((l, k) => item('link:' + k, '↗', T('{label} öffnen', { label: l.label }))).join('') : '';
   const render = () => {
     const i = index(), n = blockEls().length, c = clipboard(), folded = tool.el.classList.contains('is-collapsed');
     const guard = tool.guard(), canIns = tool.def.insertable !== false, locked = locks.has(tool.blockId);
@@ -596,6 +610,7 @@ const BlockMenu = (() => {
       + (guard ? `<p class="cms-blockmenu__note">${lockIco()} ${CMSAdmin.esc(guardNote(guard, locks.get(tool.blockId)))} – ${CMSAdmin.esc(T('nur verschieben'))}</p>` : '')
       + item('up', '↑', T('Nach oben'), { disabled: i <= 0, kbd: 'Alt ↑' })
       + item('down', '↓', T('Nach unten'), { disabled: i < 0 || i >= n - 1, kbd: 'Alt ↓' })
+      + linkItems()
       + '<hr>'
       + item('dup', '⧉', T('Duplizieren'), { disabled: !canIns })
       + item('copy', '⎘', T('Kopieren'), { disabled: !canIns })
@@ -614,6 +629,7 @@ const BlockMenu = (() => {
   const run = act => {
     const t = tool, i = index();
     if (!t) return;
+    if (act.startsWith('link:')) { const l = t.links[+act.slice(5)]; close(false); if (l) window.open(l.href, '_blank', 'noopener'); return; }
     if (act.startsWith('ext:')) {
       const a = EXT.actions.find(x => 'ext:' + x.id === act);
       close(false);
@@ -783,6 +799,7 @@ function makeTool(type, def) {
             <button type="button" class="cms-iconbtn" data-move="up" aria-label="${CMSAdmin.esc(CMSAdmin.t('Block nach oben'))}" title="${CMSAdmin.esc(CMSAdmin.t('Nach oben'))} (Alt+↑)">↑</button>
             <button type="button" class="cms-iconbtn" data-move="down" aria-label="${CMSAdmin.esc(CMSAdmin.t('Block nach unten'))}" title="${CMSAdmin.esc(CMSAdmin.t('Nach unten'))} (Alt+↓)">↓</button>
           </span>
+          <a class="cms-block__src" target="_blank" rel="noopener" hidden></a>
           <button type="button" class="cms-block__edit">Bearbeiten</button>
           <button type="button" class="cms-iconbtn cms-block__more" data-blockmenu aria-haspopup="menu" aria-label="${CMSAdmin.esc(CMSAdmin.t('Weitere Aktionen'))}" title="${CMSAdmin.esc(CMSAdmin.t('Weitere Aktionen'))}">⋯</button>`);
       this.el = el;
@@ -863,6 +880,26 @@ function makeTool(type, def) {
       return el;
     }
 
+    /**
+     * Inhalte, die in der Verwaltung gepflegt werden (Core\Blocks\AdminLinks, <template data-cms-admin-links> vor der Vorschau): Knopf in
+     * der Leiste (erster Link), alle Links im Menü „⋯“ und in der Seitenleiste. Öffnen in neuem Tab – die Seite bleibt, wie sie ist.
+     */
+    paintLinks(pv) {
+      const tpl = pv.querySelector(':scope > template[data-cms-admin-links]');
+      let p = {};
+      try { p = JSON.parse(tpl?.dataset.cmsAdminLinks || '{}'); } catch { /* ohne Links */ }
+      tpl?.remove();
+      this.links = p.links || []; this.childLinks = p.children || {};
+      if (drawerFor && !drawer.hidden && (drawerFor === this || (drawerFor.isChild && drawerFor.parent === this))) paintDrawerLinks(drawerFor);
+      const a = this.bar.querySelector('.cms-block__src'), l = this.links[0];
+      a.hidden = !l;
+      if (!l) return;
+      a.href = l.href;
+      a.innerHTML = `<span>${CMSAdmin.esc(l.short)}</span> <span aria-hidden="true">↗</span>`;
+      a.title = linkTitle(l);
+      a.setAttribute('aria-label', linkTitle(l));
+    }
+
     /** Kennzeichen der Erweiterungen (CMSAdmin.editorExt.addBadge) */
     paintExt() { const x = this.bar?.querySelector('.cms-block__ext'); if (x) x.innerHTML = extBadges(this); }
 
@@ -870,6 +907,7 @@ function makeTool(type, def) {
       this.paintExt();
       const pv = this.el.querySelector('.cms-block__preview');
       pv.innerHTML = html;
+      this.paintLinks(pv);
       stillFrames(pv);
       // Skripte der Vorschau (z. B. Karte, Slider: <script type="module" src>) laufen per innerHTML nicht – einmal je Datei nachladen;
       // danach reagieren die Module auf cms:block-preview
@@ -1045,7 +1083,8 @@ function makeTool(type, def) {
       selectBlock(this.el);
       const hint = this.bar.querySelector('.cms-block__hint'), btn = this.bar.querySelector('.cms-block__edit');
       const g = this.guard();   // geschützt (Core\BlockGuard): Grund statt „Bearbeiten“-Hinweis
-      hint.textContent = g ? guardNote(g, locks.get(this.blockId)) + ' – ' + CMSAdmin.t('nur verschieben') : central ? CMSAdmin.t('Zentral gepflegt – ändern unter „{title}“', { title: cfg.settingsTitle || CMSAdmin.t('Einstellungen') }) : CMSAdmin.t('Felder ändern: „Bearbeiten“');
+      hint.textContent = g ? guardNote(g, locks.get(this.blockId)) + ' – ' + CMSAdmin.t('nur verschieben') : central ? CMSAdmin.t('Zentral gepflegt – ändern unter „{title}“', { title: cfg.settingsTitle || CMSAdmin.t('Einstellungen') })
+        : this.links?.length ? CMSAdmin.t('Inhalte: „{label}“ · Darstellung: „Bearbeiten“', { label: this.links[0].label.replace(/[„“]/g, '') }) : CMSAdmin.t('Felder ändern: „Bearbeiten“');
       hint.hidden = false; this.bar.host.classList.add('is-hinting'); BarPlace.soon();
       btn.classList.remove('is-hint'); void btn.offsetWidth; btn.classList.add('is-hint');
       clearTimeout(this.hintT);
@@ -1100,13 +1139,14 @@ function makeTool(type, def) {
           const host = d.createElement('div');
           host.className = 'cms-lay-bar'; host.contentEditable = 'false';
           itemEl.prepend(host);
-          const L = E(cdef.label);
+          const L = E(cdef.label), cl = (this.childLinks?.[child.id] || [])[0];
           const sr = S.shadowFor(host, `<span class="cms-lay-bar__label" title="${L}"><span aria-hidden="true">${blockIcon(cdef)}</span> <span class="cms-lay-bar__name">${L}</span></span>
             <span class="cms-lay-bar__tools" role="group" aria-label="${E(T('Block „{label}“ in Spalte {n}', { label: cdef.label, n: ci + 1 }))}">
               <button type="button" class="cms-iconbtn" data-act="up" aria-label="${E(T('Nach oben'))}" title="${E(T('Nach oben'))}">↑</button>
               <button type="button" class="cms-iconbtn" data-act="down" aria-label="${E(T('Nach unten'))}" title="${E(T('Nach unten'))}">↓</button>
               <button type="button" class="cms-iconbtn" data-act="left" aria-label="${E(T('In die Spalte links'))}" title="${E(T('In die Spalte links'))}">←</button>
               <button type="button" class="cms-iconbtn" data-act="right" aria-label="${E(T('In die Spalte rechts'))}" title="${E(T('In die Spalte rechts'))}">→</button>
+              ${cl ? `<a class="cms-lay-bar__src" href="${E(cl.href)}" target="_blank" rel="noopener" title="${E(linkTitle(cl))}" aria-label="${E(linkTitle(cl))}">${E(cl.short)} <span aria-hidden="true">↗</span></a>` : ''}
               <button type="button" class="cms-lay-bar__edit" data-act="edit" aria-label="${E(T('„{label}“ bearbeiten', { label: cdef.label }))}">${E(T('Bearbeiten'))}</button>
               <button type="button" class="cms-iconbtn cms-iconbtn--danger" data-act="del" aria-label="${E(T('„{label}“ löschen', { label: cdef.label }))}" title="${E(T('Löschen'))}">${E(T('Löschen …'))}</button>
             </span>`);
@@ -1581,10 +1621,9 @@ async function openDrawer(tool, focusSection = false) {
     drawerButtons();
   }
   drawerFor = tool;
-  const form = $('[data-drawer-form]', drawer), central = $('[data-drawer-central]', drawer);
+  const form = $('[data-drawer-form]', drawer);
   $('#cms-drawer-title', drawer).textContent = tool.isChild ? CMSAdmin.t('{label} (in Spalte)', { label: def.label }) : def.label;
-  central.hidden = !def.central;
-  if (def.central) central.innerHTML = `${CMSAdmin.esc(def.central)} <a href="${cfg.endpoints.settings}" target="_blank" rel="noopener">Zentral gepflegt → ${CMSAdmin.esc(cfg.settingsTitle || 'Einstellungen')} ↗</a>`;
+  paintDrawerLinks(tool);
   form.innerHTML = '<p class="adm-muted">Lade Felder …</p>';
   drawer.hidden = false; d.body.classList.add('has-drawer');
   $$('.cms-block.is-active').forEach(b => b.classList.remove('is-active'));

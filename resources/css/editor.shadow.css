@@ -272,6 +272,13 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:none}
 /* „Felder bearbeiten“ bei Formular-Blöcken (editor.js → resources/js/_form_fields.js); schmal nur „Felder“ */
 .cms-block__fields{min-height:28px;margin:0;padding:0 12px;border-radius:999px;border:0;background:#fff;color:#1E2840;box-shadow:inset 0 0 0 1.5px #314164;font:700 12px Lato,"Segoe UI",Tahoma,Geneva,Verdana,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 .cms-block__fields:hover{background:#EEF1F7}
+/* Link in die Verwaltung (Core\Blocks\AdminLinks): Karte, Daten, Sammlung … */
+.cms-block__src,.cms-lay-bar__src{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 10px;border-radius:7px;background:#fff;color:#1E2840;box-shadow:inset 0 0 0 1.5px #314164;font:700 12px Lato,"Segoe UI",Tahoma,Geneva,Verdana,system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+.cms-lay-bar__src{border-radius:999px}
+.cms-block__src:hover,.cms-lay-bar__src:hover{background:#EEF1F7}
+.cms-block__src:focus-visible,.cms-lay-bar__src:focus-visible{outline:2px solid #314164;outline-offset:2px}
+.cms-block__src[hidden]{display:none}
+:host(.is-mini) .cms-block__src>span:first-child{display:none}
 .cms-block__fields[hidden]{display:none}
 .cms-block__fields[aria-busy=true]{opacity:.6;cursor:progress}
 @media (max-width:600px){.cms-block__fields-more{display:none}}

@@ -588,7 +588,7 @@ class Finder {
     this.q = ''; this.items = []; this.sel = new Set(); this.anchor = null; this.active = null; this.meta = null;
     this.view = store.get('view', 'grid'); if (!['grid', 'masonry', 'list'].includes(this.view)) this.view = 'grid'; this.size = store.get('size', 132); this.thumbBg = store.get('thumbbg', 'auto'); if (!THUMB_BGS.includes(this.thumbBg)) this.thumbBg = 'auto'; this.sort = store.get('sort', { key: 'created_at', dir: -1 });
     // Zuletzt geöffneter Ort (Pool, Sammlung, Tag, Art) – gilt für Mediathek und Auswahl-Dialoge; nicht bei Sprüngen (#m12, #check=…)
-    const restored = !/^#(m\d+|c\d+|check=)/.test(location.hash) && this.restoreLast();
+    const restored = !/^#(m\d+|c\d+|check=|sammlung=)/.test(location.hash) && this.restoreLast();
     this.build();
     this.load().catch(ex => {
       if (!restored) throw ex;
@@ -2030,6 +2030,8 @@ if (root) {
   // Sprung aus der Übersicht („Was ist zu tun?“): Prüf-Filter öffnen – #check=noalt | missing:en | nocaptions | notranscript | notitle
   const hk = location.hash.match(/^#check=((?:noalt|notitle|nocaptions|notranscript)|missing:[a-z]{2,3}(?:-[a-z]{2})?)$/i);
   if (hk) { f.src = { type: 'check', value: hk[1] }; f.load(); }
+  const hs = location.hash.match(/^#sammlung=(\d+)$/);   // Sprung aus dem Seiten-Editor (Core\Blocks\AdminLinks): Sammlung öffnen
+  if (hs) { f.src = { type: 'collection', value: hs[1] }; f.load(); }
 }
 initInlineCrop();
 initCaptionsQueue(CAP_HELPERS);   // Bereich „KLXM AI → Untertitel“ (Knöpfe, Stand der Aufträge)

@@ -96,6 +96,7 @@ $__sample = $vars['blocks_page'] ?? null;
     <li><b>Ändern oder entfernen:</b> Schreibmarke in den Link setzen und wieder <b>Link</b> drücken – der Dialog zeigt das aktuelle Ziel, <b>Link entfernen</b> löst ihn auf.</li>
   </ol>
   <p>Links auf Seiten, Einträge und Dateien bleiben gültig, auch wenn deren Adresse später geändert wird. Dieselbe Auswahl steckt hinter jedem Link-Feld (z. B. „Button – Link“, „Link“ einer Karte): <b>Auswählen …</b> öffnet sie, darunter steht lesbar, wohin der Link führt; <b>×</b> leert das Feld. Adressen lassen sich weiterhin direkt eintippen.</p>
+  <p id="verwaltung-links"><b>Inhalte aus der Verwaltung:</b> Manche Blöcke zeigen Inhalte, die nicht auf der Seite gepflegt werden – Listen aus Datentabellen, Sammlungen, Gebietskarten, Newsletter. Sie tragen in der Block-Leiste neben „Bearbeiten“ einen Knopf wie <b>Daten ↗</b> oder <b>Karte ↗</b>, der genau dorthin führt (neuer Tab, Ihre Seite bleibt offen). Alle Ziele eines Blocks stehen auch im Menü <b>⋯</b> und oben in der Seitenleiste. Sichtbar ist nur, was Ihre Rolle öffnen darf.</p>
   <div class="doc-note doc-note--info"><strong>„Zentral gepflegt → <?= e($settingsTitle) ?>“</strong><p>Angaben, die an mehreren Stellen erscheinen (z. B. Kontaktdaten), sind im Editor mit einem farbigen Hinweis markiert. Sie ändern sie nicht im Text, sondern unter <a href="<?= e(url('/admin/settings')) ?>"><?= e($settingsTitle) ?></a> – dann stimmen sie überall gleichzeitig.</p></div>
 
   <h3>Blöcke einfügen, verschieben, löschen</h3>

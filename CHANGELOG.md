@@ -10,6 +10,13 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Seiten-Editor: Link in die Verwaltung an Blöcken
+
+Blöcke, deren Inhalt nicht auf der Seite gepflegt wird (Datentabelle, Sammlung, Gebietskarte, Newsletter, zentrale Angaben …), tragen in der
+Block-Leiste einen Knopf („Karte ↗“, „Daten ↗“ …), im Menü ⋯ und in der Seitenleiste den Link dorthin – neuer Tab, nur mit Recht. Automatisch
+für Felder `datatable` und `collection`, Kits und Erweiterungen über `admin_links` in der Blockdefinition (`Core\Blocks\AdminLinks`).
+Mediathek: Sprungziel `#sammlung=ID`. Schmale Seitenleiste: Support mit Symbolen, Mediathek ohne Reste.
+
 ### Datentabellen anordnen, selten genutzte einklappen
 
 Daten → **Anordnen**: Reihenfolge der Tabellen per Ziehen oder Pfeile (gilt für Übersicht, Menü und Auswahl) und Abschnitt **Weitere

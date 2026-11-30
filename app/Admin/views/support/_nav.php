@@ -11,15 +11,15 @@ $ac = fn(bool $on) => $on ? ' aria-current="page"' : '';
 // Ungelesen je Liste: eigene Meldungen bzw. betreute (Website/Team) – Öffnen der Meldung setzt es zurück
 $unread = ['mine' => Support::canReport() ? Tickets::unreadMine() : 0, 'all' => Tickets::unreadManaged()];
 $items = [];
-if (Support::canReport()) $items[] = ['/admin/support', '✉', __('Meine Meldungen'), 'mine', null];
+if (Support::canReport()) $items[] = ['/admin/support', 'chat-circle', __('Meine Meldungen'), 'mine', null];
 if (Support::isSiteManager()) {
     $c = Tickets::counts(false);
-    $items[] = ['/admin/support/alle', '▤', Support::isStaff() ? __('Alle Meldungen') : __('Meldungen dieser Website'), 'all', $c['offen']];
+    $items[] = ['/admin/support/alle', 'chats', Support::isStaff() ? __('Alle Meldungen') : __('Meldungen dieser Website'), 'all', $c['offen']];
 }
 $know = [
-    ['/admin/support/wissen', '❖', __('Wissensdatenbank'), 'kb', null],
-    ['/admin/support/fragen', '?', __('Fragen & Antworten'), 'questions', null],
-    ['/admin/support/tags', '#', __('Tags'), 'tags', null],
+    ['/admin/support/wissen', 'book-open', __('Wissensdatenbank'), 'kb', null],
+    ['/admin/support/fragen', 'question', __('Fragen & Antworten'), 'questions', null],
+    ['/admin/support/tags', 'tag', __('Tags'), 'tags', null],
 ];
 ?>
 <nav class="dt-nav sp-nav" data-drill-panel aria-label="<?= e(__('Support')) ?>">
@@ -27,25 +27,25 @@ $know = [
   <p class="sp-nav__label" id="sp-nav-issues"><?= e(__('Meldungen')) ?></p>
   <ul class="dt-nav__list" aria-labelledby="sp-nav-issues">
     <?php foreach ($items as [$href, $ico, $label, $key, $n]): ?>
-    <li><a class="dt-nav__item" href="<?= e(url($href)) ?>"<?= $ac($cur === $key) ?>><span class="dt-nav__ico" aria-hidden="true"><?= e($ico) ?></span><span class="dt-nav__name"><?= e($label) ?></span>
+    <li><a class="dt-nav__item" href="<?= e(url($href)) ?>"<?= $ac($cur === $key) ?>><span class="dt-nav__ico" aria-hidden="true"><?= icon($ico) ?></span><span class="dt-nav__name"><?= e($label) ?></span>
       <?php if (!empty($unread[$key])): ?><span class="adm-count" title="<?= e(__('ungelesen')) ?>"><?= (int) $unread[$key] ?><span class="sr-only"> <?= e(__('ungelesen')) ?></span></span>
       <?php elseif ($n): ?><small class="dt-nav__count"><span aria-hidden="true"><?= (int) $n ?></span><span class="sr-only"><?= e(__('{n} offen', ['n' => (int) $n])) ?></span></small><?php endif; ?></a></li>
     <?php endforeach; ?>
   </ul>
   <?php endif; ?>
   <?php if (Support::canReport()): ?>
-  <a class="dt-nav__new" href="<?= e(url('/admin/support/neu')) ?>"<?= $ac($cur === 'new') ?>><span aria-hidden="true">+</span> <?= e(__('Problem melden')) ?></a>
+  <a class="dt-nav__new" href="<?= e(url('/admin/support/neu')) ?>"<?= $ac($cur === 'new') ?>><?= icon('plus') ?> <?= e(__('Problem melden')) ?></a>
   <?php endif; ?>
   <p class="sp-nav__label" id="sp-nav-know"><?= e(__('Wissen')) ?></p>
   <ul class="dt-nav__list" aria-labelledby="sp-nav-know">
     <?php foreach ($know as [$href, $ico, $label, $key]): ?>
-    <li><a class="dt-nav__item" href="<?= e(url($href)) ?>"<?= $ac($cur === $key) ?>><span class="dt-nav__ico" aria-hidden="true"><?= e($ico) ?></span><span class="dt-nav__name"><?= e($label) ?></span></a></li>
+    <li><a class="dt-nav__item" href="<?= e(url($href)) ?>"<?= $ac($cur === $key) ?>><span class="dt-nav__ico" aria-hidden="true"><?= icon($ico) ?></span><span class="dt-nav__name"><?= e($label) ?></span></a></li>
     <?php endforeach; ?>
   </ul>
   <?php if (Support::canAnswer()): ?>
-  <a class="dt-nav__new" href="<?= e(url('/admin/support/fragen/neu')) ?>"<?= $ac($cur === 'ask') ?>><span aria-hidden="true">+</span> <?= e(__('Frage stellen')) ?></a>
+  <a class="dt-nav__new" href="<?= e(url('/admin/support/fragen/neu')) ?>"<?= $ac($cur === 'ask') ?>><?= icon('plus') ?> <?= e(__('Frage stellen')) ?></a>
   <?php endif; ?>
   <?php if (Support::isStaff()): ?>
-  <a class="dt-nav__new" href="<?= e(url('/admin/support/wissen/neu')) ?>"><span aria-hidden="true">+</span> <?= e(__('Neuer Wissensartikel')) ?></a>
+  <a class="dt-nav__new" href="<?= e(url('/admin/support/wissen/neu')) ?>"><?= icon('plus') ?> <?= e(__('Neuer Wissensartikel')) ?></a>
   <?php endif; ?>
 </nav>
