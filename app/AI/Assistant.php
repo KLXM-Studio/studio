@@ -408,7 +408,8 @@ final class Assistant
                 if (isset($d['action'])) $d = [$d];
                 if (isset($d['actions']) && is_array($d['actions'])) $d = $d['actions'];
                 foreach ($d as $a) {
-                    if (is_array($a) && is_string($a['action'] ?? null) && isset(self::ACTIONS[$a['action']])) {
+                    // eigene Aktionen und Werkzeuge von MCP (sonst fiele z. B. list_entries oder task_create stillschweigend weg)
+                    if (is_array($a) && is_string($a['action'] ?? null) && (isset(self::ACTIONS[$a['action']]) || self::mcpTool($a['action']))) {
                         $list[] = ['action' => $a['action'], 'args' => is_array($a['args'] ?? null) ? $a['args'] : array_diff_key($a, ['action' => 1])];
                     }
                 }
