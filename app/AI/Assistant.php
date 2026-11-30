@@ -151,11 +151,33 @@ final class Assistant
         return self::mcpTools()[$name] ?? null;
     }
 
-    /** Werkzeuge von MCP als Beschreibung für die KI: {"param": …} – Beschreibung (liest sofort | Vorschlag | LÖSCHT) */
-    public static function mcpActions(): array
+    /** Immer ausführlich beschrieben: Grundwerkzeuge zum Finden von Seiten, Einträgen und Medien */
+    private const CORE_TOOLS = ['site_overview', 'list_pages', 'get_page', 'list_data_tables', 'list_entries', 'get_entry', 'list_media', 'search_site', 'task_list'];
+    /** So viele weitere, zur Frage passende Werkzeuge ausführlich – der Rest nur mit Namen (kleine Modelle: Kontextfenster oft 8k) */
+    private const TOOLS_DETAILED = 12;
+
+    /**
+     * Werkzeuge von MCP als Beschreibung für die KI: {"param": …} – Beschreibung (liest sofort | Vorschlag | LÖSCHT).
+     * Ausführlich: CORE_TOOLS und die zur Frage am besten passenden (Wörter in Name, Titel, Beschreibung); alle übrigen
+     * als eine Zeile mit Namen unter dem Schlüssel „…“ – die KI kann sie trotzdem vorschlagen.
+     */
+    public static function mcpActions(string $q = ''): array
     {
+        $tools = self::mcpTools();
+        $words = array_values(array_unique(array_filter(preg_split('~[^\p{L}\p{N}]+~u', mb_strtolower($q)) ?: [], fn($w) => mb_strlen($w) >= 4)));
+        $score = function (array $t) use ($words): int {
+            $hay = mb_strtolower($t['name'] . ' ' . $t['title'] . ' ' . $t['description']);
+            $n = 0;
+            foreach ($words as $w) if (str_contains($hay, mb_substr($w, 0, max(4, mb_strlen($w) - 2)))) $n++;   // grober Wortstamm (Termine → termin)
+            return $n;
+        };
+        $ranked = [];
+        foreach ($tools as $name => $t) if (!in_array($name, self::CORE_TOOLS, true) && ($s = $score($t)) > 0) $ranked[$name] = $s;
+        arsort($ranked);
+        $detail = array_merge(array_intersect(self::CORE_TOOLS, array_keys($tools)), array_slice(array_keys($ranked), 0, self::TOOLS_DETAILED));
         $out = [];
-        foreach (self::mcpTools() as $name => $t) {
+        foreach ($detail as $name) {
+            $t = $tools[$name];
             $props = (array) ($t['inputSchema']['properties'] ?? []);
             $req = (array) ($t['inputSchema']['required'] ?? []);
             $args = [];
@@ -164,8 +186,10 @@ final class Assistant
                 $args[] = '"' . $pn . '"' . (in_array($pn, $req, true) ? '' : '?') . ': ' . (is_array($ps) ? ($ps['type'] ?? 'string') : 'string');
             }
             $kind = !$t['write'] ? 'liest – läuft sofort, du bekommst das Ergebnis' : (!empty($t['annotations']['destructiveHint']) ? 'LÖSCHT – nur auf ausdrücklichen Wunsch' : 'ändert – Vorschlag, die Person bestätigt');
-            $out[$name] = '{' . implode(', ', $args) . '} – ' . mb_strimwidth(trim((string) preg_replace('~\s+~u', ' ', (string) $t['description'])), 0, 170, '…') . ' (' . $kind . ')';
+            $out[$name] = '{' . implode(', ', $args) . '} – ' . mb_strimwidth(trim((string) preg_replace('~\s+~u', ' ', (string) $t['description'])), 0, 130, '…') . ' (' . $kind . ')';
         }
+        $rest = array_diff(array_keys($tools), $detail);
+        if ($rest) $out['…'] = 'weitere Werkzeuge (Argumente wie bei MCP): ' . implode(', ', $rest);
         return $out;
     }
 
@@ -304,7 +328,7 @@ final class Assistant
         $sources = self::sources($q);
         $emit('sources', ['items' => array_map(fn($s) => ['n' => $s['n'], 'title' => $s['title'], 'url' => $s['url'], 'kind' => $s['kind']], $sources)]);
         // Eigene Aktionen (mit Vorschau vorher/nachher) + alle Werkzeuge von MCP (Core\Api\McpTools) mit den Rechten der Person
-        $actions = self::actions() + self::mcpActions();
+        $actions = self::actions() + self::mcpActions($q);
         $opt = ['language' => \Core\I18n::locale(), 'brand' => Assist::brand(), 'notes' => Assist::ctx()['notes']];
         $pack = Prompts::assistant($q, $sources, $history, $actions, $ctx['text'], $opt);
         $r = self::streamRound($pack, $emit, self::fakeAnswer($q, $sources, $ctx));
