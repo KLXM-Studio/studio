@@ -10750,4 +10750,10 @@ return [
     'Steht über der Tabelle und benennt sie für Screenreader' => 'Shown above the table and names it for screen readers',
     'Kurz sagen, was die Tabelle zeigt – leer lassen für keine Überschrift.' => 'Briefly say what the table shows – leave empty for no caption.',
     'Link bearbeiten …' => 'Edit link …',
+    'Es fehlen Pflichtangaben: {f}. Nennen Sie sie im Auftrag oder legen Sie den Eintrag selbst an.' => 'Required fields missing: {f}. Name them in your request or create the entry yourself.',
+    'Lese: {tool}' => 'Reading: {tool}',
+    'Das Werkzeug ist fehlgeschlagen.' => 'The tool failed.',
+    'Angabe „{p}“ fehlt.' => '“{p}” is missing.',
+    'Achtung: Dieses Werkzeug löscht bzw. entfernt etwas – nur ausführen, wenn Sie das wirklich wollen.' => 'Caution: this tool deletes or removes something – only run it if you really want to.',
+    'Wird sofort auf der Website sichtbar.' => 'Becomes visible on the website immediately.',
 ];

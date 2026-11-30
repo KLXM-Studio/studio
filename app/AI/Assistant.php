@@ -683,6 +683,14 @@ final class Assistant
                     $fields[] = $f(Tables::label($fd), $e ? (string) ($e[$fd['name']] ?? '') : null, is_bool($v) ? ($v ? __('Ja') : __('Nein')) : (string) $v, in_array($fd['type'], ['richtext', 'inline'], true));
                 }
                 if (!$vals) $no(__('Keine gültigen Felder angegeben.'));
+                // Neuer Eintrag: Pflichtfelder schon hier prüfen – sonst böte die Karte „Ausführen“ an und scheiterte erst danach
+                if (!$e) {
+                    $missing = [];
+                    foreach ($t['fields'] as $fd) {
+                        if (!empty($fd['required']) && trim((string) (is_scalar($vals[$fd['name']] ?? null) ? $vals[$fd['name']] : '')) === '' && !in_array($fd['type'], ['bool', 'section', 'content'], true)) $missing[] = Tables::label($fd);
+                    }
+                    if ($missing) $no(__('Es fehlen Pflichtangaben: {f}. Nennen Sie sie im Auftrag oder legen Sie den Eintrag selbst an.', ['f' => implode(', ', $missing)]));
+                }
                 $workflow = !empty($t['settings']['workflow']);
                 $live = !$workflow || ($e && ($e['status'] ?? '') === 'published');
                 if ($live && !can('data.publish', $t['handle'])) $no(__('Diese Änderung wäre sofort öffentlich – dafür fehlt Ihrer Rolle das Recht „Einträge veröffentlichen“.'));
