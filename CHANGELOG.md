@@ -10,6 +10,13 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Support: Zahl am Profilbild nur für Anliegendes
+
+Die Zahl zählt eigene Meldungen mit neuer Antwort, Rückfrage oder Abschluss (`Tickets::unreadMine`) und – für Website-
+Administration und Team – offene Meldungen anderer mit neuer Aktivität (`Tickets::unreadManaged`); geschlossene Meldungen
+anderer und reine interne Notizen zählen nicht mehr. „Support“ im Profilmenü führt dorthin, wo das Ungelesene liegt, die
+Support-Navigation zeigt beide Zahlen getrennt. Öffnen der Meldung setzt sie zurück.
+
 ### Videos mit mehreren Untertitelspuren auf iOS 18
 
 iOS 18 (Safari) spielt ein `<video>` mit zwei oder mehr `<track>`-Elementen nicht ab (MEDIA_ERR_SRC_NOT_SUPPORTED,

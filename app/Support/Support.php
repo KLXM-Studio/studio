@@ -299,6 +299,15 @@ final class Support
     // ------------------------------------------------------------------ Zähler (Navigation)
 
     /** Ungelesenes für die Navigation: eigene Meldungen mit neuer Antwort + (Team) neue/aktualisierte Meldungen */
+    /** Ziel der Profil-Zahl: dorthin, wo Ungelesenes liegt – eigene Meldungen zuerst, sonst die betreuten */
+    public static function navHref(): string
+    {
+        try {
+            if (self::canReport() && Tickets::unreadMine() === 0 && Tickets::unreadManaged() > 0) return '/admin/support/alle';
+        } catch (\Throwable) {}
+        return '/admin/support';
+    }
+
     public static function navCount(): int
     {
         try {

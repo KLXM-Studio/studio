@@ -8,7 +8,8 @@ use Core\Support\Support;
 use Core\Support\Tickets;
 
 $ac = fn(bool $on) => $on ? ' aria-current="page"' : '';
-$unread = Support::canReport() ? Tickets::unreadCount() : 0;
+// Ungelesen je Liste: eigene Meldungen bzw. betreute (Website/Team) – Öffnen der Meldung setzt es zurück
+$unread = ['mine' => Support::canReport() ? Tickets::unreadMine() : 0, 'all' => Tickets::unreadManaged()];
 $items = [];
 if (Support::canReport()) $items[] = ['/admin/support', '✉', __('Meine Meldungen'), 'mine', null];
 if (Support::isSiteManager()) {
@@ -27,7 +28,7 @@ $know = [
   <ul class="dt-nav__list" aria-labelledby="sp-nav-issues">
     <?php foreach ($items as [$href, $ico, $label, $key, $n]): ?>
     <li><a class="dt-nav__item" href="<?= e(url($href)) ?>"<?= $ac($cur === $key) ?>><span class="dt-nav__ico" aria-hidden="true"><?= e($ico) ?></span><span class="dt-nav__name"><?= e($label) ?></span>
-      <?php if ($unread && $key === (Support::isSiteManager() ? 'all' : 'mine')): ?><span class="adm-count" title="<?= e(__('ungelesen')) ?>"><?= $unread ?><span class="sr-only"> <?= e(__('ungelesen')) ?></span></span>
+      <?php if (!empty($unread[$key])): ?><span class="adm-count" title="<?= e(__('ungelesen')) ?>"><?= (int) $unread[$key] ?><span class="sr-only"> <?= e(__('ungelesen')) ?></span></span>
       <?php elseif ($n): ?><small class="dt-nav__count"><span aria-hidden="true"><?= (int) $n ?></span><span class="sr-only"><?= e(__('{n} offen', ['n' => (int) $n])) ?></span></small><?php endif; ?></a></li>
     <?php endforeach; ?>
   </ul>

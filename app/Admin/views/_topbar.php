@@ -99,7 +99,7 @@ $tbName = (string) ($user['name'] ?: $user['email']);
         <div role="separator" class="adm-pop__sep"></div>
         <a role="menuitem" class="adm-pop__item" href="<?= e(url('/admin/hilfe')) ?>"<?= $section === 'help' ? ' aria-current="page"' : '' ?>><?= icon('question') ?><span><?= e(__('Handbuch & Hilfe')) ?></span></a>
         <?php if (\Core\Support\Support::canRead()): // Support & Wissensdatenbank (Core\Support) ?>
-        <a role="menuitem" class="adm-pop__item" href="<?= e(url('/admin/support')) ?>"<?= $section === 'support' && $view !== 'support/new' ? ' aria-current="page"' : '' ?>><?= icon('lifebuoy') ?><span><?= e(__('Support')) ?></span><?php if ($supportN): ?><small class="adm-pop__count"><?= (int) $supportN ?> <?= e(__('ungelesen')) ?></small><?php endif; ?></a>
+        <a role="menuitem" class="adm-pop__item" href="<?= e(url($supportN ? \Core\Support\Support::navHref() : '/admin/support')) ?>"<?= $section === 'support' && $view !== 'support/new' ? ' aria-current="page"' : '' ?>><?= icon('lifebuoy') ?><span><?= e(__('Support')) ?></span><?php if ($supportN): ?><small class="adm-pop__count"><?= (int) $supportN ?> <?= e(__('ungelesen')) ?></small><?php endif; ?></a>
         <?php endif; ?>
         <?php if (can('system.manage')): // Begrüßungsfenster erneut öffnen (Core\Welcome) ?>
         <a role="menuitem" class="adm-pop__item" href="<?= e(url('/admin') . '?' . \Core\Welcome::QUERY . '=1') ?>"><?= icon('list-checks') ?><span><?= e(__('Erste Schritte')) ?></span></a>

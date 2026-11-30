@@ -92,7 +92,9 @@ final class Tickets
             ORDER BY CASE WHEN i.status IN ('neu','in_arbeit','rueckfrage') THEN 0 ELSE 1 END, CASE i.priority WHEN 'dringend' THEN 0 ELSE 1 END, i.updated_at DESC
             LIMIT $per OFFSET " . (($page - 1) * $per), [$me, ...$params]);
         foreach ($rows as &$r) {
-            $r['unread'] = $r[$col . '_by'] !== null && $r[$col . '_by'] !== $me && ($r['seen_at'] === null || $r[$col . '_at'] > $r['seen_at']);
+            $c = $r['reporter_key'] === $me ? 'public' : $col;   // wie unreadMine()/unreadManaged()
+            $r['unread'] = $r[$c . '_by'] !== null && $r[$c . '_by'] !== $me && ($r['seen_at'] === null || $r[$c . '_at'] > $r['seen_at'])
+                && ($c === 'public' || in_array($r['status'], ['neu', 'in_arbeit', 'rueckfrage'], true));
         }
         return ['rows' => $rows, 'total' => $total, 'pages' => max(1, (int) ceil($total / $per))];
     }
@@ -109,18 +111,37 @@ final class Tickets
         return $out;
     }
 
-    /** Ungelesene Meldungen (Navigation): eigene mit neuer Antwort; Team: neue/aktive Meldungen; Website-Admin: öffentliche Aktivität der Website */
+    /**
+     * Ungelesene Meldungen (Navigation) = eigene (unreadMine) + betreute (unreadManaged). Ungelesen heißt: seit dem letzten
+     * Öffnen hat jemand anderes etwas getan (Antwort, Rückfrage, Status – auch „geschlossen“). Öffnen der Meldung setzt es zurück.
+     */
     public static function unreadCount(): int
     {
+        return self::unreadMine() + self::unreadManaged();
+    }
+
+    /** Eigene Meldungen mit neuer sichtbarer Aktivität anderer (Antwort, Rückfrage, Statuswechsel) – Liste „Meine Meldungen“ */
+    public static function unreadMine(): int
+    {
         $me = Support::me();
-        $db = Support::db();
-        if (Support::isStaff()) {
-            return (int) $db->fetchValue("SELECT COUNT(*) FROM issues i LEFT JOIN seen s ON s.issue_id = i.id AND s.user_key = ?
-                WHERE i.status IN ('neu','in_arbeit','rueckfrage') AND i.any_by <> ? AND (s.seen_at IS NULL OR i.any_at > s.seen_at)", [$me, $me]);
-        }
+        return (int) Support::db()->fetchValue("SELECT COUNT(*) FROM issues i LEFT JOIN seen s ON s.issue_id = i.id AND s.user_key = ?
+            WHERE i.reporter_key = ? AND i.public_by IS NOT NULL AND i.public_by <> ? AND (s.seen_at IS NULL OR i.public_at > s.seen_at)", [$me, $me, $me]);
+    }
+
+    /**
+     * Meldungen anderer, die ich betreue (Liste „Alle Meldungen“ bzw. „Meldungen dieser Website“): Team – offene Meldungen mit
+     * Aktivität anderer (auch interne); Website-Administration – sichtbare Aktivität auf offenen Meldungen der Website. Eigene
+     * Meldungen zählen nur in unreadMine(); geschlossene nicht (dort ist nichts mehr zu tun).
+     */
+    public static function unreadManaged(): int
+    {
+        if (!Support::isSiteManager()) return 0;
+        $me = Support::me();
+        $col = Support::isStaff() ? 'any' : 'public';
         [$where, $params] = self::scope();
-        return (int) $db->fetchValue("SELECT COUNT(*) FROM issues i LEFT JOIN seen s ON s.issue_id = i.id AND s.user_key = ?
-            WHERE $where AND i.public_by <> ? AND (s.seen_at IS NULL OR i.public_at > s.seen_at)", [$me, ...$params, $me]);
+        return (int) Support::db()->fetchValue("SELECT COUNT(*) FROM issues i LEFT JOIN seen s ON s.issue_id = i.id AND s.user_key = ?
+            WHERE $where AND i.reporter_key <> ? AND i.status IN ('neu','in_arbeit','rueckfrage')
+              AND i.{$col}_by IS NOT NULL AND i.{$col}_by <> ? AND (s.seen_at IS NULL OR i.{$col}_at > s.seen_at)", [$me, ...$params, $me, $me]);
     }
 
     public static function markSeen(int $id): void
