@@ -1463,7 +1463,7 @@ html.adm-ui[data-theme=dark]{--adm-nav:#172034}
 .adm-side{--adm-mint:#3DD9A0}
 .adm-side nav a[aria-current],.adm-side nav a[aria-current=page]{border-radius:0 6px 6px 0;box-shadow:inset 2px 0 0 var(--adm-mint)}
 /* Administration: aufklappbare Gruppen „Einstellungen“, „Werkzeuge“ (views/layout.php, resources/js/_navgroups.js) */
-.adm-navgrps,.adm-navgrp__list{display:grid;gap:1px}
+.adm-navgrps,.adm-navgrp__list{display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
 .adm-navgrp__btn{display:flex;align-items:center;gap:8px;width:100%;min-height:28px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--adm-ink);font:500 13.5px var(--adm-font);text-align:left;cursor:pointer}
 .adm-navgrp__btn > .ico{width:18px;height:18px;color:var(--adm-a)}
 .adm-navgrp__btn > span:not(.adm-navgrp__chev){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
