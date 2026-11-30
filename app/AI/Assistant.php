@@ -327,6 +327,8 @@ final class Assistant
         }
         if (Lang::multi()) $lines[] = 'Sprachen: ' . implode(', ', array_keys(Lang::all())) . ' (Standard ' . Lang::default() . ')';
         $lines[] = 'Rolle: ' . (app()->auth->role()['name'] ?? '') . ($out['page'] || $out['entry'] ? '' : '');
+        // Heute – für „nächste Termine“, Fälligkeiten usw. (sonst rät die KI ein Datum)
+        $lines[] = 'Heute: ' . date('Y-m-d') . ' (' . \Core\Format::for(\Core\I18n::locale())->date(time(), 'weekday') . ')';
         $out['text'] = implode("\n", $lines);
         return $out;
     }
@@ -362,7 +364,8 @@ final class Assistant
             $reads = array_values(array_filter($proposals, fn($p) => self::isRead($p['action'])));
             if (!$reads) break;
             foreach (array_slice($reads, 0, 3) as $rp) {
-                $emit('status', ['text' => __('Lese: {tool}', ['tool' => self::actionLabel($rp['action'])])]);
+                $what = implode(', ', array_map(fn($v) => is_scalar($v) ? (string) $v : '…', array_slice(array_filter((array) $rp['args'], fn($v) => $v !== null && $v !== ''), 0, 3)));
+                $emit('status', ['text' => __('Lese: {tool}', ['tool' => self::actionLabel($rp['action'])]) . ($what !== '' ? ' (' . mb_strimwidth($what, 0, 60, '…') . ')' : '')]);
                 $found .= "\n\nErgebnis von " . $rp['action'] . ' ' . json_encode($rp['args'], JSON_UNESCAPED_UNICODE) . ":\n" . self::runRead($rp['action'], (array) $rp['args'], $q);
                 // Gesamt begrenzen: älteste Ergebnisse fallen zuerst weg
                 if (mb_strlen($found) > self::RESULTS_MAX) $found = '… (frühere Ergebnisse gekürzt)' . mb_substr($found, -self::RESULTS_MAX);

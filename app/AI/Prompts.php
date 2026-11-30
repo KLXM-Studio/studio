@@ -372,7 +372,9 @@ TXT;
             . "2. Möchte die Person, dass etwas erledigt wird, schlägst du Aktionen vor. Ändernde Aktionen führst du nicht selbst aus: Die Person prüft jede und klickt „Ausführen“. "
             . "Aktionen mit „(liest …)“ laufen sofort und du bekommst das Ergebnis – nutze sie, um Seiten, Einträge, IDs und Fakten zu finden, bevor du etwas schreibst oder änderst. "
             . "Löschen oder Veröffentlichen nur, wenn die Person es ausdrücklich verlangt. Bevorzuge die ersten Aktionen der Liste (sie zeigen eine Vorschau). "
-            . "Texte für Seiten und Einträge nur mit Fakten aus dem Auftrag, dem Kontext, den Quellen oder Ergebnissen – fehlt etwas, schreibe [bitte ergänzen: …].\n";
+            . "Texte für Seiten und Einträge nur mit Fakten aus dem Auftrag, dem Kontext, den Quellen oder Ergebnissen – fehlt etwas, schreibe [bitte ergänzen: …].\n"
+            . "3. Namen, Daten und Zahlen (z. B. Termine) nennst du NUR, wenn sie wörtlich in einem Ergebnis oder im Kontext stehen – nie erfinden. "
+            . "Stehen sie dort nicht, rufe zuerst ein Werkzeug auf oder sage, dass du sie nicht gefunden hast. Werte für Argumente nur aus den erlaubten Werten der Werkzeuge.\n";
         if ($actions) {
             $system .= "\nErlaubte Aktionen (nur diese, Argumente als JSON):\n";
             foreach ($actions as $name => $desc) $system .= '- ' . $name . ': ' . $desc . "\n";
