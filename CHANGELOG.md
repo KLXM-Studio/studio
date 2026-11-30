@@ -24,6 +24,13 @@ die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsberei
 - **Bilder und Videos der Mediathek** (Profil-Werkzeuge, ab Werk aus): `<figure data-media>` mit Ausrichtung,
   Ausgabe als `<picture>` bzw. Player mit Untertiteln, Alt-Text aus der Mediathek, `css/rich-media.css`.
 - Link-Blase, Zählweise und Startnummer nummerierter Listen, HTML-Quelltext in Formularfeldern.
+- **Baukasten für Profile** wie in REDAXO: die Leiste so, wie sie im Editor aussieht – Werkzeuge per Ziehen an ihren Platz,
+  Trenner für Gruppen, Menü „⋯“, Vorlagen, Live-Vorschau und Code für `theme.php`.
+- **Ausrichtung** (links, zentriert, rechts, Blocksatz) für Absätze und Überschriften, unabhängig vom Kit (`css/rich-align.css`).
+- **Bild-Leiste** (Ausrichtung, Größe, Bildunterschrift, Austauschen), **Kontextmenüs** per Rechtsklick in Tabelle, Bild,
+  Link und Liste, **Tabellenüberschrift**, **Listen-Menü** (Zählweise, Startnummer), Redaktionsnotizen `[# … #]` auch in Tiptap.
+- `kit:test` prüft in jedem Kit einen Beispieltext mit Tabelle, Bildern, Ausrichtung und Zählweise; Kit frameworks:
+  Fließtext auf der Akzentfläche lesbar.
 - Formatierleiste klebt beim Scrollen oben am Feld. Selbsttest `editor-profiles:selftest`.
 
 ### MCP-Werkzeuge von Erweiterungen: Rechte des Kontos, klare Meldung bei „zur Freigabe“
