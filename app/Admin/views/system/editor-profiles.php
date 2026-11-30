@@ -50,7 +50,7 @@ foreach (EditorProfiles::TOOLS as $k => [$label, $group, $richOnly, $avail]) $gr
     <div class="adm-card adm-fields">
       <p><?= e(__('Im Kit, in Blöcken oder Erweiterungen wählt ein Feld sein Profil über „profile“:')) ?></p>
       <pre class="ep-code"><code>['name' => 'text', 'label' => 'Text', 'type' => 'richtext', 'profile' => 'einfach']</code></pre>
-      <p class="f-help"><?= e(__('Kits liefern eigene Profile in theme.php unter „editor_profiles“ mit, Erweiterungen über Core\EditorProfiles::register(). Hier angepasste Profile gelten nur für diese Website und lassen sich zurücksetzen.')) ?></p>
+      <p class="f-help"><?= e(__('Kits liefern eigene Profile in theme.php unter „editor_profiles“ mit, Erweiterungen über EditorProfiles::register(). Hier angepasste Profile gelten nur für diese Website und lassen sich zurücksetzen.')) ?></p>
     </div>
   </section>
 

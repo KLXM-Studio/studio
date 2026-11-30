@@ -10,6 +10,22 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Editor Tiptap (wahlweise), Editor-Profile, Tabellen, Bilder und Videos im Text
+
+- **Tiptap** hinter der bisherigen Leiste: `'editor' => 'tiptap'` in der Konfiguration. Gleiches HTML wie bisher (keine
+  Umstellung vorhandener Inhalte), Kit-Stile und -Farben, Linkauswahl, Markdown und KI wie gewohnt; Formularfelder,
+  Seiten-Editor, Einträge auf der Detailseite und einzeilige Felder.
+- **Editor-Profile** (`Core\EditorProfiles`, System → Editor-Profile): Werkzeuge und erlaubte Formate je Feld
+  (`'profile' => 'einfach'`, Tabellen- und Block-Designer). Kern-Profile Standard/Einfach/Minimal, eigene Profile mit
+  Live-Vorschau, Kit (`editor_profiles`) und Erweiterungen (`EditorProfiles::register`), Import/Export. Der Sanitizer
+  entfernt beim Speichern, was das Profil nicht erlaubt – der Text bleibt.
+- **Tabellen** (Profil-Werkzeug, ab Werk aus): Zeilen/Spalten, Verbinden, Kopfzeile, „Besucher können sortieren“,
+  „Auf dem Handy als Karten“; auf der Website scrollbarer Rahmen, `thead`/`scope`, `css/rich-table.css`.
+- **Bilder und Videos der Mediathek** (Profil-Werkzeuge, ab Werk aus): `<figure data-media>` mit Ausrichtung,
+  Ausgabe als `<picture>` bzw. Player mit Untertiteln, Alt-Text aus der Mediathek, `css/rich-media.css`.
+- Link-Blase, Zählweise und Startnummer nummerierter Listen, HTML-Quelltext in Formularfeldern.
+- Formatierleiste klebt beim Scrollen oben am Feld. Selbsttest `editor-profiles:selftest`.
+
 ### MCP-Werkzeuge von Erweiterungen: Rechte des Kontos, klare Meldung bei „zur Freigabe“
 
 `Extension::mcpTool`: `run` läuft im Namen des Kontos hinter dem Token (`can()`, `Core\Data\EntryEdit::reason` u. a. greifen wie
