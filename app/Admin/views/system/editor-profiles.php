@@ -13,8 +13,6 @@ $origin = fn(array $p): string => match (true) {
     $p['origin'] === 'extension' => $p['overridden'] ? __('Erweiterung, angepasst') : __('Erweiterung'),
     default => __('Eigenes Profil'),
 };
-$groups = [];
-foreach (EditorProfiles::TOOLS as $k => [$label, $group, $richOnly, $avail]) $groups[$group][$k] = [$label, $richOnly, $avail];
 ?>
 <header class="adm-head">
   <div><p class="adm-eyebrow"><?= \Core\Network\Area::crumb() ?></p><h1><?= e(__('Editor-Profile')) ?></h1>
@@ -36,7 +34,7 @@ foreach (EditorProfiles::TOOLS as $k => [$label, $group, $richOnly, $avail]) $gr
             <td><a href="<?= e(url($base . '/' . rawurlencode($name))) ?>"><strong><?= e($p['label']) ?></strong></a><?php if ($p['description'] !== ''): ?><br><small class="adm-muted"><?= e($p['description']) ?></small><?php endif; ?></td>
             <td><code><?= e($name) ?></code></td>
             <td><?= e($origin($p)) ?></td>
-            <td><?= count($p['tools']) ?><?php if (array_intersect($p['tools'], EditorProfiles::OPT_IN)): ?> <span class="adm-badge"><?= e(__('mit Tabellen/Medien')) ?></span><?php endif; ?></td>
+            <td><?= count(EditorProfiles::items($p)) ?><?php if (array_intersect($p['tools'], ['table', 'image', 'video'])): ?> <span class="adm-badge"><?= e(__('mit Tabellen/Medien')) ?></span><?php endif; ?></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
@@ -91,23 +89,42 @@ foreach (EditorProfiles::TOOLS as $k => [$label, $group, $richOnly, $avail]) $gr
     </section>
 
     <section class="set-group" aria-labelledby="ep-g2">
-      <h2 id="ep-g2" class="set-group__title"><?= e(__('Werkzeuge')) ?></h2>
-      <div class="adm-card ep-tools">
-        <?php foreach ($groups as $group => $tools): ?>
-        <fieldset class="ep-set">
-          <legend><?= e(__($group)) ?></legend>
-          <?php foreach ($tools as $k => [$label, $richOnly, $avail]): $optIn = in_array($k, EditorProfiles::OPT_IN, true); ?>
-          <label class="f-check"><input type="checkbox" name="tools[]" value="<?= e($k) ?>"<?= in_array($k, $edit['tools'], true) ? ' checked' : '' ?><?= $avail ? '' : ' disabled' ?> data-ep-tool>
-            <span><?= e(__($label)) ?><?php if (!$avail): ?> <small class="adm-muted">(<?= e(__('folgt')) ?>)</small><?php elseif ($optIn): ?> <small class="adm-muted">(<?= e(__('nur bewusst einschalten')) ?>)</small><?php endif; ?><?php if ($richOnly): ?> <small class="adm-muted" title="<?= e(__('Nicht in einzeiligen Feldern')) ?>">¶</small><?php endif; ?></span></label>
-          <?php if ($k === 'heading'): ?>
-          <span class="ep-heads" role="group" aria-label="<?= e(__('Erlaubte Ebenen')) ?>">
+      <h2 id="ep-g2" class="set-group__title"><?= e(__('Werkzeugleiste')) ?></h2>
+      <div class="adm-card epb" data-epb>
+        <?php // Baukasten (resources/js/admin-epbuilder.mjs): Gruppen der Leiste, Ablage „⋯“, Werkzeuge; ohne JavaScript bleibt die Leiste wie gespeichert ?>
+        <input type="hidden" name="layout" value="<?= e(json_encode(['toolbar' => $edit['toolbar'], 'more' => $edit['more']], JSON_UNESCAPED_UNICODE)) ?>" data-epb-value>
+        <script type="application/json" id="epb-data"><?= json_encode(['catalog' => EditorProfiles::catalog(), 'templates' => EditorProfiles::templates()], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+        <div class="epb-head">
+          <p class="epb-hint" id="epb-hint"><?= e(__('Gruppe anklicken, dann Werkzeuge unten anklicken oder hineinziehen. Tastatur: Alt + ←/→ verschiebt, Entf entfernt.')) ?></p>
+          <p class="epb-tpl" role="group" aria-label="<?= e(__('Vorlage')) ?>"><span><?= e(__('Vorlage:')) ?></span>
+            <button type="button" class="adm-btn adm-btn--small" data-epb-tpl="minimal"><?= e(__('Minimal')) ?></button>
+            <button type="button" class="adm-btn adm-btn--small" data-epb-tpl="standard"><?= e(__('Standard')) ?></button>
+            <button type="button" class="adm-btn adm-btn--small" data-epb-tpl="alles"><?= e(__('Alles')) ?></button></p>
+        </div>
+        <div class="epb-bar" data-epb-bar aria-describedby="epb-hint"></div>
+        <h3 class="epb-sub"><?= e(__('Werkzeuge')) ?></h3>
+        <p class="f-help"><?= e(__('Ein Klick fügt das Werkzeug in die markierte Gruppe ein (verwendete Werkzeuge wandern dorthin), Ziehen geht auch. Tabellen und Bild/Video nur bewusst einschalten.')) ?></p>
+        <div class="epb-palette" data-epb-palette></div>
+      </div>
+    </section>
+
+    <section class="set-group" aria-labelledby="ep-g2b">
+      <h2 id="ep-g2b" class="set-group__title"><?= e(__('Einstellungen')) ?></h2>
+      <div class="adm-card adm-fields ep-settings">
+        <fieldset class="ep-set"><legend><?= e(__('Menü „Absatzstil“')) ?></legend>
+          <span class="ep-heads" role="group" aria-label="<?= e(__('Überschriften')) ?>"><span><?= e(__('Überschriften:')) ?></span>
             <?php foreach ([2, 3, 4] as $l): ?><label class="f-check"><input type="checkbox" name="headings[]" value="<?= $l ?>"<?= in_array($l, $edit['headings'], true) ? ' checked' : '' ?> data-ep-tool> <span>H<?= $l ?></span></label><?php endforeach; ?>
           </span>
-          <?php endif; ?>
-          <?php endforeach; ?>
+          <input type="hidden" name="styles" value="0"><label class="f-check"><input type="checkbox" name="styles" value="1"<?= $edit['styles'] ? ' checked' : '' ?> data-ep-tool> <span><?= e(__('Absatz- und Überschriftenstile des Kits (Hervorgehoben, Kästen …)')) ?></span></label>
         </fieldset>
-        <?php endforeach; ?>
-        <p class="f-help"><?= e(__('Absatzstile, Farben, Listen- und Linkformate kommen aus dem Kit – das Profil schaltet sie nur ein oder aus. ¶ = nur in mehrzeiligen Feldern.')) ?></p>
+        <fieldset class="ep-set"><legend><?= e(__('Formate des Kits')) ?></legend>
+          <input type="hidden" name="listformats" value="0"><label class="f-check"><input type="checkbox" name="listformats" value="1"<?= $edit['listformats'] ? ' checked' : '' ?> data-ep-tool> <span><?= e(__('Listenformate (mit Listen)')) ?></span></label>
+          <input type="hidden" name="linkformats" value="0"><label class="f-check"><input type="checkbox" name="linkformats" value="1"<?= $edit['linkformats'] ? ' checked' : '' ?> data-ep-tool> <span><?= e(__('Linkformate, z. B. Button (mit Link)')) ?></span></label>
+        </fieldset>
+        <fieldset class="ep-set"><legend><?= e(__('Werkzeug „Bild / Video“')) ?></legend>
+          <label class="f-check"><input type="checkbox" name="media[]" value="image"<?= in_array('image', $edit['media'], true) ? ' checked' : '' ?> data-ep-tool> <span><?= e(__('Bilder aus der Mediathek')) ?></span></label>
+          <label class="f-check"><input type="checkbox" name="media[]" value="video"<?= in_array('video', $edit['media'], true) ? ' checked' : '' ?> data-ep-tool> <span><?= e(__('Videos aus der Mediathek')) ?></span></label>
+        </fieldset>
       </div>
     </section>
 
@@ -118,6 +135,10 @@ foreach (EditorProfiles::TOOLS as $k => [$label, $group, $richOnly, $avail]) $gr
           <div class="rte" data-mode="richtext" data-profile="__preview"><div class="rte-bar" role="toolbar" aria-label="<?= e(__('Formatierung')) ?>"></div><div class="rte-area" contenteditable="true" role="textbox" aria-multiline="true" aria-label="<?= e(__('Vorschau')) ?>"><h2><?= e(__('Überschrift')) ?></h2><p><?= e(__('Probieren Sie die Werkzeuge hier aus – die Vorschau wird nicht gespeichert.')) ?> <b><?= e(__('Fett')) ?></b>, <i><?= e(__('kursiv')) ?></i>, <a href="https://example.org">Link</a>.</p><ul><li><?= e(__('Listenpunkt')) ?></li></ul></div><input type="hidden" value=""></div>
         </div>
         <p class="f-help"><?= e(__('Die Vorschau zeigt die Leiste; was ein Profil nicht erlaubt, verschwindet beim Speichern eines echten Felds.')) ?></p>
+        <details class="epb-code"><summary><?= e(__('Gespeicherter Wert und Code für theme.php')) ?></summary>
+          <p class="f-help"><?= e(__('Vorschau-Inhalt, wie er gespeichert würde:')) ?></p><pre data-epb-stored><code></code></pre>
+          <p class="f-help"><?= e(__('Dieses Profil im Kit mitliefern (theme.php → editor_profiles):')) ?></p><pre data-epb-php><code></code></pre>
+        </details>
       </div>
     </section>
 

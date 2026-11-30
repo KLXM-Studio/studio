@@ -36,7 +36,7 @@ final class EditorProfilesController extends AdminController
         $all = EditorProfiles::all();
         if ($name === 'neu') {
             $from = $all[EditorProfiles::key($r->str('von'))] ?? null;
-            $p = EditorProfiles::normalize($from ? ['label' => __('{name} (Kopie)', ['name' => $from['label']])] + $from : ['tools' => ['bold', 'italic', 'link', 'clear']], '');
+            $p = EditorProfiles::normalize($from ? ['label' => __('{name} (Kopie)', ['name' => $from['label']])] + $from : EditorProfiles::templates()['minimal'], '');
             $p['origin'] = 'new';
             $p['overridden'] = false;
         } else {
@@ -52,11 +52,18 @@ final class EditorProfilesController extends AdminController
         $key = EditorProfiles::key($isNew ? $r->str('name') : $name);
         if ($key === '' || $key === 'neu') return $this->back(self::BASE . '/neu', 'error', __('Bitte einen gültigen Namen angeben (Buchstaben, Ziffern, Punkt, Minus).'));
         if ($isNew && isset(EditorProfiles::all()[$key])) return $this->back(self::BASE . '/neu', 'error', __('Ein Profil „{name}“ gibt es schon.', ['name' => $key]));
+        $layout = json_decode($r->str('layout'), true);
+        if (!is_array($layout)) $layout = [];
         EditorProfiles::save($key, [
             'label' => mb_substr(trim(strip_tags($r->str('label'))), 0, 80),
             'description' => mb_substr(trim(strip_tags($r->str('description'))), 0, 300),
-            'tools' => array_map('strval', (array) ($r->post['tools'] ?? [])),
+            'toolbar' => (array) ($layout['toolbar'] ?? []),
+            'more' => (array) ($layout['more'] ?? []),
             'headings' => array_map('intval', (array) ($r->post['headings'] ?? [])),
+            'styles' => $r->str('styles') === '1',
+            'listformats' => $r->str('listformats') === '1',
+            'linkformats' => $r->str('linkformats') === '1',
+            'media' => array_map('strval', (array) ($r->post['media'] ?? [])),
         ]);
         return $this->back(self::BASE . '/' . rawurlencode($key), 'success', __('Profil gespeichert.'));
     }
