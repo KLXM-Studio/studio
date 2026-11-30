@@ -182,7 +182,7 @@ $__sample = $vars['blocks_page'] ?? null;
   </ol>
   <div class="doc-note doc-note--warn"><strong>Vor dem Verlassen speichern</strong><p>Der Browser warnt, wenn ungespeicherte Änderungen vorliegen. Der Status in der Leiste zeigt „Ungespeichert“, bis Sie speichern; „Abbrechen“ fragt vorher nach.</p></div>
 
-  <h3 id="formatieren">Text formatieren</h3>
+  <h3 id="text-formatieren">Text formatieren</h3>
   <p>In Feldern mit formatiertem Text erscheint eine Leiste – im Formular oben am Feld, auf der Website schwebend über dem Text. Welche Werkzeuge sie zeigt, bestimmt das <b>Editor-Profil</b> des Felds: ein Kurztext bekommt vielleicht nur Fett, Kursiv und Link, ein langer Artikel auch Überschriften, Listen und Kästen.</p>
   <ul>
     <li><b>Link:</b> Text markieren, Link-Knopf oder <kbd>⌘</kbd>/<kbd>Strg</kbd>+<kbd>K</kbd>. Steht der Cursor in einem Link, zeigt eine kleine Leiste das Ziel – zum Öffnen, Bearbeiten oder Entfernen.</li>
