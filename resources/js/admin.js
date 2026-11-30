@@ -350,7 +350,7 @@ function initRte(scope = d) {
     const mode = rte.dataset.mode === 'inline' ? 'inline' : 'rich';
     bar.innerHTML = Rich.barHtml(mode);
     // Editor: Tiptap, wenn so eingestellt (<html data-editor="tiptap">), sonst der bisherige
-    if (d.documentElement.dataset.editor === 'tiptap') {
+    if (Rich.kind() === 'tiptap') {
       Rich.mount(bar, () => area);
       Rich.attach(area, mode, html => { input.value = html; input.dispatchEvent(new Event('input', { bubbles: true })); }).then(tt => {
         if (!tt) return;

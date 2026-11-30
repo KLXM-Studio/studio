@@ -50,7 +50,7 @@ if ($content) {
 <script type="application/json" id="cms-editor-data"><?= json_encode(['blocks' => $blocks, 'previews' => $previews], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="<?= e(asset('vendor/editorjs/editorjs.umd.js')) ?>" defer></script>
 <script src="<?= e(asset('vendor/editorjs/drag-drop.js')) ?>" defer></script>
-<script src="<?= e(asset('js/admin.js')) ?>" defer></script>
+<script src="<?= e(asset('js/admin.js')) ?>" defer<?= app()->config->get('editor') === 'tiptap' ? ' data-editor="tiptap"' : '' ?>></script>
 <script src="<?= e(asset('js/editor.js')) ?>" defer></script>
 <aside class="cms-drawer" id="cms-drawer" aria-labelledby="cms-drawer-title" hidden>
   <div class="cms-drawer__head">

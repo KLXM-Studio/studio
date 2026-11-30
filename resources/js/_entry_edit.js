@@ -209,7 +209,7 @@ const Panel = (() => {
       if (!input) return;
       input.value = value;
       const area = mode === 'rich' && input.closest('.rte')?.querySelector('.rte-area');
-      if (area) area.innerHTML = value;
+      if (area) { if (area._tt) area._tt.setHtml(value); else area.innerHTML = value; }
       touch();
     });
     return form;
@@ -375,7 +375,7 @@ const Inline = (() => {
   const read = n => n.dataset.entryMode === 'media' ? (n.dataset.entryValue && n.dataset.entryValue !== '0' ? n.dataset.entryValue : '')
     : n.dataset.entryMode === 'plain' ? unnote(n).textContent.replace(/\s+/g, ' ').trim()
     : n.dataset.entryMode === 'lines' ? (n.querySelector('[data-cms-note]') ? unnote(n).textContent : n.innerText).replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
-    : unnote(n).innerHTML.trim().replace(/^<p><br><\/p>$/, '');
+    : n._tt ? n._tt.html : unnote(n).innerHTML.trim().replace(/^<p><br><\/p>$/, '');
 
   function changed() { return nodes.filter(n => read(n) !== n._orig); }
 
@@ -492,6 +492,25 @@ const Inline = (() => {
       mediaUi(n, on);
       if (on) { n._titleM = n.getAttribute('title'); n.title = tx('mediaHint', { label: n.dataset.entryLabel || '' }); }
       else { if (n._titleM) n.title = n._titleM; else n.removeAttribute('title'); clearError(n); }
+      return;
+    }
+    // Tiptap (formatierter Text): Editor beim Bearbeiten anlegen, danach wieder entfernen – das Element zeigt dann den
+    // aktuellen Text wie die Website
+    if (n._ttMode) {
+      if (on && !n._tt) {
+        n.title = tx('editHint', { label: n.dataset.entryLabel || '' });
+        window.CMSAdmin.Rich.attach(n, 'rich', () => { clearError(n); refresh(); }, { mount: true, html: unnote(n).innerHTML, label: n.dataset.entryLabel || '',
+          onFocus: () => { if (editing) showBar(n); }, onBlur: hideBarSoon }).then(tt => { if (tt) window.CMSAdmin.Rich.bindKeys(n, 'rich'); });
+      } else if (!on && n._tt) {
+        const h = n._tt.html;
+        n._tt.destroy();
+        n._tt = null;
+        n._rteKeys = false;
+        n.innerHTML = h;
+        ['contenteditable', 'role', 'aria-label', 'aria-multiline', 'translate'].forEach(a => n.removeAttribute(a));
+        n.classList.remove('ProseMirror', 'tt-area');
+        if (n._title) n.title = n._title; else n.removeAttribute('title');
+      }
       return;
     }
     if (!on) {
@@ -668,9 +687,14 @@ const Inline = (() => {
       n.addEventListener('paste', e => { e.preventDefault(); d.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
     } else {
       n.classList.add('is-rich');
-      window.CMSAdmin?.Rich.bindKeys(n, 'rich');
-      n.addEventListener('focus', () => { if (editing) showBar(n); });
-      n.addEventListener('blur', hideBarSoon);
+      if (window.CMSAdmin?.Rich.kind?.() === 'tiptap') {
+        // Tiptap erst beim Bearbeiten (startEdit) – vorher bleibt der Text, wie die Website ihn zeigt
+        n._ttMode = 'rich';
+      } else {
+        window.CMSAdmin?.Rich.bindKeys(n, 'rich');
+        n.addEventListener('focus', () => { if (editing) showBar(n); });
+        n.addEventListener('blur', hideBarSoon);
+      }
     }
     n.addEventListener('input', () => { clearError(n); refresh(); });
     // Links in bearbeitbaren Feldern nicht auslösen
@@ -712,7 +736,7 @@ const Inline = (() => {
     // Neue Adresse (Titel geändert): im kombinierten Modus dort weiter bearbeiten
     const moved = res.url && new URL(res.url, location.href).pathname !== location.pathname ? res.url + (cfg.combined ? '?edit=inhalt' : '') : null;
     if (status || moved) { dirty = false; reloadKeepScroll(msg, moved); return true; }
-    nodes.forEach(n => { n._orig = read(n); n._html = n.innerHTML; clearError(n); });
+    nodes.forEach(n => { n._orig = read(n); n._html = n._tt ? n._tt.html : n.innerHTML; clearError(n); });
     refresh();
     setStatus(msg, 'is-ok');
     return true;
@@ -720,7 +744,7 @@ const Inline = (() => {
 
   /** Ungespeicherte Änderungen im Text zurücksetzen (Abbrechen → Verwerfen) */
   function restore() {
-    nodes.forEach(n => { n.innerHTML = n._html; if (n.dataset.entryMode === 'media') n.dataset.entryValue = n._orig || '0'; clearError(n); });
+    nodes.forEach(n => { if (n._tt) n._tt.setHtml(n._html); else n.innerHTML = n._html; if (n.dataset.entryMode === 'media') n.dataset.entryValue = n._orig || '0'; clearError(n); });
     refresh();
   }
 

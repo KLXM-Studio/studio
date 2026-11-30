@@ -17,6 +17,8 @@ import Highlight from '@tiptap/extension-highlight';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
 import Link from '@tiptap/extension-link';
+import { Plugin } from '@tiptap/pm/state';
+import { DOMSerializer } from '@tiptap/pm/model';
 
 // Klassen an Absätzen, Überschriften und Listen (Kit-Formate: Core\TextFormats) – genau ein Attribut „class“
 const Classes = Extension.create({
@@ -65,8 +67,8 @@ const CmsLink = Link.extend({
   },
 }).configure({ openOnClick: false, autolink: true, linkOnPaste: false, defaultProtocol: 'https', HTMLAttributes: { target: null, rel: null, class: null } });
 
-// Einzeilig: ein Absatz, Enter = Zeilenumbruch
-const OneLine = Document.extend({ content: 'paragraph' });
+// Einzeilig: Text direkt im Element (kein Absatz – z. B. in einer Überschrift), Enter = Zeilenumbruch
+const OneLine = Document.extend({ content: 'inline*' });
 const InlineKeys = Extension.create({
   name: 'cmsInlineKeys',
   addKeyboardShortcuts() {
@@ -80,16 +82,41 @@ const RichKeys = Extension.create({
     return {
       'Shift-Enter': () => this.editor.commands.setHardBreak(),
       'Mod-Shift-h': () => this.editor.commands.toggleHighlight(),
+      // Enter in einer leeren Zeile mit Absatzstil (Hinweis, Tipp, Achtung, Hervorgehoben …) beendet den Stil – so kommt man
+      // aus einer Box wieder heraus; nach „Hervorgehoben“ ist schon die nächste Zeile normal (Einstieg)
       Enter: () => {
-        const { $from } = this.editor.state.selection;
-        if ($from.parent.type.name !== 'paragraph' || $from.parent.attrs.class !== 't-lead' || $from.parent.content.size) return false;
-        return this.editor.commands.updateAttributes('paragraph', { class: null });
+        const { $from, empty } = this.editor.state.selection;
+        const p = $from.parent;
+        if (!empty || p.type.name !== 'paragraph' || !p.attrs.class) return false;
+        if (!p.content.size) return this.editor.commands.updateAttributes('paragraph', { class: null });
+        if (p.attrs.class === 't-lead' && $from.parentOffset === p.content.size) {
+          return this.editor.chain().splitBlock().updateAttributes('paragraph', { class: null }).run();
+        }
+        return false;
       },
     };
   },
 });
 
-function extensions(mode) {
+/*
+ * Website (Seiteneditor in Editor.js): Editor.js markiert die Absätze im Feld mit data-empty="true|false". ProseMirror
+ * hält das für eine fremde Änderung und zeichnet den Absatz neu – Editor.js markiert erneut: Endlosschleife. Die
+ * Knotenansicht hier rendert wie gewohnt (toDOM), lässt aber genau diese Markierung durchgehen.
+ */
+const FOREIGN_ATTRS = ['data-empty'];
+const ForeignMarks = Extension.create({
+  name: 'cmsForeignMarks',
+  addProseMirrorPlugins() {
+    const view = node => {
+      const { dom, contentDOM } = DOMSerializer.renderSpec(document, node.type.spec.toDOM(node));
+      return { dom, contentDOM, ignoreMutation: m => m.type === 'attributes' && FOREIGN_ATTRS.includes(m.attributeName) };
+    };
+    const types = ['paragraph', 'heading', 'blockquote', 'listItem', 'bulletList', 'orderedList'].filter(t => this.editor.schema.nodes[t]);
+    return [new Plugin({ props: { nodeViews: Object.fromEntries(types.map(t => [t, view])) } })];
+  },
+});
+
+function extensions(mode, mount = false) {
   const inline = mode === 'inline';
   return [
     StarterKit.configure({
@@ -105,6 +132,7 @@ function extensions(mode) {
     ...(inline ? [OneLine, InlineKeys] : [RichKeys]),
     Classes, TextColor, CmsLink,
     Highlight.configure({ multicolor: false }), Subscript, Superscript,
+    ...(mount ? [ForeignMarks] : []),
   ];
 }
 
@@ -115,7 +143,7 @@ function extensions(mode) {
 function htmlOf(editor, mode) {
   if (editor.isEmpty) return '';
   let html = editor.getHTML();
-  if (mode === 'inline') return html.replace(/^<p[^>]*>/, '').replace(/<\/p>$/, '');
+  if (mode === 'inline') return html.replace(/^<p[^>]*>/, '').replace(/<\/p>$/, '').replace(/(<br>)+$/, '');
   if (!html.includes('<li>')) return html;
   const t = document.createElement('template');
   t.innerHTML = html;
@@ -138,12 +166,15 @@ function htmlOf(editor, mode) {
 export function create(el, opts = {}) {
   const mode = opts.mode === 'inline' ? 'inline' : 'rich';
   const start = opts.html ?? el.innerHTML;
-  el.innerHTML = '';
   el.removeAttribute('contenteditable');
+  // mount: das Element selbst wird die Editorfläche (Website: Gestaltung des Kits bleibt, kein zusätzlicher Container);
+  // sonst legt Tiptap die Fläche als Kind an (Formularfelder)
+  if (!opts.mount) el.innerHTML = '';
   const editor = new Editor({
-    element: el,
-    extensions: extensions(mode),
-    content: mode === 'inline' ? `<p>${start}</p>` : start,
+    element: opts.mount ? { mount: el } : el,
+    injectCSS: false,   // CSP der Website: keine <style>-Elemente – Regeln in admin.css / editor.css
+    extensions: extensions(mode, !!opts.mount),
+    content: start,
     editorProps: {
       attributes: { class: 'tt-area' + (mode === 'inline' ? ' tt-inline' : ''), role: 'textbox', 'aria-multiline': mode === 'inline' ? 'false' : 'true', ...(opts.label ? { 'aria-label': opts.label } : {}) },
       // Einfügen: reiner Text – außer eindeutiges Markdown (wie bisher, _markdown.js über opts.markdown)
@@ -170,7 +201,7 @@ export function create(el, opts = {}) {
   const adapter = {
     editor, mode,
     get html() { return htmlOf(editor, mode); },
-    setHtml(html) { editor.commands.setContent(mode === 'inline' ? `<p>${html}</p>` : html, { emitUpdate: false }); },
+    setHtml(html) { editor.commands.setContent(html, { emitUpdate: false }); },
     focus() { editor.commands.focus(); },
     destroy() { editor.destroy(); },
     selectedText() { const { from, to } = editor.state.selection; return editor.state.doc.textBetween(from, to, ' '); },

@@ -1036,3 +1036,18 @@ button.pp-fold:focus-visible{outline:2px solid var(--adm-a,#314164);outline-offs
 /* Wie die schwebende Leiste von TipTap (fluid): Menüs der Leiste mit derselben Rundung, Gruppen ohne Umbruch */
 .cms-inline-bar .rte-menu{border-radius:var(--rte-float-radius,calc(var(--rte-radius,6px) + 4px))}
 .cms-inline-bar .rte-group{flex:none}
+
+/* Tiptap/ProseMirror – Grundregeln (sonst als Inline-<style> eingefügt, das die CSP der Website blockiert; injectCSS: false) */
+.ProseMirror { position: relative; word-wrap: break-word; white-space: pre-wrap; white-space: break-spaces; font-variant-ligatures: none; font-feature-settings: "liga" 0; }
+.ProseMirror li { position: relative; }
+.ProseMirror-hideselection *::selection { background: transparent; }
+.ProseMirror-hideselection { caret-color: transparent; }
+.ProseMirror [draggable][contenteditable=false] { user-select: text; }
+.ProseMirror-selectednode { outline: 2px solid color-mix(in srgb, currentColor 40%, transparent); }
+li.ProseMirror-selectednode { outline: none; }
+img.ProseMirror-separator { display: inline !important; border: none !important; margin: 0 !important; }
+.ProseMirror-gapcursor { display: none; pointer-events: none; position: absolute; }
+.ProseMirror-focused .ProseMirror-gapcursor { display: block; }
+.rte-area > .tt-area { min-height: inherit; outline: none; }
+/* Seitenleiste: Formatierungsleiste klebt oben im Bereich der Leiste */
+.rte > .rte-bar { position: sticky; top: 0; z-index: 5; }

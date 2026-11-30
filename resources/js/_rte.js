@@ -826,10 +826,16 @@ function ttState(area, bar) {
   }
 }
 /** Tiptap an ein Feld hängen (Formularfelder: admin.js initRte). onChange(html) bei jeder Änderung. */
-Rich.attach = async (area, mode, onChange) => {
+Rich.attach = async (area, mode, onChange, o = {}) => {
   const m = await lazy('admin-tiptap');
   if (!m.create) return null;
-  return m.create(area, { mode, onChange, markdown: markdownPaste, onSelection: () => { if (area._rteBar) Rich.state(area, area._rteBar); } });
+  const tt = m.create(area, { mode, onChange, markdown: markdownPaste, mount: !!o.mount, html: o.html, label: o.label,
+    onSelection: () => { if (area._rteBar) Rich.state(area, area._rteBar); } });
+  if (o.onFocus) tt.editor.on('focus', o.onFocus);
+  if (o.onBlur) tt.editor.on('blur', o.onBlur);
+  return tt;
 };
+/** Welcher Editor? 'tiptap' laut <script data-editor> von admin.js bzw. <html data-editor> (Konfiguration 'editor') */
+Rich.kind = () => (d.querySelector('script[data-editor]')?.dataset.editor || d.documentElement.dataset.editor || '');
 
 export { Rich };

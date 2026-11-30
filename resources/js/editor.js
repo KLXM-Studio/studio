@@ -941,6 +941,16 @@ function makeTool(type, def) {
           });
           n.addEventListener('paste', e => { e.preventDefault(); d.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
           n.addEventListener('focus', () => InlineBar.hide());
+        } else if (CMSAdmin.Rich.kind?.() === 'tiptap') {
+          // Tiptap: das Element selbst wird Editorfläche (Gestaltung des Kits bleibt); Notizen [# … #] als Text
+          n.classList.add('is-rich');
+          const onChange = html => {
+            setPath(this.data, n.dataset.edit, html);
+            markDirty();
+            this.syncInline(n.dataset.edit, html, true);
+          };
+          CMSAdmin.Rich.attach(n, mode, onChange, { mount: true, html: fieldValue(n, true),
+            onFocus: () => InlineBar.show(n, mode), onBlur: () => InlineBar.hideSoon() }).then(tt => { if (tt) CMSAdmin.Rich.bindKeys(n, mode); });
         } else {
           n.contentEditable = 'true';
           n.classList.add('is-rich');
@@ -1506,7 +1516,7 @@ function syncDrawerField(path, value, rich = false) {
   if (!input) return;
   input.value = value;
   const area = rich && input.closest('.rte')?.querySelector('.rte-area');
-  if (area && !area.contains(d.activeElement)) area.innerHTML = value;
+  if (area && !area.contains(d.activeElement)) { if (area._tt) area._tt.setHtml(value); else area.innerHTML = value; }
 }
 // ------------------------------------------------------------------ Reiter der Seitenleiste: Inhalt · Darstellung · Abschnitt
 let drawerTab = 'content';
