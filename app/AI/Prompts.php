@@ -390,6 +390,9 @@ TXT;
         }
         if (!$sources) $user .= "(keine passenden Hilfe-Quellen gefunden)\n";
         $user .= "\nFrage bzw. Auftrag: " . $question;
+        // Kleine Modelle kündigen Aktionen oft nur an – deshalb direkt vor der Antwort erinnern
+        if ($actions) $user .= "\n\nWichtig: Willst du etwas nachschlagen, anlegen oder ändern, gib die Aktion sofort an – in einer eigenen Zeile "
+            . self::ACTIONS_MARK . ' und danach das JSON-Array. Nur ankündigen reicht nicht.';
         $messages = [];
         foreach ($history as $m) $messages[] = ['role' => $m['role'] === 'assistant' ? 'assistant' : 'user', 'content' => (string) $m['content']];
         $messages[] = ['role' => 'user', 'content' => $user];
