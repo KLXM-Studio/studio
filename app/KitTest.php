@@ -51,8 +51,37 @@ final class KitTest
                 }
             }
         }
+        // Formatierter Text mit allem, was Editor-Profile erlauben können (Tabellen, Bild/Video, Ausrichtung, Listen) –
+        // unabhängig davon, ob die Website es schon nutzt; Block „richtext“ bzw. „text“ des Kits
+        if (!$only || in_array('richtext', $only, true)) {
+            $rt = $kit->block('richtext') ? 'richtext' : ($kit->block('text') ? 'text' : null);
+            if ($rt !== null) {
+                foreach ($bgs as $bg) {
+                    $out[] = ['id' => 'kt-rich-features-' . self::slug($bg), 'type' => $rt, 'data' => ['title' => 'Formatierter Text', 'text' => self::richSample()],
+                        'tunes' => ['section' => ['background' => $bg, 'anchor' => '', 'visible' => true, 'bgImage' => null, 'overlay' => 'none']]];
+                }
+            }
+        }
         $untested = array_values(array_diff(array_keys((array) ($kit->def['blocks'] ?? [])), array_keys($samples), self::SKIP));
         return ['blocks' => $out, 'untested' => $only ? [] : $untested];
+    }
+
+    /** Beispieltext: Ausrichtung, Zählweise, Tabelle (sortierbar, Karten), Bilder links/rechts mit Unterschrift */
+    public static function richSample(): string
+    {
+        $img = 0;
+        try {
+            $img = (int) (app()->db->fetch("SELECT id FROM media WHERE mime LIKE 'image/%' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1")['id'] ?? 0);
+        } catch (\Throwable) {
+        }
+        $fig = fn(string $cls, string $cap) => $img ? '<figure class="rt-media ' . $cls . '" data-media="' . $img . '" data-kind="image"><img src="" alt=""><figcaption>' . $cap . '</figcaption></figure>' : '';
+        return '<h2 class="ta-center">Zentrierte Überschrift</h2><p class="t-lead ta-center">Hervorgehoben und zentriert.</p>'
+            . $fig('rt-right rt-size-m', 'Bild rechts, mittel, mit Unterschrift')
+            . '<p>Absatz neben einem Bild rechts – der Text fließt links herum. <b>Fett</b>, <i>kursiv</i>, <mark>markiert</mark>, <a href="/">ein Link</a>.</p>'
+            . '<ol type="a" start="3"><li>Zählweise a, Start bei c</li><li>zweiter Punkt</li></ol><p class="ta-right">Rechtsbündig.</p><p class="ta-justify">Blocksatz: ein etwas längerer Absatz, damit man sieht, wie die Zeilen auf volle Breite gezogen werden und die Silbentrennung greift.</p>'
+            . '<table class="t-sortable t-cards"><tbody><tr><th>Art</th><th>Dauer</th><th>Hunde</th><th>Teilnehmende</th></tr><tr><td>Drückjagd</td><td>2 h</td><td>ja</td><td>24</td></tr><tr><td>Stöberjagd</td><td>3 h</td><td>ja</td><td>12</td></tr><tr><td>Ansitz</td><td>4 h</td><td>nein</td><td>1</td></tr></tbody></table>'
+            . $fig('rt-left rt-size-s', 'Bild links, klein')
+            . '<p>Absatz neben einem kleinen Bild links.</p><p>Noch ein Absatz.</p>';
     }
 
     /** HTML der Testseite (Layout des Kits, ohne Seiten-Cache, noindex) */
