@@ -119,7 +119,7 @@ body.adm--embed .adm-main{max-width:none;padding:16px 18px 40px}
 .dt-card--c .dt-card__main{gap:12px}
 /* Symbol der Tabelle wie die Kacheln von KLXM AI (_ai.css .kia-tile): helles Feld, Akzentfarbe */
 .dt-card--c{border-radius:12px}
-.dt-card--c .dt-icon{align-self:flex-start;width:36px;height:36px;border-radius:10px;background:var(--adm-accent-bg);box-shadow:none;color:var(--adm-a-ink)}
+.dt-card--c .dt-icon:not(#\#){align-self:flex-start;width:36px;height:36px;border-radius:10px;background:var(--adm-accent-bg);box-shadow:none;color:var(--adm-a-ink)}
 .dt-card--c .dt-icon .ico{width:18px;height:18px}
 .dt-card--c .dt-card__head{display:grid;gap:3px;justify-items:start}
 .dt-card__st{padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--adm-ok-bg);color:var(--adm-ok)}
@@ -142,10 +142,9 @@ body.adm--embed .adm-main{max-width:none;padding:16px 18px 40px}
 .dt-card.dt-card--w{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:0;padding:0;overflow:hidden;border-radius:12px}
 .dt-card--w .dt-card__body{display:flex;flex-direction:column;gap:12px;padding:16px 18px}
 .dt-card--w .dt-card__main{gap:12px;align-items:flex-start}
-/* Symbol der Tabelle als Wasserzeichen im Hintergrund der Karte */
-.dt-card--w .dt-card__body{position:relative;overflow:hidden;isolation:isolate}
-.dt-card--w .dt-icon{position:absolute;right:-14px;bottom:-18px;z-index:-1;width:150px;height:150px;border-radius:0;background:none;box-shadow:none;color:var(--adm-a-ink);opacity:.07;pointer-events:none}
-.dt-card--w .dt-icon .ico{width:150px;height:150px}
+/* Symbol der Tabelle klein vor der Überschrift, leicht hinterlegt (:not(#) – auch bei eigener Akzentfarbe, _accent.css) */
+.dt-card--w .dt-icon:not(#\#){width:32px;height:32px;border-radius:9px;background:var(--adm-accent-bg);box-shadow:none;color:var(--adm-a-ink)}
+.dt-card--w .dt-icon .ico{width:17px;height:17px}
 .dt-card--w .dt-card__head{display:grid;gap:4px;justify-items:start}
 .dt-card--w .dt-card__main strong{font-size:16.5px;line-height:1.25}
 .dt-card__facts{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px;color:var(--adm-t2)}
