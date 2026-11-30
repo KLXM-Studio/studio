@@ -253,7 +253,7 @@ const menuBtn = (name, label, title, extra = '', aria = '') => `<button type="bu
  * ohne Profil-Daten (ältere Seiten) alle Werkzeuge.
  */
 const ALL_TOOLS = ['heading', 'styles', 'quote', 'bold', 'italic', 'mark', 'color', 'superscript', 'subscript', 'clear', 'bullet', 'ordered',
-  'checklist', 'listformats', 'link', 'linkformats', 'markdown', 'ai'];
+  'checklist', 'listformats', 'link', 'linkformats', 'markdown', 'source', 'ai'];
 function profile(name) {
   const all = palette().profiles;
   const p = all ? (all[name || 'standard'] || all.standard) : null;
@@ -287,7 +287,9 @@ function barHtml(mode, profName) {
       + (has('link') ? item('unlink', 'Link entfernen', { pre: `<span class="rte-mi__i">${icon('unlink')}</span>` }) : '')
       + (has('clear') ? item('paragraph', 'Formatierung entfernen', { pre: `<span class="rte-mi__i">${icon('clear')}</span>`, hint: mode === 'inline' ? '' : 'Normaler Text ohne Überschrift, Liste, Farbe' }) : '')
       + (has('markdown') ? '<span class="rte-menu__sep" role="separator"></span>'
-        + item('markdown', 'Markdown einfügen …', { pre: `<span class="rte-mi__i">${icon('markdown')}</span>`, hint: 'Text mit # Überschriften, - Listen, **fett** umwandeln' }) : '');
+        + item('markdown', 'Markdown einfügen …', { pre: `<span class="rte-mi__i">${icon('markdown')}</span>`, hint: 'Text mit # Überschriften, - Listen, **fett** umwandeln' }) : '')
+      // HTML-Quelltext (Tiptap, nur Formularfelder – auf der Website bleibt der Text in der Gestaltung des Kits)
+      + (has('source') && mode !== 'inline' && Rich.kind() === 'tiptap' ? item('source', 'HTML-Quelltext', { radio: 1, pre: `<span class="rte-mi__i">${icon('code')}</span>`, hint: 'Quelltext ansehen und bearbeiten – nicht erlaubte Elemente entfernt Studio beim Speichern' }) : '');
     const body = (extra + tail).replace(/^(<span class="rte-menu__sep" role="separator"><\/span>)+|(<span class="rte-menu__sep" role="separator"><\/span>)+$/g, '');
     if (!body.replace(/<span class="rte-narrow"><\/span>/g, '')) return '';
     return `<span class="rte-group"><span class="rte-mwrap">${menuBtn('more', icon('more'), 'Weitere Formatierungen')}` + menu('more', 'Weitere Formatierungen', body) + '</span></span>';
@@ -825,6 +827,9 @@ async function ttExec(area, cmd) {
       intro: mode === 'inline' ? t('Dieses Feld kennt nur fett, kursiv, Links und Zeilenumbrüche – Überschriften und Listen werden zu Textzeilen.') : '' });
     tt.focus();
     if (res) { const { html } = toHtml(res.text, { mode }); if (html) tt.insertHtml(html); }
+  } else if (cmd === 'source') {
+    toggleSource(area);
+    return;
   } else if (cmd === 'olstart') {
     const n = await askNumber(t('Liste beginnt bei'), tt.state().olStart || 1, area);
     tt.focus();
@@ -881,6 +886,47 @@ function linkBubble(area, st) {
   // Website: Ebene liegt absolut im Dokument (Shadow-Host oben links) → Dokument-Koordinaten; Verwaltung: body, ebenfalls absolut
   bubble.style.top = (top + scrollY) + 'px';
   bubble.style.left = (Math.max(8, Math.min(c.left - 12, innerWidth - w - 8)) + scrollX) + 'px';
+}
+/*
+ * HTML-Quelltext (Werkzeug „source“): Textfeld statt Editor; zurück übernimmt der Editor den Quelltext (was er nicht kennt,
+ * fällt weg – wie beim Speichern). Nur in Formularfeldern (.rte).
+ */
+const BLOCKS_RE = /<\/(p|h[2-4]|li|blockquote|ul|ol|table|thead|tbody|tr|caption)>|<(ul|ol|table|thead|tbody|tr)(\s[^>]*)?>|<br>/g;
+const prettyHtml = h => String(h || '').replace(BLOCKS_RE, m => m + '\n').replace(/\n(<\/?(ul|ol|thead|tbody|table)\b)/g, '\n$1').replace(/\n{2,}/g, '\n').trim();
+function toggleSource(area) {
+  const box = area.closest('.rte');
+  if (!box) return;
+  const bar = area._rteBar;
+  let ta = box.querySelector('.rte-source');
+  if (!ta) {
+    ta = d.createElement('textarea');
+    ta.className = 'rte-source';
+    ta.spellcheck = false;
+    ta.setAttribute('aria-label', t('HTML-Quelltext'));
+    // Beim Verlassen übernehmen – so speichert auch ein Formular, das im Quelltext abgeschickt wird
+    ta.addEventListener('change', () => area._tt.setHtml(ta.value.replace(/\n/g, ''), true));
+    area.after(ta);
+  }
+  const on = !box.classList.contains('is-source');
+  if (on) {
+    ta.value = prettyHtml(area._tt.html);
+    ta.hidden = false;
+    ta.style.minHeight = Math.max(160, area.offsetHeight) + 'px';
+    area.hidden = true;
+    box.classList.add('is-source');
+    ta.focus();
+  } else {
+    area._tt.setHtml(ta.value.replace(/\n/g, ''), true);
+    ta.hidden = true;
+    area.hidden = false;
+    box.classList.remove('is-source');
+    area._tt.focus();
+  }
+  // Leiste: im Quelltext nur „Weitere“ (zurück) bedienbar
+  if (bar) {
+    $$('button', bar).forEach(b => { if (!b.closest('.rte-menu--more') && b.dataset.menu !== 'more') b.disabled = on; });
+    bar.querySelector('[data-cmd=source]')?.setAttribute('aria-checked', on ? 'true' : 'false');
+  }
 }
 /** Kleiner Dialog mit Zahlenfeld (Startnummer einer Liste) – Ergebnis Zahl oder null */
 function askNumber(label, value, returnFocus) {

@@ -45,6 +45,7 @@ final class EditorProfiles
         'image'       => ['Bild', 'Einfügen', true, false],
         'video'       => ['Video', 'Einfügen', true, false],
         'markdown'    => ['Markdown einfügen', 'Extras', false, true],
+        'source'      => ['HTML-Quelltext', 'Extras', true, true],
         'ai'          => ['KI-Assistent', 'Extras', false, true],
     ];
     /** Nie ab Werk eingeschaltet – nur per Profil durch einen Admin */

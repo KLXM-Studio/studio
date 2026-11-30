@@ -4179,3 +4179,7 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 .rte-numdlg__l{display:grid;gap:6px;font-weight:600}
 .rte-numdlg__l input{width:8em}
 .rte-numdlg__b{display:flex;justify-content:flex-end;gap:8px;margin:0}
+/* HTML-Quelltext im Formularfeld (_rte.js toggleSource) */
+.rte-source{display:block;width:100%;box-sizing:border-box;padding:12px 14px;border:0;border-top:1px solid var(--adm-line,#D5D8E2);background:var(--adm-surface,#F6F7F9);color:inherit;font:13px/1.6 var(--adm-mono,ui-monospace,monospace);resize:vertical;tab-size:2}
+.rte-source:focus{outline:2px solid var(--adm-accent,#0F6E68);outline-offset:-2px}
+.rte.is-source .rte-bar button:disabled{opacity:.35}

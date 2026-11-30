@@ -262,7 +262,7 @@ export function create(el, opts = {}) {
   const adapter = {
     editor, mode,
     get html() { return htmlOf(editor, mode); },
-    setHtml(html) { editor.commands.setContent(html, { emitUpdate: false }); },
+    setHtml(html, emit = false) { editor.commands.setContent(html, { emitUpdate: emit }); },
     focus() { editor.commands.focus(); },
     destroy() { editor.destroy(); },
     selectedText() { const { from, to } = editor.state.selection; return editor.state.doc.textBetween(from, to, ' '); },
