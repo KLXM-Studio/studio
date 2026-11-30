@@ -219,9 +219,31 @@ final class Assistant
             error_log('[ai] assistant tool ' . $name . ': ' . $e->getMessage());
             return 'Fehler: ' . __('Das Werkzeug ist fehlgeschlagen.');
         }
-        // Redaktionsnotizen nie an die KI (wie überall)
-        $json = \Core\EditorNotes::strip((string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        return mb_strlen($json) > 6000 ? mb_substr($json, 0, 6000) . ' … (gekürzt)' : $json;
+        // Kompakt für kleine Kontextfenster: lange Texte und Listen kürzen; Redaktionsnotizen nie an die KI (wie überall)
+        $json = \Core\EditorNotes::strip((string) json_encode(self::compact($data), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        return mb_strlen($json) > self::RESULT_MAX ? mb_substr($json, 0, self::RESULT_MAX) . ' … (gekürzt)' : $json;
+    }
+
+    /** Höchstlänge eines Werkzeug-Ergebnisses bzw. aller Ergebnisse einer Antwort (Zeichen) */
+    private const RESULT_MAX = 2500;
+    private const RESULTS_MAX = 5000;
+
+    /** Daten kürzen: Texte auf 240 Zeichen (ohne HTML), Listen auf 15 Elemente, Tiefe 5 */
+    private static function compact(mixed $v, int $depth = 0): mixed
+    {
+        if (is_string($v)) {
+            $s = trim((string) preg_replace('~\s+~u', ' ', html_entity_decode(strip_tags($v), ENT_QUOTES | ENT_HTML5)));
+            return mb_strlen($s) > 240 ? mb_substr($s, 0, 240) . '…' : $s;
+        }
+        if (!is_array($v)) return $v;
+        if ($depth >= 5) return '…';
+        $out = [];
+        $i = 0;
+        foreach ($v as $k => $x) {
+            if (array_is_list($v) && ++$i > 15) { $out[] = '… (' . (count($v) - 15) . ' weitere)'; break; }
+            $out[$k] = self::compact($x, $depth + 1);
+        }
+        return $out;
     }
 
     /** Blocktyp für Textabschnitte: bevorzugt „richtext“, sonst der erste Block mit einem richtext-Feld → [Typ, Textfeld, Überschriftfeld] */
@@ -342,6 +364,8 @@ final class Assistant
             foreach (array_slice($reads, 0, 3) as $rp) {
                 $emit('status', ['text' => __('Lese: {tool}', ['tool' => self::actionLabel($rp['action'])])]);
                 $found .= "\n\nErgebnis von " . $rp['action'] . ' ' . json_encode($rp['args'], JSON_UNESCAPED_UNICODE) . ":\n" . self::runRead($rp['action'], (array) $rp['args'], $q);
+                // Gesamt begrenzen: älteste Ergebnisse fallen zuerst weg
+                if (mb_strlen($found) > self::RESULTS_MAX) $found = '… (frühere Ergebnisse gekürzt)' . mb_substr($found, -self::RESULTS_MAX);
             }
             $pack2 = Prompts::assistant($q, $sources, $history, $actions, $ctx['text'] . $found, $opt);
             if (trim($text) !== '') $emit('delta', ['t' => "\n\n"]);
