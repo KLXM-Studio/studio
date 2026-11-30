@@ -4329,3 +4329,7 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 .epb-bar{min-width:0;overflow:hidden}
 .epb,.epb-palette{min-width:0}
 .ep-settings .ep-heads{flex-wrap:wrap;padding-left:0;gap:4px 12px}
+/* Rahmen: so breit wie die Leiste, höchstens die Karte – lange Leisten brechen um (wie im Editor) */
+.epb-frame{display:flex;flex-direction:column;align-items:stretch;width:fit-content;max-width:100%;min-width:0}
+.epb-frame .epb-strip{width:auto;max-width:100%;box-sizing:border-box}
+.epb-frame .epb-menu{align-self:flex-end;max-width:100%}
