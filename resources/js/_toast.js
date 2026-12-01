@@ -2,7 +2,7 @@
  * Meldungen („Toast“) – eine Lösung für Verwaltung und Website (Teil von admin.js, global als CMSAdmin.toast / toastNext).
  *
  *   toast(msg, kind = 'ok' | 'error' | 'info', ms = 4000, opts = {})
- *     ok/info: unten mittig, verschwindet nach ms. error: auffällige Karte oben mittig (role="alert"), mindestens 12 s,
+ *     ok/info: Mitte des Bildschirms (Klicks gehen hindurch), verschwindet nach ms. error: auffällige Karte oben mittig (role="alert"), mindestens 12 s,
  *     mit opts.sticky bis zum Schließen. opts.title = fette erste Zeile, opts.action = { label, fn } = Knopf (z. B. „Zum Feld“).
  *   toastNext(msg, kind)   Meldung für die NÄCHSTE Seite (nach Neuladen oder Weiterleitung) – sessionStorage, zeigt flushToast()
  *                          beim Start von admin.js
@@ -46,6 +46,8 @@ export function toast(msg, kind = 'ok', ms = 4000, opts = {}) {
     el.append(x);
   }
   if (!el.isConnected) layerBox().append(el);
+  // oberste Ebene (popover): auch über geöffneten Dialogen sichtbar
+  if (el.showPopover) { el.popover = 'manual'; try { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); } catch { /* bleibt als normale Meldung sichtbar */ } }
   clearTimeout(timer);
   if (!opts.sticky) timer = setTimeout(hide, kind === 'error' ? Math.max(ms, 12000) : ms);
 }

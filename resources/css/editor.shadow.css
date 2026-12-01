@@ -258,7 +258,6 @@ button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:none}
 /* Seitenleiste „Block“: „Abbrechen“ + „Fertig“ im Kopf */
 .cms-drawer__head--2{justify-content:flex-start}
 .cms-drawer__head--2 h2{margin-right:auto}
-@media (max-width:767px){.cms-toast{bottom:84px}}
 
 /* ------------------------------------------------------------------ Block-Leiste (Host .cms-block__bar liegt in der Seite, Lage: editor.css) */
 :host(.cms-block__bar){font:600 12px/1.2 Lato,"Segoe UI",Tahoma,Geneva,Verdana,system-ui,sans-serif;color:#16201E;-webkit-font-smoothing:antialiased}
