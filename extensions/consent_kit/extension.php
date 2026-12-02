@@ -56,7 +56,7 @@ if (!function_exists('consent_has')) {
 return [
     'name' => 'consent_kit',
     'label' => 'Consent-Kit (Cookie-Einwilligung)',
-    'version' => '2.3.0',
+    'version' => '2.4.0',
     'requires' => '>=1.0.0',
     'description' => 'Einwilligungsverwaltung: Dienste aus geprüften Vorlagen, barrierefreier Hinweis im Design der Website, 2-Klick-Platzhalter, Google Consent Mode v2, GPC, Protokoll ohne IP-Adresse. Port des REDAXO-AddOns consent_kit (MIT).',
     'author' => 'KLXM Crossmedia GmbH and contributors',
@@ -73,6 +73,8 @@ return [
         // Kern klxm/consent_kit_base an Studio anbinden (Speicher, Sprachen, Links, Anfrage, Design, Sanitizer, Einbettungen)
         Klxm\ConsentKitBase\Ports::register(new Klxm\Consent\Host\Store(), new Klxm\Consent\Host\Texts(), new Klxm\Consent\Host\Links(),
             new Klxm\Consent\Host\Context(), new Klxm\Consent\Host\Theme(), new Klxm\Consent\Host\Sanitizer(), new Klxm\Consent\Host\Embeds());
+        // Standbilder von YouTube/Vimeo hinter Platzhaltern über den zentralen Proxy (Einstellung video_poster)
+        Klxm\ConsentKitBase\Ports::registerThumbnails(new Klxm\Consent\Host\Thumbnails());
         // Im Code festgelegt (gewinnt über die Verwaltung): config/sites/{key}.php bzw. config/config.local.php →
         // 'consent' => ['services' => ['matomo' => ['params' => [...]], …], 'settings' => [...], 'design' => [...]].
         // Erweiterungen melden eigene Dienste direkt mit Klxm\ConsentKitBase\Config::service() in ihrem boot().
@@ -109,6 +111,7 @@ return [
             $r->post('/consent/save', [Klxm\Consent\PublicController::class, 'save']);
             $r->get('/consent/js/{file}', [Klxm\Consent\PublicController::class, 'code']);
             $r->get('/consent/style.css', [Klxm\Consent\PublicController::class, 'style']);
+            $r->get('/consent/thumb', [Klxm\Consent\PublicController::class, 'thumbnail']);
             // Verwaltung
             $c = Klxm\Consent\AdminController::class;
             $p = 'consent.manage';   // Recht an jeder Route (Core\Http\Router prüft Anmeldung, Recht, CSRF)

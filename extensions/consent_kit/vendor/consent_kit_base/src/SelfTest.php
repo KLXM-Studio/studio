@@ -31,6 +31,7 @@ final class SelfTest
             $t->legal(Ports::store());
             $t->hosts(Ports::store());
             $t->embeds();
+            $t->thumbnails();
             $t->bareList();
             $t->tools(Ports::store());
         }
@@ -300,8 +301,55 @@ final class SelfTest
         $this->check(str_contains($out, '<consent-embed service="youtube"') && substr_count($out, '<consent-embed') === 1, '<oembed> von YouTube → Platzhalter');
         $this->check(str_contains($out, '<iframe src="https://www.example.net/x"></iframe>'), 'unbekannter Anbieter bleibt unverändert');
         $this->check(substr_count($out, '<template>') === 2, 'Inhalt in <template> wird nicht doppelt verpackt');
+        $p = Consent::embedMarkup('youtube', 'YouTube', '<iframe src="https://www.youtube-nocookie.com/embed/abcdefghijk"></iframe>', ['poster' => '/media/still.jpg']);
+        $this->check(str_contains($p, ' poster="/media/still.jpg"'), 'Vorschaubild (poster) aus eigener Adresse');
+        $q = Consent::embedMarkup('youtube', 'YouTube', '<iframe src="https://www.youtube-nocookie.com/embed/abcdefghijk"></iframe>', ['poster' => 'javascript:alert(1)']);
+        $r = Consent::embedMarkup('youtube', 'YouTube', '<iframe src="https://www.youtube-nocookie.com/embed/abcdefghijk"></iframe>', ['poster' => '//evil.example/x.jpg']);
+        $this->check(!str_contains($q, 'poster=') && !str_contains($r, 'poster='), 'unsicheres Vorschaubild wird verworfen');
         $ov = Consent::overview('de');
         $this->check(str_contains($ov, 'consent-overview') && str_contains($ov, 'Matomo') && str_contains($ov, '<table'), 'Übersicht der Dienste mit Speichereinträgen');
+    }
+
+    /** Stills of YouTube/Vimeo through the own server (optional Thumbnails port) – with a fake port, without network */
+    private function thumbnails(): void
+    {
+        echo "Vorschaubilder von Videos (Proxy)\n";
+        $iframe = '<iframe src="https://www.youtube-nocookie.com/embed/abcdefghijk"></iframe>';
+        Ports::registerThumbnails(null);
+        $this->check(!str_contains(Consent::embedMarkup('youtube', 'YouTube', $iframe), 'poster='), 'ohne Port kein automatisches Vorschaubild');
+        $jpeg = hex2bin('ffd8ffc000110802d0050003012200021101031101ffd9');
+        $port = new class($jpeg) implements Port\Thumbnails {
+            public string $dir;
+            /** @var list<string> */
+            public array $calls = [];
+            public function __construct(private string $jpeg) { $this->dir = sys_get_temp_dir() . '/consent_kit_base-thumbs-' . getmypid() . '/'; }
+            public function directory(): string { return $this->dir; }
+            public function fileUrl(string $name): string { return '/thumbs/' . $name; }
+            public function endpointUrl(string $video, string $signature): string { return '/consent/thumb?v=' . rawurlencode($video) . '&s=' . $signature; }
+            public function secret(): string { return 'selftest'; }
+            public function download(string $url): ?string { $this->calls[] = $url; return str_contains($url, 'i.ytimg.com') ? $this->jpeg : null; }
+        };
+        Ports::registerThumbnails($port);
+        $this->check(Thumbnail::parse('https://youtu.be/abcdefghijk?t=3') === ['youtube', 'abcdefghijk'] && Thumbnail::parse('https://player.vimeo.com/video/123456789') === ['vimeo', '123456789'], 'Video-Adressen erkannt (YouTube, Vimeo)');
+        $m = Consent::embedMarkup('youtube', 'YouTube', $iframe);
+        $this->check(1 === preg_match('~ poster="/consent/thumb\?v=youtube%3Aabcdefghijk&amp;s=[0-9a-f]{16}"~', $m), 'Platzhalter zeigt auf den signierten Endpunkt');
+        $this->check(!str_contains(Consent::embedMarkup('youtube', 'YouTube', $iframe, ['poster' => '']), 'poster='), 'poster => \'\' schaltet das Vorschaubild ab');
+        [$st] = Http::thumbnail(['v' => 'youtube:abcdefghijk', 's' => 'falsch']);
+        $this->check(404 === $st && [] === $port->calls, 'falsche Signatur → 404, nichts geladen');
+        preg_match('~s=([0-9a-f]{16})~', $m, $sig);
+        [$st, $h, $body] = Http::thumbnail(['v' => 'youtube:abcdefghijk', 's' => $sig[1] ?? '']);
+        $this->check(200 === $st && 'image/jpeg' === ($h['Content-Type'] ?? '') && $body === $jpeg && str_starts_with($port->calls[0] ?? '', 'https://i.ytimg.com/vi/abcdefghijk/'), 'Standbild einmal vom Server geladen und ausgeliefert');
+        $this->check(str_contains(Consent::embedMarkup('youtube', 'YouTube', $iframe), ' poster="/thumbs/youtube-abcdefghijk.jpg?v='), 'danach direkt die gespeicherte Datei');
+        [$st] = Http::thumbnail(['v' => 'vimeo:123456789', 's' => substr(hash_hmac('sha256', 'vimeo:123456789', 'selftest'), 0, 16)]);
+        $this->check(404 === $st && is_file($port->dir . 'vimeo-123456789.jpg.fail'), 'Fehlschlag wird einen Tag gemerkt');
+        Config::settings(['video_poster' => false]);
+        Consent::flush();
+        $this->check(!str_contains(Consent::embedMarkup('youtube', 'YouTube', $iframe), 'poster='), 'Einstellung video_poster aus → kein Vorschaubild');
+        Config::settings(['video_poster' => true]);
+        Thumbnail::clear();
+        @unlink($port->dir . 'vimeo-123456789.jpg.fail');
+        @rmdir($port->dir);
+        Ports::registerThumbnails(null);
     }
 
     /** Tools: Open Cookie Database, scanner, imports (consent_manager, JSON exports) – runs last, adds services */

@@ -233,4 +233,23 @@ final class Http
     {
         return [404, ['Content-Type' => 'text/plain; charset=utf-8', 'X-Robots-Tag' => 'noindex'], 'Not found'];
     }
+
+    /**
+     * GET of the host's thumbnail endpoint (?v=youtube:ID&s=signature): the still as image, fetched once and then
+     * served from the folder of the Thumbnails port. Signed addresses only (Thumbnail::url()).
+     *
+     * @param array<string, mixed> $get
+     * @return array{0: int, 1: array<string, string>, 2: string}
+     */
+    public static function thumbnail(array $get): array
+    {
+        $key = (string) ($get['v'] ?? '');
+        $parts = explode(':', $key, 2);
+        $file = 2 === count($parts) && Thumbnail::verify($key, (string) ($get['s'] ?? '')) ? Thumbnail::fetch($parts[0], $parts[1]) : null;
+        if (null === $file) {
+            return [404, ['Content-Type' => 'text/plain; charset=utf-8', 'Cache-Control' => 'no-store'], 'Not found'];
+        }
+
+        return [200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, max-age=604800', 'X-Content-Type-Options' => 'nosniff'], (string) file_get_contents($file)];
+    }
 }

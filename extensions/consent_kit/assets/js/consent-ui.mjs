@@ -55,11 +55,15 @@ export function mount(api) {
     for (let i = 1; i < parts.length - 1; i++) domains.push('.' + parts.slice(i).join('.'));
     const names = d.cookie.split('; ').map(c => c.split('=')[0]).filter(Boolean);
     for (const it of s.items || []) {
-      const re = new RegExp('^' + it.name.split('*').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+      const quote = p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp('^' + it.name.split('*').map(quote).join('.*') + '$');
+      // names without * also match an appended id when deleting: _pk_id → _pk_id.3.ab12 (Matomo), _ga → _ga_XYZ
+      const variant = it.name.includes('*') ? null : new RegExp('^' + quote(it.name) + '[._-]');
+      const hit = n => re.test(n) || (variant !== null && variant.test(n));
       if (it.type === 'cookie') {
-        for (const n of names.filter(n => re.test(decodeURIComponent(n)))) for (const dm of domains) d.cookie = n + '=; Max-Age=0; Path=/' + (dm ? '; Domain=' + dm : '');
+        for (const n of names.filter(n => hit(decodeURIComponent(n)))) for (const dm of domains) d.cookie = n + '=; Max-Age=0; Path=/' + (dm ? '; Domain=' + dm : '');
       } else if (it.type === 'local_storage' || it.type === 'session_storage') {
-        store(() => { const st = it.type === 'local_storage' ? localStorage : sessionStorage; Object.keys(st).filter(k => re.test(k)).forEach(k => st.removeItem(k)); });
+        store(() => { const st = it.type === 'local_storage' ? localStorage : sessionStorage; Object.keys(st).filter(k => hit(k)).forEach(k => st.removeItem(k)); });
       }
     }
   };
@@ -266,16 +270,19 @@ export function mount(api) {
       </div>`;
     }
     closeHtml() { return `<button type="button" class="close" part="close" data-action="close" aria-label="${esc(t.close)}" title="${esc(t.close)}">${closeIcon}</button>`; }
-    linksHtml() {
-      return cfg.links.length ? '<ul class="links">' + cfg.links.map(l => `<li><a href="${esc(safeUrl(l.url))}">${esc(l.label)}</a></li>`).join('') + '</ul>' : '';
+    /** Footer row, always visible (not in the scrolling body): privacy policy, imprint and – after a decision – withdrawal */
+    linksHtml(withdraw = false) {
+      const items = cfg.links.map(l => `<li><a href="${esc(safeUrl(l.url))}">${esc(l.label)}</a></li>`);
+      if (withdraw) items.push(`<li><button type="button" class="more" part="withdraw" data-action="withdraw">${esc(t.withdraw)}</button></li>`);
+      return items.length ? '<ul class="links">' + items.join('') + '</ul>' : '';
     }
     gpcHtml() { return gpc && cfg.gpc !== 'ignore' ? `<p class="notice">${esc(t.gpc_notice)}</p>` : ''; }
 
     bannerHtml() {
       return `<div class="inner">
         <div class="text"><div class="head"><h2 id="ck-title" tabindex="-1">${esc(t.title)}</h2>${cfg.dismiss ? this.closeHtml() : ''}</div>
-        <div class="body"><p>${esc(t.intro)}</p>${cfg.summary ? `<p class="summary">${esc(cfg.summary)}</p>` : ''}${this.gpcHtml()}${this.withGroups ? this.groupsHtml(false) : ''}${this.linksHtml()}</div></div>
-        <div class="foot">${this.buttons(this.withGroups ? 'save' : 'settings')}</div>
+        <div class="body"><p>${esc(t.intro)}</p>${cfg.summary ? `<p class="summary">${esc(cfg.summary)}</p>` : ''}${this.gpcHtml()}${this.withGroups ? this.groupsHtml(false) : ''}</div></div>
+        <div class="foot">${this.buttons(this.withGroups ? 'save' : 'settings')}${this.linksHtml()}</div>
       </div>`;
     }
 
@@ -318,12 +325,11 @@ export function mount(api) {
       const st = api._.state();
       const date = st ? new Date(st.ts * 1000).toLocaleString(cfg.lang) : '';
       const meta = st ? `<p class="meta">${esc(st.id ? fill(t.consent_info, { id: st.id, date }) : fill(t.consent_info_noid, { date }))}</p>
-        <p class="meta"><button type="button" class="more" part="withdraw" data-action="withdraw">${esc(t.withdraw)}</button></p>
         <p class="meta muted">${esc(t.withdraw_note)}</p>` : '';
       return `<div class="inner">
         <div class="head"><h2 id="ck-title" tabindex="-1">${esc(t.settings_title)}</h2>${this.closeHtml()}</div>
-        <div class="body"><p>${esc(t.settings_intro)}</p>${this.gpcHtml()}${this.groupsHtml(true)}${this.linksHtml()}${meta}</div>
-        <div class="foot">${this.buttons('save')}</div>
+        <div class="body"><p>${esc(t.settings_intro)}</p>${this.gpcHtml()}${this.groupsHtml(true)}${meta}</div>
+        <div class="foot">${this.buttons('save')}${this.linksHtml(!!st)}</div>
       </div>`;
     }
 
@@ -405,6 +411,13 @@ export function mount(api) {
         body = `<p>${esc(t.embed_unavailable)}</p>${cfg.editorHint ? `<p class="notice">${esc(cfg.editorHint.replace('{0}', key))}</p>` : ''}`;
       }
       const root = shadow(this, `<div class="placeholder" part="placeholder" role="group" aria-labelledby="ck-e">${heading}${body}</div><slot></slot>`);
+      // preview image (attribute poster): darkened layer behind the text, set via CSSOM (no style attribute – CSP)
+      const poster = this.getAttribute('poster');
+      if (poster && /^(\/(?!\/)|https:\/\/)[^\s"<>]+$/.test(poster)) {
+        const box = root.querySelector('.placeholder');
+        box.classList.add('poster');
+        box.style.setProperty('--_poster', `url("${poster.replace(/["\\\n]/g, '')}")`);
+      }
       root.addEventListener('click', e => {
         const a = e.target.closest('button')?.dataset.action;
         if (a === 'once') { this.load(true); if (!cfg.preview) post({ id: '', action: 'embed_once', accepted: [this.getAttribute('service') || ''], gpc, lang: cfg.lang }); }

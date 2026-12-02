@@ -1,5 +1,16 @@
 # Changelog – Erweiterung „consent_kit“
 
+## 2.4.0 (2026-12-03)
+
+- **Kern 2.0.0-beta.6** (b3df03c, mit beta.5): Platzhalter von YouTube und Vimeo zeigen ohne eigenes Vorschaubild das Standbild
+  des Videos – Einstellung „Standbild hinter YouTube- und Vimeo-Platzhaltern“ (`video_poster`, Standard an). Studio meldet dafür
+  den Port `Thumbnails` an (`Klxm\Consent\Host\Thumbnails`): Abruf über den zentralen Proxy (`Core\Proxy::http`, nur die
+  registrierten Hosts von YouTube/Vimeo), Ablage im Medienordner der Website (`media/embeds/consent/`), bis dahin der signierte
+  Endpunkt `GET /consent/thumb`. Besucher fragen bis zur Einwilligung nie beim Anbieter an. `['poster' => '']` schaltet es je
+  Platzhalter ab.
+- Aus beta.5: Fußlinks und Widerruf im Hinweis immer sichtbar, Bildlauf-Hinweis, Cookies mit angehängter Kennung werden beim
+  Widerruf gelöscht, Gestaltungsvariablen für den Platzhalter.
+
 ## 2.3.0 (2026-11-29)
 
 - **Kern 2.0.0-beta.4** (cde5668): Der Platzhalter nennt unter dem Text das Drittland (falls eingetragen) und verlinkt die

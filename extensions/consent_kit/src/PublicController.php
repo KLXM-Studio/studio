@@ -57,4 +57,11 @@ final class PublicController
         $this->guard();
         return self::respond(Http::style((array) $r->query));
     }
+
+    /** GET /consent/thumb?v=youtube:ID&s=… – Standbild hinter dem Platzhalter, siehe Http::thumbnail() (nur signiert) */
+    public function thumbnail(Request $r): Response
+    {
+        $this->guard();
+        return self::respond(Http::thumbnail((array) $r->query));
+    }
 }

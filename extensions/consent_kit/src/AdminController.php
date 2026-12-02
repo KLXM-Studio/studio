@@ -339,6 +339,8 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
                 'help' => __('Lädt die Oberfläche auf jeder Seite (ca. 9 KB). Der Widerruf muss so einfach sein wie die Einwilligung – mindestens eines von beiden einschalten.')],
             ['name' => 'auto_embeds', 'label' => __('Eingebettete Inhalte bekannter Dienste automatisch hinter Platzhalter legen'), 'type' => 'bool',
                 'help' => __('Auch iframes aus Text, Erweiterungen und eigenem HTML: Gehört die Adresse zu einem aktiven Dienst (z. B. Google Maps), zeigt die Website stattdessen den Platzhalter mit „einmal laden“.')],
+            ['name' => 'video_poster', 'label' => __('Standbild hinter YouTube- und Vimeo-Platzhaltern'), 'type' => 'bool',
+                'help' => __('Ohne eigenes Vorschaubild zeigt der Platzhalter das Standbild des Videos. Der Server der Website holt es einmal über den eigenen Proxy und liefert es danach als Datei aus – Besucher stellen bis zur Einwilligung keine Anfrage bei YouTube oder Vimeo.')],
             ['type' => 'heading', 'label' => __('Rechtstexte')],
             ['name' => 'privacy', 'label' => __('Datenschutzerklärung'), 'type' => 'link', 'width' => 'half', 'help' => __('Leer = Seite aus den Einstellungen des Kits.')],
             ['name' => 'imprint', 'label' => __('Impressum'), 'type' => 'link', 'width' => 'half'],

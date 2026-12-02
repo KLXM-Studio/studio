@@ -138,7 +138,9 @@ keine Ereignisse, kein Code vor der Einwilligung, Code (head/body/js_accept) hö
 
 - Ohne Einwilligung lädt die Seite nichts von YouTube, Google, ytimg oder anderen Anbietern. Der fremde Inhalt steht nur im
   inerten `<template>` des Platzhalters; das Vorschaubild des Video-Blocks kommt vom eigenen Server (einmal serverseitig
-  geholt, `Core\Embeds`), der Platzhalter von `<consent-embed>` zeigt kein Bild.
+  geholt, `Core\Embeds`). Der Platzhalter von `<consent-embed>` zeigt bei YouTube/Vimeo ohne eigenes `poster` das Standbild
+  des Videos (Einstellung `video_poster`, Standard an): Port `Thumbnails` → `Klxm\Consent\Host\Thumbnails`, Abruf einmal
+  serverseitig über `Core\Proxy::http`, Ablage `media/embeds/consent/`, bis dahin signierter Endpunkt `GET /consent/thumb`.
 - Es entsteht kein Cookie und kein Speichereintrag, bis Besucher am Platzhalter handeln; „… immer erlauben“ speichert
   `cms_consent` und protokolliert die Entscheidung (Aktion `embed`), „einmal laden“ speichert nichts.
 - Ohne JavaScript bleibt ein Link zum Anbieter (neuer Tab): `<noscript>` im Platzhalter (aus `link` bzw. der iframe-Adresse,

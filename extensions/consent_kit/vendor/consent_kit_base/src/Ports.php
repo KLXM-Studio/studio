@@ -11,17 +11,19 @@ use Klxm\ConsentKitBase\Port\Links;
 use Klxm\ConsentKitBase\Port\Store;
 use Klxm\ConsentKitBase\Port\Texts;
 use Klxm\ConsentKitBase\Port\Theme;
+use Klxm\ConsentKitBase\Port\Thumbnails;
 use LogicException;
 
 /**
  * The host (KLXM Studio, REDAXO 6, …) registers its implementations once while booting:
  *
  *     Ports::register(new MyStore(), new MyTexts(), new MyLinks(), new MyContext(), new MyTheme(), new MySanitizer(), new MyEmbeds());
+ *     Ports::registerThumbnails(new MyThumbnails());   // optional: stills of YouTube/Vimeo behind placeholders
  */
 final class Ports
 {
     /** Version of the core (hosts can check the major version) */
-    public const VERSION = '2.0.0-beta.4';
+    public const VERSION = '2.0.0-beta.6';
 
     private static ?Store $store = null;
     private static ?Texts $texts = null;
@@ -30,6 +32,7 @@ final class Ports
     private static ?Theme $theme = null;
     private static ?HtmlSanitizer $sanitizer = null;
     private static ?EmbedRewriter $embeds = null;
+    private static ?Thumbnails $thumbnails = null;
 
     public static function register(Store $store, Texts $texts, Links $links, Context $context, Theme $theme, HtmlSanitizer $sanitizer, EmbedRewriter $embeds): void
     {
@@ -41,6 +44,22 @@ final class Ports
         self::$sanitizer = $sanitizer;
         self::$embeds = $embeds;
         Consent::flush();
+    }
+
+    /** Optional: stills of YouTube/Vimeo through the own server ({@see Thumbnail}) */
+    public static function registerThumbnails(?Thumbnails $thumbnails): void
+    {
+        self::$thumbnails = $thumbnails;
+    }
+
+    public static function hasThumbnails(): bool
+    {
+        return null !== self::$thumbnails;
+    }
+
+    public static function thumbnails(): Thumbnails
+    {
+        return self::$thumbnails ?? throw new LogicException('consent_kit_base: no thumbnails port registered (Ports::registerThumbnails).');
     }
 
     public static function registered(): bool

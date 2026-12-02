@@ -47,6 +47,7 @@ final class Schema
         'texts' => [],                // own texts per language: ['de' => ['title' => '…', 'accept_all' => '…', 'group_statistics' => '…', 'group_statistics_text' => '…']]
         'gcm' => 'auto',
         'auto_embeds' => false,       // wrap iframes/<oembed> of known services in the page into the 2-click placeholder              // Google Consent Mode: auto (when a service sends signals) | off
+        'video_poster' => true,       // stills of YouTube/Vimeo behind placeholders through the own server (needs the Thumbnails port)
         'summary' => true,            // first layer: purposes, number of providers, third countries (DSK Rn. 53, 119)
     ];
 

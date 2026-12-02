@@ -403,6 +403,8 @@ return [
     'Bitte eine JSON-Datei (höchstens 5 MB) wählen.' => 'Please choose a JSON file (at most 5 MB).',
     '{n} Dienste übernommen (inaktiv – bitte prüfen und einschalten).' => '{n} services taken over (inactive – please check and switch on).',
     'Automatisch – sobald ein Dienst Signale sendet' => 'Automatic – as soon as a service sends signals', 'Aus' => 'Off',
+    'Standbild hinter YouTube- und Vimeo-Platzhaltern' => 'Still image behind YouTube and Vimeo placeholders',
+    'Ohne eigenes Vorschaubild zeigt der Platzhalter das Standbild des Videos. Der Server der Website holt es einmal über den eigenen Proxy und liefert es danach als Datei aus – Besucher stellen bis zur Einwilligung keine Anfrage bei YouTube oder Vimeo.' => 'Without its own preview image the placeholder shows the video\'s still. The website\'s server fetches it once through its own proxy and then serves it as a file – visitors send no request to YouTube or Vimeo until they consent.',
     'Eingebettete Inhalte bekannter Dienste automatisch hinter Platzhalter legen' => 'Put embedded content of known services behind placeholders automatically',
     'Auch iframes aus Text, Erweiterungen und eigenem HTML: Gehört die Adresse zu einem aktiven Dienst (z. B. Google Maps), zeigt die Website stattdessen den Platzhalter mit „einmal laden“.' => 'Also iframes from text, extensions and own HTML: if the address belongs to an active service (e.g. Google Maps), the website shows the placeholder with “load once” instead.',
 ];

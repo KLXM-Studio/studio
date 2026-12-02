@@ -10,6 +10,12 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Erweiterung Consent-Kit 2.4: Standbilder hinter Video-Platzhaltern
+
+Gemeinsamer Kern consent_kit_base 2.0.0-beta.6. Platzhalter von YouTube und Vimeo zeigen ohne eigenes Vorschaubild das Standbild des
+Videos (Einstellung `video_poster`, Standard an). Der Server holt es einmal über den zentralen Proxy (`Core\Proxy::http`) und liefert es
+danach aus dem Medienordner aus; bis dahin signierter Endpunkt `GET /consent/thumb`. Besucher fragen bis zur Einwilligung nie beim Anbieter an.
+
 ### Kit NativeCSS: Morphing, das von allein zur Seite rückt
 
 NativeCSS 1.6.1 übernommen (`kits/native/vendor/ncss`, dazu der Menü-Fix aus 1.5.3). Neue Darstellung für Text + Bild: **„Morphing – rückt von

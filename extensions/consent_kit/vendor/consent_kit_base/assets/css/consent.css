@@ -69,8 +69,11 @@ dialog.box.bottom-left { left: 1rem; bottom: calc(1rem + var(--cms-consent-lift,
 dialog.box.bottom-right { right: 1rem; bottom: calc(1rem + var(--cms-consent-lift, var(--cms-chat-lift, 0px))); }
 dialog.box.top-left { left: 1rem; top: 1rem; }
 dialog.box.top-right { right: 1rem; top: 1rem; }
-/* WCAG 2.2 SC 2.4.11: the non-modal box covers at most half of the viewport, its body scrolls */
+/* WCAG 2.2 SC 2.4.11: on narrow windows the non-modal box covers at most half of the viewport, its body scrolls.
+   On wide windows it only covers a corner and may use the full height – a covered focus is scrolled away or the
+   notice collapses (focusin handler). */
 dialog.box.banner { max-height: min(calc(100dvh - 2rem), max(50dvh, 18rem)); }
+@media (min-width: 60em) { dialog.box.banner { max-height: calc(100dvh - 2rem); } }
 dialog.box.banner .inner { max-height: inherit; }
 dialog.box.banner .body { overflow-y: auto; min-height: 0; }
 dialog.bar { left: 0; right: 0; width: 100%; border-radius: 0; border-width: var(--_bw) 0 0; }
@@ -111,6 +114,25 @@ dialog.bar .inner { width: min(72rem, 100%); margin: 0 auto; }
 .foot { padding-bottom: var(--_space); border-top: var(--_bw) solid var(--_line); padding-top: 1rem; }
 .banner .foot { border-top: 0; padding-top: 0; }
 .body { padding: .75rem var(--_space) 1rem; overflow-y: auto; overscroll-behavior: contain; }
+/* Scroll hint: shadows at the top/bottom edge while there is more (covers move with the content, shadows stay) */
+.body {
+  --_scroll-shadow: color-mix(in srgb, var(--_text) 22%, transparent);
+  background:
+    linear-gradient(var(--_bg) 30%, transparent) center top / 100% 2.5rem no-repeat local,
+    linear-gradient(transparent, var(--_bg) 70%) center bottom / 100% 2.5rem no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--_scroll-shadow), transparent) center top / 100% .9rem no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--_scroll-shadow), transparent) center bottom / 100% .9rem no-repeat scroll;
+}
+/* Scrollbar only when needed, thin, own colour (--ck-scrollbar / --ck-dark-scrollbar, follows the border colour).
+   ::-webkit-scrollbar keeps it visible under macOS overlay scrollbars; scrollbar-color only for Firefox,
+   otherwise Chrome ignores the webkit rules. */
+:host { --_scrollbar: var(--ck-scrollbar, var(--_border)); }
+:host([theme=dark]) { --_scrollbar: var(--ck-dark-scrollbar, var(--_border)); }
+.body::-webkit-scrollbar { width: var(--ck-scrollbar-size, 10px); }
+.body::-webkit-scrollbar-track { background: transparent; }
+.body::-webkit-scrollbar-thumb { background: var(--_scrollbar); background-clip: padding-box; border: 3px solid transparent; border-radius: var(--ck-scrollbar-size, 10px); }
+.body::-webkit-scrollbar-thumb:hover { background-color: var(--_text); }
+@supports (-moz-appearance: none) { .body { scrollbar-width: thin; scrollbar-color: var(--_scrollbar) transparent; } }
 h2 { margin: 0; font-size: var(--_heading-size); font-weight: var(--_heading-weight); line-height: 1.3; }
 h2:focus { outline: none; }
 h3 { margin: 0; font-size: 1em; }
@@ -118,6 +140,11 @@ p { margin: 0 0 .75rem; }
 .muted, .links, .meta { color: var(--_muted); font-size: var(--_small); }
 .links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0 0 .9rem; padding: 0; list-style: none; }
 .links a { display: inline-block; padding: .35rem 0; }
+/* Footer row: privacy policy, imprint, withdrawal – always visible, body size, accent colour (--ck-links-size) */
+.foot .links { justify-content: center; align-items: center; gap: .25rem 1.25rem; margin: .75rem 0 0; font-size: var(--ck-links-size, 1em); color: var(--_accent); }
+.foot .links a, .foot .links .more { display: inline-flex; align-items: center; min-height: 24px; padding: 0; color: var(--_accent); text-decoration: underline; text-underline-offset: .2em; }
+.foot .links .more { font: inherit; background: none; border: 0; }
+.foot .links a:hover, .foot .links .more:hover { text-decoration-thickness: 2px; }
 .meta { margin: .75rem 0 0; overflow-wrap: anywhere; }
 .notice { padding: .6rem .75rem; border: var(--_bw) solid var(--_border); border-radius: var(--_group-radius); font-size: .9em; }
 .group { border: var(--_bw) solid var(--_line); border-radius: var(--_group-radius); margin-bottom: var(--_gap); }
@@ -177,15 +204,24 @@ input:focus-visible + .track { outline: 3px solid var(--_accent); outline-offset
 .placeholder {
   flex: 1 0 auto; min-width: 0;
   display: flex; flex-direction: column; justify-content: center; gap: var(--_gap);
-  aspect-ratio: var(--ck-embed-ratio, 16 / 9); padding: var(--_space);
-  color: var(--_text); background: var(--_bg); border: var(--_bw) solid var(--_border); border-radius: var(--_radius);
+  aspect-ratio: var(--ck-embed-ratio, 16 / 9); padding: var(--ck-embed-padding, var(--_space)); text-align: var(--ck-embed-align, start);
+  color: var(--_text); background: var(--_bg); border: var(--_bw) solid var(--_border); border-radius: var(--ck-embed-radius, var(--_radius));
 }
 .placeholder a { color: var(--_accent); text-underline-offset: .15em; }
-.placeholder > * { width: min(36rem, 100%); margin-inline: auto; }
+.placeholder > * { width: min(var(--ck-embed-width, 36rem), 100%); margin-inline: auto; }
+/* Button layout of the placeholder (--ck-embed-buttons: repeat(3, 1fr) | 1fr | repeat(auto-fit, minmax(11em, max-content))) */
+.placeholder .buttons { grid-template-columns: var(--ck-embed-buttons, repeat(3, 1fr)); justify-content: var(--ck-embed-align, start); }
+.placeholder .buttons.two { grid-template-columns: var(--ck-embed-buttons, repeat(2, 1fr)); }
+@container (max-width: 36rem) { .placeholder .buttons, .placeholder .buttons.two { grid-template-columns: 1fr; } }
+/* Preview image (attribute poster): image and darkening as own layers – --ck-embed-overlay (0–1), --ck-embed-blur */
+.placeholder.poster { position: relative; isolation: isolate; overflow: hidden; color: #fff; border-color: transparent; background: #222; }
+.placeholder.poster::before { content: ''; position: absolute; z-index: -2; inset: calc(-2 * var(--ck-embed-blur, 0px)); background: var(--_poster) center / cover no-repeat; filter: blur(var(--ck-embed-blur, 0px)); }
+.placeholder.poster::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(rgba(0, 0, 0, calc(var(--ck-embed-overlay, .67) - .05)), rgba(0, 0, 0, calc(var(--ck-embed-overlay, .67) + .05))); }
+.placeholder.poster p, .placeholder.poster a, .placeholder.poster h3 { color: #fff; }
 .placeholder h3 { font-size: 1.05em; }
 .placeholder p { margin: 0; font-size: .925em; color: var(--_muted); }
 .placeholder .notice { border-style: dashed; }
-.placeholder .facts { font-size: .85em; }
+.placeholder .facts { display: var(--ck-embed-facts, block); font-size: .85em; }
 :host([loaded]) .placeholder { display: none; }
 :host(consent-embed) { display: block; }
 /* Geladener Inhalt (light DOM): iframe im Format des Platzhalters */
