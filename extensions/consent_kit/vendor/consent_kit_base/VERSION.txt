@@ -1,2 +1,2 @@
-consent_kit_base b3df03c (2026-12-03) – https://github.com/KLXM/consent_kit_base
-Übernommen mit extensions/consent_kit/tools/base-update.php am 2026-12-02 @ 2.0.0-beta.6 – unverändert.
+consent_kit_base 8494f37 (2026-12-03) – https://github.com/KLXM/consent_kit_base
+Übernommen mit extensions/consent_kit/tools/base-update.php am 2026-12-02 @ 2.0.0-beta.7 – unverändert.
