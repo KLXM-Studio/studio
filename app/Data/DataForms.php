@@ -345,7 +345,7 @@ final class DataForms
         $cond = Rules::client($fields);
 
         $action = (string) ($o['action'] ?? '') !== '' ? (string) $o['action'] : url('/formular/' . $t['handle']);
-        $h = '<form class="dff" method="post" action="' . e($action) . '" data-dff novalidate'
+        $h = '<form class="dff" method="post" action="' . e($action) . '" data-dff novalidate data-min="' . (int) setting('sys.spam_min_seconds', 4) . '"'
             . ($upload ? ' enctype="multipart/form-data"' : '')
             . ($cond ? ' data-cond="' . e(json_encode($cond, JSON_UNESCAPED_UNICODE)) . '"' : '')
             . \Core\DatetimePicker::formAttr()   // Datums-/Zeitauswahl: dataform.js lädt js/datetime.mjs nur bei solchen Feldern
@@ -642,7 +642,8 @@ final class DataForms
      *                                        Rückgabe ['id' => …, 'message' => …] bzw. ['error' => Text] (abgelehnt, ohne Feldfehler)
      *   notify => false                      keine Benachrichtigung des Cores (die Erweiterung schickt eigene E-Mails) – die Zustellung
      *                                        mit Inhalt (Delivery, Modus „System und E-Mail“) läuft trotzdem
-     * @return array{ok: bool, message?: string, errors?: array, id?: int, stored?: array}
+     * @return array{ok: bool, message?: string, errors?: array, id?: int, stored?: array, renew?: bool, retry?: bool}
+     *   renew: Token verbraucht/ungültig → das Skript holt ein neues; retry: und sendet einmal selbst erneut
      */
     public static function submit(array $t, array $post, array $files, string $ip, array $o = []): array
     {
@@ -740,7 +741,8 @@ final class DataForms
         }
         if (!$spam['ok']) {
             // renew: Token abgelaufen/ungültig – das Skript holt ein neues und sendet einmal selbst erneut (Eingaben bleiben erhalten)
-            return !empty($spam['silent']) ? ['ok' => true, 'message' => $success] : ['ok' => false, 'message' => $spam['error']] + (!empty($spam['renew']) ? ['renew' => true] : []);
+            return !empty($spam['silent']) ? ['ok' => true, 'message' => $success]
+                : ['ok' => false, 'message' => $spam['error']] + array_intersect_key($spam, ['renew' => 1, 'retry' => 1]);
         }
 
         unset($values[self::PRIVACY]);
@@ -748,7 +750,8 @@ final class DataForms
             // Eingang: Werte (nach Prüfung und Bedingungen) versiegeln – Klartext erreicht die Datenbank nie – und/oder mit vollem Inhalt
             // per E-Mail zustellen (Core\Data\Delivery: Modus system | both | mail, Rückfall = verschlüsselt sichern)
             $acc = Delivery::accept($t, $values, $mailFiles, is_callable($o['store'] ?? null) ? $o['store'] : null);
-            if (!$acc['ok']) return ['ok' => false, 'message' => (string) ($acc['error'] ?? lt('Senden fehlgeschlagen.'))];
+            // Ab hier ist das Token verbraucht: jede Ablehnung mit renew, sonst gälte das nächste Absenden als Wiederholung (still verworfen)
+            if (!$acc['ok']) return ['ok' => false, 'renew' => true, 'message' => (string) ($acc['error'] ?? lt('Senden fehlgeschlagen.'))];
             $stored = (array) ($acc['stored'] ?? []);
             $id = (int) $acc['id'];
             self::sendReceipt($t, $values, $fields);
@@ -767,7 +770,7 @@ final class DataForms
         }
         // Obergrenze: nach der Prüfung, damit Eingaben nicht verloren gehen, wenn gerade der letzte Platz vergeben wurde
         if (self::full($t)) {
-            return ['ok' => false, 'message' => lt('Die Anmeldung ist leider ausgebucht – es sind keine Plätze mehr frei.')];
+            return ['ok' => false, 'renew' => true, 'message' => lt('Die Anmeldung ist leider ausgebucht – es sind keine Plätze mehr frei.')];
         }
         // Uploads von Besuchern nie in den öffentlichen Medienordner: geschützter Pool der Website (außerhalb von public/,
         // nur für die angemeldete Redaktion, Core\Http\Controllers\ProtectedMediaController) – der Eintrag verweist auf die Medien-ID
@@ -784,7 +787,7 @@ final class DataForms
                     Media::usePool(null);
                 }
             }
-            if (!$m) return ['ok' => false, 'errors' => [$n => lt('Die Datei konnte nicht gespeichert werden.')], 'message' => lt('Bitte prüfen Sie die markierten Felder.')];
+            if (!$m) return ['ok' => false, 'renew' => true, 'errors' => [$n => lt('Die Datei konnte nicht gespeichert werden.')], 'message' => lt('Bitte prüfen Sie die markierten Felder.')];
             $values[$n] = MediaPools::mirror($pool, (int) ($m['_pool_id'] ?? $m['id']));
         }
         $values['status'] = $s['status'] === 'published' ? 'published' : 'draft';
@@ -796,7 +799,7 @@ final class DataForms
             Fields::$site = false;
         }
         if ($saveErrors) {
-            return ['ok' => false, 'errors' => array_intersect_key($saveErrors, array_flip(array_column($fields, 'name'))), 'message' => lt('Bitte prüfen Sie die markierten Felder.')];
+            return ['ok' => false, 'renew' => true, 'errors' => array_intersect_key($saveErrors, array_flip(array_column($fields, 'name'))), 'message' => lt('Bitte prüfen Sie die markierten Felder.')];
         }
 
         self::sendReceipt($t, $values, $fields);

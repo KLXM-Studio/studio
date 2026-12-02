@@ -19,6 +19,12 @@ ein neues Token wartet die Mindestzeit ab, und ein abgelaufenes Formular sendet 
 damit Autofill es nicht füllt; `spam.log` nennt Formular und Feld. Neu: E-Mail, Webadresse und Telefon werden beim Verlassen des Feldes geprüft,
 `https://` wird ergänzt, Tippfehler bei bekannten E-Mail-Anbietern werden als „Meinten Sie …?“ vorgeschlagen.
 
+Grundsatz Spamschutz: still (vorgetäuschter Erfolg) nur für eindeutige Bots, echte Besucher erhalten immer eine Rückmeldung. Das Skript
+leert das Lockfeld vor dem Senden (Autofill), wartet die Mindestzeit auch bei einem Token aus dem HTML ab und holt nach jeder Ablehnung
+hinter dem Spamschutz ein neues Token (`renew`), damit das nächste Absenden nicht als Wiederholung gilt; bei ungültigem Token sendet es
+einmal selbst erneut (`retry`). In der Verwaltung zeigt „Öffentliches Formular“ die abgefangenen Einsendungen der letzten 30 Tage
+(`SpamGuard::stats`).
+
 ### Meldungen in der Mitte
 
 Erfolgs- und Hinweismeldungen erscheinen in der Mitte des Bildschirms statt unten, auch über geöffneten Dialogen; Klicks gehen hindurch.

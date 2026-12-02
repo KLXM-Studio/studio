@@ -10780,4 +10780,5 @@ return [
     'Hierher ziehen' => 'Drag here',
     'Im Menü und in der Übersicht steht die Tabelle dann im eingeklappten Abschnitt „Weitere Tabellen“. Adressen, Rechte und Ausgabe bleiben unverändert.' => 'The table then appears in the collapsed section “More tables” in the menu and overview. Addresses, permissions and output stay unchanged.',
     'Ziehen Sie die Tabellen am Griff oder nutzen Sie die Pfeile. Die Reihenfolge gilt auch für das Menü links. „Weitere Tabellen“ stehen dort eingeklappt – für Tabellen, die selten gebraucht werden.' => 'Drag the tables by their handle or use the arrows. The order also applies to the menu on the left. “More tables” are collapsed there – for tables that are rarely needed.',
+    'Spamschutz, letzte 30 Tage: {silent} Einsendungen von Bots still verworfen, {shown} mit Hinweis an die Besucher abgelehnt (z. B. Links, Sperrbegriffe, zu viele Anfragen). Echte Besucher erhalten immer eine Rückmeldung.' => 'Spam protection, last 30 days: {silent} bot submissions silently discarded, {shown} rejected with a notice to the visitor (e.g. links, blocked terms, too many requests). Real visitors always get feedback.',
 ];

@@ -353,6 +353,9 @@ $fm = (array) ($s['form'] ?? []) + \Core\Data\DataForms::DEFAULTS;
 
   <?php /* ================================================================ Formular (& Eingang) */ ?>
   <?= $panel('formular') ?>
+<?php if ($table && ($spamStat = \Core\SpamGuard::stats(\Core\Data\DataForms::key($table))) && array_sum($spamStat)): ?>
+    <p class="f-help dt-form__spam"><?= e(__('Spamschutz, letzte 30 Tage: {silent} Einsendungen von Bots still verworfen, {shown} mit Hinweis an die Besucher abgelehnt (z. B. Links, Sperrbegriffe, zu viele Anfragen). Echte Besucher erhalten immer eine Rückmeldung.', ['silent' => $spamStat['silent'], 'shown' => $spamStat['shown']])) ?></p>
+<?php endif; ?>
 <?php if ($inbox): ?>
     <?= Core\Theme::capture(ROOT . '/app/Admin/views/data/_inbox.php', ['s' => $s, 'def' => $def, 'table' => $table, 'err' => $err, 'part' => 'form']) ?>
     <?= Core\Theme::capture(ROOT . '/app/Admin/views/data/_inbox.php', ['s' => $s, 'def' => $def, 'table' => $table, 'err' => $err, 'part' => 'delivery']) ?>

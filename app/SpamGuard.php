@@ -45,7 +45,10 @@ final class SpamGuard
     }
 
     /**
-     * @return array{ok: bool, silent?: bool, error?: string, field?: string, renew?: bool}
+     *   renew  = Token nicht (mehr) verwendbar → das Formular holt ein neues; retry = und sendet einmal selbst erneut
+     * Still (vorgetäuschter Erfolg) nur bei eindeutigen Bots. Echte Besucher mit JavaScript treffen diese Fälle nicht: dataform.js
+     * leert das Lockfeld vor dem Senden und wartet die Mindestzeit ab – so geht keine Einsendung eines Menschen still verloren.
+     * @return array{ok: bool, silent?: bool, error?: string, field?: string, renew?: bool, retry?: bool}
      *   silent = true → Bot erkannt; Antwort täuscht Erfolg vor, nichts wird gespeichert.
      *   field  = Feld, das die Sperre ausgelöst hat (Links) – das Formular zeigt den Fehler dort, das Token bleibt gültig
      * @param list<string> $linkFields Felder, in denen Webadressen erwartet werden (Typ URL, E-Mail) – vom Linkfilter ausgenommen
@@ -65,7 +68,7 @@ final class SpamGuard
         $token = (string) ($post['_token'] ?? '');
         $parts = explode('.', $token);
         if (count($parts) !== 3 || !hash_equals(self::sign("$form|{$parts[0]}|{$parts[1]}"), $parts[2])) {
-            return self::log('token', ['ok' => false, 'renew' => true, 'error' => lt('Das Formular ist abgelaufen. Bitte laden Sie die Seite neu.')], $form);
+            return self::log('token', ['ok' => false, 'renew' => true, 'retry' => true, 'error' => lt('Das Formular ist abgelaufen. Bitte laden Sie die Seite neu.')], $form);
         }
         [$ts, $nonce] = [(int) $parts[0], $parts[1]];
         $age = time() - $ts;
@@ -74,7 +77,7 @@ final class SpamGuard
         }
         $maxAge = max(1, (int) $s->get('sys.spam_max_hours', 3)) * 3600;
         if ($age > $maxAge) {
-            return self::log('expired', ['ok' => false, 'renew' => true, 'error' => lt('Das Formular ist abgelaufen. Bitte laden Sie die Seite neu.')], $form);
+            return self::log('expired', ['ok' => false, 'renew' => true, 'retry' => true, 'error' => lt('Das Formular ist abgelaufen. Bitte laden Sie die Seite neu.')], $form);
         }
         if ($limiter->count('nonce:' . $nonce, $maxAge) > 0) {
             return self::log('replay', ['ok' => false, 'silent' => true], $form);
@@ -85,7 +88,7 @@ final class SpamGuard
         if ($d > 0) {
             $sol = (string) ($post['_pow'] ?? '');
             if (!ctype_digit($sol) || !self::leadingZeroBits(hash('sha256', $token . ':' . $sol, true), $d)) {
-                return self::log('pow', ['ok' => false, 'renew' => true, 'error' => lt('Die Sicherheitsprüfung ist fehlgeschlagen. Bitte JavaScript aktivieren und erneut senden.')], $form);
+                return self::log('pow', ['ok' => false, 'renew' => true, 'retry' => true, 'error' => lt('Die Sicherheitsprüfung ist fehlgeschlagen. Bitte JavaScript aktivieren und erneut senden.')], $form);
             }
         }
 
@@ -120,6 +123,31 @@ final class SpamGuard
         $limiter->hit($ipKey);
         $limiter->hit('form-global');
         return ['ok' => true];
+    }
+
+    /**
+     * Abgefangene Einsendungen eines Formulars in den letzten $days Tagen (aus spam.log) – für den Hinweis in der Verwaltung.
+     * @return array{silent: int, shown: int} silent = still verworfen (Bots), shown = mit Meldung an die Besucher abgelehnt
+     */
+    public static function stats(string $form, int $days = 30): array
+    {
+        $f = site()->storage('logs/spam.log');
+        $out = ['silent' => 0, 'shown' => 0];
+        if (!is_file($f)) return $out;
+        $size = (int) filesize($f);
+        $h = @fopen($f, 'r');
+        if (!$h) return $out;
+        if ($size > 262144) fseek($h, $size - 262144);   // nur das Ende lesen
+        $since = time() - $days * 86400;
+        $needle = ' form=' . preg_replace('~[^a-z0-9_.:-]~i', '', $form);
+        while (($line = fgets($h)) !== false) {
+            if (!str_contains($line, $needle . ' ') && !str_contains($line, $needle . "\n")) continue;
+            $ts = strtotime(substr($line, 0, 25));
+            if ($ts === false || $ts < $since) continue;
+            str_contains($line, '(silent)') ? $out['silent']++ : $out['shown']++;
+        }
+        fclose($h);
+        return $out;
     }
 
     public static function leadingZeroBits(string $bin, int $bits): bool

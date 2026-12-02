@@ -41,6 +41,9 @@ document.querySelectorAll('form[data-dff]').forEach(form => {
       token = el._token.value = c.token; diff = c.difficulty;
       wait = t0 + (+c.minSeconds || 0) * 1000 + 500;   // Mindest-Ausfüllzeit des Spamschutzes – ein frisches Token sofort gesendet gälte als Bot
     }
+    // Token aus dem HTML (beim Aufbau der Seite erzeugt): Mindestzeit ab Seitenaufruf abwarten – sonst hielte der Spamschutz
+    // schnelle Menschen (Autofill) für Bots und verwürfe die Einsendung still
+    else wait = Date.now() + (+form.dataset.min || 0) * 1000 + 500 - performance.now();
     el._pow.value = await solve(token, diff);
     if (wait > Date.now()) await new Promise(r => setTimeout(r, wait - Date.now()));
   })();
@@ -211,8 +214,10 @@ document.querySelectorAll('form[data-dff]').forEach(form => {
     sum.hidden = false;
     sum.focus();
   };
+  const hp = form.querySelector('.dff-hp input');
   const send = async () => {
     await prep();
+    if (hp) hp.value = '';   // Lockfeld: füllt nur Autofill bzw. Bots ohne JavaScript – ein Mensch mit JavaScript bleibt nie daran hängen
     return (await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, credentials: 'omit' })).json();
   };
   form.addEventListener('submit', async e => {
@@ -221,7 +226,7 @@ document.querySelectorAll('form[data-dff]').forEach(form => {
     try {
       let res = await send();
       // Token abgelaufen (z. B. Formular lange offen): neues holen und einmal selbst erneut senden – nichts geht verloren
-      if (!res.ok && res.renew) { ready = null; el._token.value = ''; res = await send(); }
+      if (!res.ok && res.retry) { ready = null; el._token.value = ''; res = await send(); }
       if (res.ok) {
         form.hidden = true;
         done.firstChild.textContent = form.dataset.success || res.message;
@@ -230,7 +235,7 @@ document.querySelectorAll('form[data-dff]').forEach(form => {
         return;
       }
       show(res.message || form.dataset.check, res.errors);
-      if (!res.errors) { ready = null; el._token.value = ''; }   // Token verbraucht oder abgelaufen → neues holen
+      if (res.renew || !res.errors) { ready = null; el._token.value = ''; }   // Token verbraucht oder abgelaufen → neues holen
     } catch {
       show(form.dataset.failed);
     } finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
