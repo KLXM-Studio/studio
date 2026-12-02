@@ -10,6 +10,13 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Projekt-Hinweise per MCP pflegen
+
+Neue MCP-Werkzeuge `list_project_guide`, `get_project_guide`, `save_project_guide` und `delete_project_guide` für das Kapitel
+„Hinweise zu diesem Projekt“ (`Core\Guide`). Lesen darf jeder Zugang, Schreiben nur ein Zugang, dessen Konto das Recht „System verwalten“
+hat (wie in der Verwaltung). Das Handbuch stellt klar: Projektwissen gehört in die Projekt-Hinweise von Kit oder Website, nie ins
+Handbuch des Kerns; projektbezogene Beispiele im Kern sind neutral formuliert.
+
 ### Formulare: keine verlorenen Einsendungen, Prüfung beim Ausfüllen
 
 Behoben: Enthielt ein Formular ein Feld „Webadresse“, lehnte der Linkfilter jede Einsendung mit Webadresse ab, ohne das Feld zu nennen. Wer

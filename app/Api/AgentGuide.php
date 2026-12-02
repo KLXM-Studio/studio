@@ -60,6 +60,7 @@ final class AgentGuide
         'support_reply' => ['tasks', 'support.answer'], 'support_status' => ['tasks', 'support.manage'],
         'site_health' => ['check', 'system.manage'], 'list_redirects' => ['check', null], 'list_sources' => ['check', 'sources.manage'], 'sync_source' => ['check', 'sources.manage'],
         'get_change_status' => ['check', null],
+        'list_project_guide' => ['tasks', null], 'get_project_guide' => ['tasks', null], 'save_project_guide' => ['tasks', 'system.manage'], 'delete_project_guide' => ['tasks', 'system.manage'],
     ];
 
     /** Zusätzliche Einordnung (Erweiterungen): Werkzeug => [Gruppe, Recht, Beispiele[]] */

@@ -435,7 +435,7 @@ final class Export
 
     /**
      * Texte nach Angaben der Quelle durchsuchen (nach dem Ersetzen durch Platzhalter): gezählte Platzhalter je Schlüssel und Stellen
-     * zum Anpassen – Name, Kurzname, Region oder Domain als Wortteil („NRW-weit“, „ÖJV-Landesverein“), Adjektive der Region
+     * zum Anpassen – Name, Kurzname, Region oder Domain als Wortteil („landesweit“, „Landesverband-Vorlage“), Adjektive der Region
      * („nordrhein-westfälisch“) und Zahlen neben Angaben der Quelle (Statistik, Anzahl der Gruppen).
      * @return array{0: array<string, int>, 1: list<array{where: string, link: string, title: string, reason: string, sample: string}>}
      */

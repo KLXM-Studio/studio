@@ -308,6 +308,46 @@ final class McpTools
                 });
         }
 
+        // Projekt-Hinweise (Core\Guide): Handbuch-Kapitel „Hinweise zu diesem Projekt“ – getrennt vom Systemhandbuch des Kerns.
+        // Lesen: jeder Zugang. Schreiben: Benutzer mit system.manage (wie Verwaltung → Handbuch → Projekt-Hinweise) oder Zugang ohne Benutzer.
+        $gUser = $token['user_id'] ?? null;
+        $gRow = $gUser !== null && $gUser !== '' ? app()->db->fetch('SELECT id, email, role, roles_extra FROM users WHERE id = ? AND disabled = 0', [(int) $gUser]) : null;
+        $gEdit = ($gUser === null || $gUser === '') || ($gRow && \Core\Permissions::allows(\Core\Permissions::effective($gRow), 'system.manage'));
+        $gInfo = fn(array $n) => ['key' => $n['key'], 'title' => $n['title'], 'source' => $n['source'], 'overrides_kit' => (bool) ($n['overrides'] ?? false),
+            'hidden' => $n['hidden'], 'task' => (bool) ($n['task'] ?? false), 'areas' => $n['areas'], 'blocks' => $n['blocks'], 'url' => admin_url_abs('/admin/hilfe#' . $n['anchor'])];
+        $add('list_project_guide', 'Projekt-Hinweise auflisten', 'Kapitel „Hinweise zu diesem Projekt“ im Handbuch (projektbezogene Anleitungen für die Redaktion, getrennt vom Systemhandbuch): key, Titel, Quelle (kit = mit dem Kit ausgeliefert, site = für diese Website gepflegt), ausgeblendet, Bereiche/Blöcke, in denen ein Hinweis-Link erscheint.',
+            $schema([]), $ro, false, fn() => ['notes' => array_map($gInfo, \Core\Guide::all()), 'can_edit' => $gEdit,
+                'format' => 'Markdown-lite; Front Matter: titel, bereich (' . implode(', ', array_keys(\Core\Guide::AREAS)) . '), block (Blocktypen), ausblenden: ja, aufgabe: ja']);
+        $add('get_project_guide', 'Projekt-Hinweis lesen', 'Einen Projekt-Hinweis mit Quelltext (Markdown mit Front Matter) lesen – vor save_project_guide nutzen.',
+            $schema(['key' => $str('Schlüssel aus list_project_guide, z. B. „10-startseite“')], ['key']), $ro, false, function ($a) use ($gInfo) {
+                $n = \Core\Guide::find((string) $a['key']) ?? throw new ApiError(404, 'Projekt-Hinweis unbekannt.');
+                return $gInfo($n) + ['markdown' => \Core\Guide::source($n)];
+            });
+        $add('save_project_guide', 'Projekt-Hinweis speichern', 'Projekt-Hinweis dieser Website anlegen oder ändern (ganzer Quelltext). key = Dateiname aus Kleinbuchstaben, Ziffern, - und _; die Zahl vorn bestimmt die Reihenfolge (z. B. „20-termine-pflegen“). Ein gleichnamiger Hinweis aus dem Kit wird für diese Website ersetzt (delete_project_guide stellt ihn wieder her). Front Matter optional: ---\ntitel: …\nbereich: daten\nblock: …\nausblenden: ja\naufgabe: ja\n--- . Nur Projektwissen (Abläufe, Zuständigkeiten, Begriffe dieser Website) – Bedienung des Systems steht im Handbuch des Kerns.',
+            $schema(['key' => $str('Dateiname ohne .md'), 'markdown' => $str('Ganzer Quelltext (Markdown-lite, kein HTML), höchstens ' . \Core\Guide::MAX . ' Bytes')], ['key', 'markdown']), $rw, true,
+            function ($a) use ($gEdit, $gInfo, $s) {
+                if (!$gEdit) throw new ApiError(403, 'Projekt-Hinweise ändern darf nur, wer das Recht „System verwalten“ hat (Token-Benutzer).');
+                if ($s->reviewMode()) throw new ApiError(403, 'Der Zugang steht auf „zur Freigabe“: Projekt-Hinweise lassen sich nicht zur Freigabe einreichen – direkt ausführenden Zugang nutzen oder in der Verwaltung ändern.');
+                $key = strtolower(trim((string) $a['key']));
+                $src = (string) $a['markdown'];
+                if (!\Core\Guide::validKey($key)) throw new ApiError(422, 'Ungültiger key: nur Kleinbuchstaben, Ziffern, - und _ (z. B. 10-startseite).');
+                if (trim($src) === '') throw new ApiError(422, 'markdown ist leer.');
+                if (strlen($src) > \Core\Guide::MAX) throw new ApiError(422, 'markdown ist zu lang (höchstens ' . \Core\Guide::MAX . ' Bytes).');
+                $before = \Core\Guide::find($key);
+                \Core\Guide::save($key, $src);
+                $n = \Core\Guide::find($key);
+                return ['saved' => true, 'created' => $before === null || $before['source'] !== 'site'] + ($n ? $gInfo($n) : []);
+            });
+        $add('delete_project_guide', 'Projekt-Hinweis löschen', 'Projekt-Hinweis dieser Website löschen. Hinweise aus dem Kit lassen sich nicht löschen (stattdessen mit „ausblenden: ja“ speichern); gab es einen gleichnamigen Kit-Hinweis, gilt dieser wieder.',
+            $schema(['key' => $str('Schlüssel aus list_project_guide')], ['key']), $del, true, function ($a) use ($gEdit, $s) {
+                if (!$gEdit) throw new ApiError(403, 'Projekt-Hinweise löschen darf nur, wer das Recht „System verwalten“ hat (Token-Benutzer).');
+                if ($s->reviewMode()) throw new ApiError(403, 'Der Zugang steht auf „zur Freigabe“: Projekt-Hinweise lassen sich nicht zur Freigabe einreichen.');
+                $n = \Core\Guide::find((string) $a['key']) ?? throw new ApiError(404, 'Projekt-Hinweis unbekannt.');
+                if ($n['source'] !== 'site') throw new ApiError(409, 'Dieser Hinweis kommt aus dem Kit – zum Ausblenden mit Front Matter „ausblenden: ja“ speichern.');
+                \Core\Guide::delete($n['key']);
+                return ['deleted' => true, 'kit_applies_again' => \Core\Guide::find($n['key']) !== null];
+            });
+
         // Support & Wissensdatenbank (Core\Support\Api)
         if (\Core\Features::on('support', false)) {
             $add('search_knowledge', 'Wissensdatenbank durchsuchen', 'Anleitungen und gesammelte Lösungen des Supports (für diese Website sichtbare, veröffentlichte Artikel). Ohne q: neueste Artikel. Vor report_issue nutzen – vielleicht gibt es die Lösung schon.',
