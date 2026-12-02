@@ -129,7 +129,7 @@ $design['emit_defaults'] = true;
 // Morphing beim Scrollen: zusätzliche Darstellung nur in diesem Kit (im Kit fluid erscheint der Block dann wie „Bild rechts“
 // bzw. „Mit Text daneben“)
 $morphHelp = 'Das Bild startet groß und rückt beim Scrollen zur Seite, der Text erscheint daneben. Bei „Bewegung reduzieren“ stehen Bild und Text einfach nebeneinander. Beim Bearbeiten wie „Bild rechts“.';
-$morphAutoHelp = 'Wie „Morphing“, aber ohne lange Scroll-Strecke: Ist das Bild ganz zu sehen, rückt es von allein zur Seite und der Text erscheint – einmal, in gut einer Sekunde. Bei „Bewegung reduzieren“ stehen Bild und Text einfach nebeneinander. Beim Bearbeiten wie „Bild rechts“.';
+$morphAutoHelp = 'Wie „Morphing“, aber ohne lange Scroll-Strecke: Ist das Bild komplett zu sehen, rückt es von allein zur Seite und der Text erscheint – einmal, in gut einer Sekunde. Bei „Bewegung reduzieren“ stehen Bild und Text einfach nebeneinander. Beim Bearbeiten wie „Bild rechts“.';
 
 return [
     'extends' => 'fluid',

@@ -16,7 +16,7 @@ if (($v === 'morph' || $v === 'morph_auto') && !is_editing()) {
     if ($mpic !== '') {
         native_mark('@morph', 'media_text:@morph');
         if ($v === 'morph_auto') native_mark('@morph-auto');
-        echo '<div class="wrap nv-morph"><div class="ncss-morph ncss-morph--card' . ($v === 'morph_auto' ? ' ncss-morph--auto" data-ncss-morph-threshold="0.55' : '') . '"><div class="ncss-morph-stage">'
+        echo '<div class="wrap nv-morph"><div class="ncss-morph ncss-morph--card' . ($v === 'morph_auto' ? ' ncss-morph--auto' : '') . '"><div class="ncss-morph-stage">'
             . '<div class="ncss-morph-media">' . $mpic . '</div>'
             . '<div class="ncss-morph-content">' . fluid_head($b, 'nv-mt__head')
             . (trim(strip_tags((string) $d['text'])) !== '' ? '<div class="prose">' . rich((string) $d['text']) . '</div>' : '')

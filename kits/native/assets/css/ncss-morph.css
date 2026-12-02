@@ -4,8 +4,8 @@
 /* Text + Bild bzw. Video „Morphing beim Scrollen“ (.ncss-morph): unter der festen Kopfleiste kleben */
 @layer native {
   .nv-morph .ncss-morph { --ncss-morph-top: 4.5rem; }
-  /* „Rückt von allein zur Seite“: startet, sobald gut die Hälfte zu sehen ist (data-ncss-morph-threshold im Block), zügig –
-     wer weiterscrollt, scrollt einfach weiter, nichts klebt */
+  /* „Rückt von allein zur Seite“: startet erst, wenn das Bild komplett unter der Kopfleiste zu sehen ist (NativeCSS 1.6.1), dann
+     zügig – wer weiterscrollt, scrollt einfach weiter, nichts klebt */
   .nv-morph .ncss-morph--auto { --ncss-morph-duration: .9s; }
   /* Bilder kommen als <picture> (AVIF/WebP): das <picture> morpht (erstes Kind), das Bild darin füllt es */
   .nv-morph .ncss-morph-media > picture { display: block; overflow: clip; }

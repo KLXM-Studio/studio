@@ -27,6 +27,6 @@ This project bundles third-party assets under their own licenses:
 - vendor/fontawesome/ - Font Awesome Free (see vendor/fontawesome/LICENSE.txt)
 - vendor/webawesome/ - Web Awesome (see vendor/webawesome/LICENSE.md)
 
-NativeCSS 1.6.0 ad51f21 (2026-12-02) – https://github.com/skerbis/nativecss
-Übernommen mit kits/native/tools/ncss-update.php am 2026-12-02 aus /Users/thomas/Documents/nativecss @ v1.6.0
+NativeCSS 1.6.1 560a6c1 (2026-12-02) – https://github.com/skerbis/nativecss
+Übernommen mit kits/native/tools/ncss-update.php am 2026-12-02 aus /Users/thomas/Documents/nativecss @ v1.6.1
 Nur die Dateien, die das Kit verwendet (NCSS_FILES in tools/ncss-update.php), unverändert.

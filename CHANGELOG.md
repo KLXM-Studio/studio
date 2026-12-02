@@ -12,8 +12,8 @@ die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsberei
 
 ### Kit NativeCSS: Morphing, das von allein zur Seite rückt
 
-NativeCSS 1.6.0 übernommen (`kits/native/vendor/ncss`, dazu der Menü-Fix aus 1.5.3). Neue Darstellung für Text + Bild: **„Morphing – rückt von
-allein zur Seite“** – ohne lange Scroll-Strecke; ist das Bild ganz zu sehen, rückt es von allein zur Seite und der Text erscheint
+NativeCSS 1.6.1 übernommen (`kits/native/vendor/ncss`, dazu der Menü-Fix aus 1.5.3). Neue Darstellung für Text + Bild: **„Morphing – rückt von
+allein zur Seite“** – ohne lange Scroll-Strecke; erst wenn das Bild komplett zu sehen ist, rückt es von allein zur Seite und der Text erscheint
 (`.ncss-morph--auto`, `js/morph.js` nur auf Seiten damit, Merkmal `@morph-auto`). Bei „Bewegung reduzieren“, ohne JavaScript und beim
 Bearbeiten wie bisher statisch.
 
