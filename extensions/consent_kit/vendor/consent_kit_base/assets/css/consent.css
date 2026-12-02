@@ -214,7 +214,7 @@ input:focus-visible + .track { outline: 3px solid var(--_accent); outline-offset
 .placeholder .buttons.two { grid-template-columns: var(--ck-embed-buttons, repeat(2, 1fr)); }
 @container (max-width: 36rem) { .placeholder .buttons, .placeholder .buttons.two { grid-template-columns: 1fr; } }
 /* Preview image (attribute poster): image and darkening as own layers – --ck-embed-overlay (0–1), --ck-embed-blur */
-.placeholder.poster { position: relative; isolation: isolate; overflow: hidden; color: #fff; border-color: transparent; background: #222; }
+.placeholder.poster { position: relative; isolation: isolate; clip-path: inset(0 round var(--ck-embed-radius, var(--_radius))); color: #fff; border-color: transparent; background: #222; }
 .placeholder.poster::before { content: ''; position: absolute; z-index: -2; inset: calc(-2 * var(--ck-embed-blur, 0px)); background: var(--_poster) center / cover no-repeat; filter: blur(var(--ck-embed-blur, 0px)); }
 .placeholder.poster::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(rgba(0, 0, 0, calc(var(--ck-embed-overlay, .67) - .05)), rgba(0, 0, 0, calc(var(--ck-embed-overlay, .67) + .05))); }
 .placeholder.poster p, .placeholder.poster a, .placeholder.poster h3 { color: #fff; }
