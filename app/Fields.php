@@ -254,11 +254,14 @@ final class Fields
             case 'collection':
                 return [$s === '' ? null : (int) $s, null];
             case 'email':
+                $s = preg_replace('~^mailto:~i', '', str_replace(' ', '', $s));   // „mailto:“ und Leerzeichen aus kopierten Adressen
                 if ($s === '') return ['', null];
                 return [$s, filter_var($s, FILTER_VALIDATE_EMAIL) ? null : self::msg('„{label}“ ist keine gültige E-Mail-Adresse.', ['label' => $label])];
             case 'url':
                 if ($s === '') return ['', null];
                 $s = preg_replace('~^http://~i', 'https://', $s);
+                // „www.beispiel.de“ bzw. „beispiel.de/seite“ ohne Schema → https:// ergänzen
+                if (!preg_match('~^[a-z][a-z0-9+.-]*:~i', $s) && preg_match('~^(?://)?[^\s/@:]+\.[^\s/@:]{2,}(?:[:/?#]\S*)?$~u', $s)) $s = 'https://' . ltrim($s, '/');
                 $ok = str_starts_with(strtolower($s), 'https://') && Sanitizer::validHttpUrl($s);   // auch Umlaut-/IDN-Domains
                 return [$s, $ok ? null : self::msg('„{label}“ muss mit https:// beginnen.', ['label' => $label])];
             case 'link':

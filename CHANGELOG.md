@@ -10,6 +10,15 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Formulare: keine verlorenen Einsendungen, Prüfung beim Ausfüllen
+
+Behoben: Enthielt ein Formular ein Feld „Webadresse“, lehnte der Linkfilter jede Einsendung mit Webadresse ab, ohne das Feld zu nennen. Wer
+korrigierte und sofort erneut absendete, bekam mit dem frisch geholten Token eine vorgetäuschte Erfolgsmeldung, gespeichert und benachrichtigt
+wurde nichts. Jetzt sind URL- und E-Mail-Felder vom Linkfilter ausgenommen, Links und Sperrbegriffe in anderen Feldern werden am Feld gemeldet,
+ein neues Token wartet die Mindestzeit ab, und ein abgelaufenes Formular sendet von selbst erneut. Honeypot mit neutralem Namen (`kx_leer`),
+damit Autofill es nicht füllt; `spam.log` nennt Formular und Feld. Neu: E-Mail, Webadresse und Telefon werden beim Verlassen des Feldes geprüft,
+`https://` wird ergänzt, Tippfehler bei bekannten E-Mail-Anbietern werden als „Meinten Sie …?“ vorgeschlagen.
+
 ### Meldungen in der Mitte
 
 Erfolgs- und Hinweismeldungen erscheinen in der Mitte des Bildschirms statt unten, auch über geöffneten Dialogen; Klicks gehen hindurch.

@@ -355,6 +355,9 @@ final class DataForms
             . ' data-texts="' . e(json_encode([
                 'one' => lt('1 Angabe fehlt'), 'many' => lt('{n} Angaben fehlen'), 'more' => lt('+ {n} weitere'),
                 'open' => lt('Noch {n} offen'), 'next' => lt('Nächstes'), 'done' => lt('Alles ergänzt – bitte erneut absenden.'),
+                // Prüfung beim Verlassen eines Feldes (dataform.js) – dieselben Regeln wie Core\Fields auf dem Server
+                'email' => lt('„{label}“ ist keine gültige E-Mail-Adresse.'), 'url' => lt('„{label}“: Bitte eine Webadresse wie https://beispiel.de eingeben.'),
+                'tel' => lt('„{label}“ ist keine gültige Telefonnummer.'), 'typo' => lt('Meinten Sie {v}?'),
             ], JSON_UNESCAPED_UNICODE)) . '">';
         // Fehlerübersicht (auch ohne JavaScript): Links zu den Feldern
         $h .= '<div class="dff-summary" role="alert" tabindex="-1" data-dff-summary' . ($errors || !empty($o['message']) ? '' : ' hidden') . '>'
@@ -402,7 +405,7 @@ final class DataForms
             . '<p class="dff-err" id="' . $pid . '-e"' . ($perr ? '' : ' hidden') . '>' . e($perr ?? '') . '</p></div>';
         // Spamschutz: Honeypot, Token, Proof-of-Work
         if (setting('sys.spam_honeypot', true)) {
-            $h .= '<div class="dff-hp" aria-hidden="true"><label>Website <input type="text" name="' . SpamGuard::HONEYPOT . '" tabindex="-1" autocomplete="off"></label></div>';
+            $h .= '<div class="dff-hp" aria-hidden="true"><label>' . e(lt('Bitte leer lassen')) . ' <input type="text" name="' . SpamGuard::HONEYPOT . '" value="" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></label></div>';
         }
         $h .= '<input type="hidden" name="_token" value="' . e($challenge['token'] ?? '') . '"><input type="hidden" name="_pow" value="">'
             . ($challenge ? '<input type="hidden" name="_difficulty" value="' . (int) $challenge['difficulty'] . '">' : '')
@@ -726,9 +729,18 @@ final class DataForms
         }
 
         // Spamschutz erst nach der Feldprüfung – so bleibt das Token bei Eingabefehlern gültig (wie Core\Forms)
-        $spam = SpamGuard::check(self::key($t), $post, $ip);
+        // Webadressen sind in URL- und E-Mail-Feldern erwünscht – der Linkfilter prüft nur die übrigen Felder
+        $linkFields = array_column(array_filter($fields, fn($f) => in_array($f['type'], ['url', 'email', 'link'], true)), 'name');
+        $spam = SpamGuard::check(self::key($t), $post, $ip, $linkFields);
+        if (!$spam['ok'] && isset($spam['field']) && in_array($spam['field'], array_column($fields, 'name'), true)) {
+            // Fehler am Feld (Token bleibt gültig) – sonst wüsste niemand, welche Angabe gemeint ist
+            $f = current(array_filter($fields, fn($f) => $f['name'] === $spam['field']));
+            return ['ok' => false, 'errors' => [$spam['field'] => '„' . Tables::label($f) . '“: ' . (string) ($spam['error'] ?? '')],
+                'message' => lt('Bitte prüfen Sie die markierten Felder.')];
+        }
         if (!$spam['ok']) {
-            return !empty($spam['silent']) ? ['ok' => true, 'message' => $success] : ['ok' => false, 'message' => $spam['error']];
+            // renew: Token abgelaufen/ungültig – das Skript holt ein neues und sendet einmal selbst erneut (Eingaben bleiben erhalten)
+            return !empty($spam['silent']) ? ['ok' => true, 'message' => $success] : ['ok' => false, 'message' => $spam['error']] + (!empty($spam['renew']) ? ['renew' => true] : []);
         }
 
         unset($values[self::PRIVACY]);

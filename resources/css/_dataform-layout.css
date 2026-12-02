@@ -28,3 +28,8 @@
 .dff-text{grid-column:1/-1;min-width:0;color:var(--dff-ink,inherit)}
 .dff-text>:first-child{margin-top:0}
 .dff-text>:last-child{margin-bottom:0}
+
+/* Hinweis bei vermutetem Tippfehler in E-Mail-Adressen („Meinten Sie …@gmail.com?“, dataform.js) – Klick übernimmt den Vorschlag */
+.dff-hint{margin:.35em 0 0;font-size:.92em}
+.dff-hint button{all:unset;cursor:pointer;color:var(--dff-accent,currentColor);text-decoration:underline;text-underline-offset:.18em}
+.dff-hint button:focus-visible{outline:2px solid var(--dff-focus,currentColor);outline-offset:2px;border-radius:2px}

@@ -13,7 +13,9 @@ namespace Core;
  */
 final class SpamGuard
 {
-    public const HONEYPOT = 'website_url';
+    // Honeypot: neutraler Name, den Browser und Passwort-Manager nicht automatisch ausfüllen (früher „website_url“ – Autofill
+    // konnte es füllen, dann wurde eine echte Einsendung als Bot verworfen)
+    public const HONEYPOT = 'kx_leer';
 
     public static function token(string $form): string
     {
@@ -43,10 +45,12 @@ final class SpamGuard
     }
 
     /**
-     * @return array{ok: bool, silent?: bool, error?: string}
+     * @return array{ok: bool, silent?: bool, error?: string, field?: string, renew?: bool}
      *   silent = true → Bot erkannt; Antwort täuscht Erfolg vor, nichts wird gespeichert.
+     *   field  = Feld, das die Sperre ausgelöst hat (Links) – das Formular zeigt den Fehler dort, das Token bleibt gültig
+     * @param list<string> $linkFields Felder, in denen Webadressen erwartet werden (Typ URL, E-Mail) – vom Linkfilter ausgenommen
      */
-    public static function check(string $form, array $post, string $ip): array
+    public static function check(string $form, array $post, string $ip, array $linkFields = []): array
     {
         $s = app()->settings;
         $db = app()->db;
@@ -54,26 +58,26 @@ final class SpamGuard
 
         // 1. Honeypot
         if ($s->get('sys.spam_honeypot', true) && trim((string) ($post[self::HONEYPOT] ?? '')) !== '') {
-            return self::log('honeypot', ['ok' => false, 'silent' => true]);
+            return self::log('honeypot', ['ok' => false, 'silent' => true], $form);
         }
 
         // 2. Token
         $token = (string) ($post['_token'] ?? '');
         $parts = explode('.', $token);
         if (count($parts) !== 3 || !hash_equals(self::sign("$form|{$parts[0]}|{$parts[1]}"), $parts[2])) {
-            return self::log('token', ['ok' => false, 'error' => lt('Das Formular ist abgelaufen. Bitte laden Sie die Seite neu.')]);
+            return self::log('token', ['ok' => false, 'renew' => true, 'error' => lt('Das Formular ist abgelaufen. Bitte laden Sie die Seite neu.')], $form);
         }
         [$ts, $nonce] = [(int) $parts[0], $parts[1]];
         $age = time() - $ts;
         if ($age < (int) $s->get('sys.spam_min_seconds', 4)) {
-            return self::log('too-fast', ['ok' => false, 'silent' => true]);
+            return self::log('too-fast', ['ok' => false, 'silent' => true], $form);
         }
         $maxAge = max(1, (int) $s->get('sys.spam_max_hours', 3)) * 3600;
         if ($age > $maxAge) {
-            return ['ok' => false, 'error' => lt('Das Formular ist abgelaufen. Bitte laden Sie die Seite neu.')];
+            return self::log('expired', ['ok' => false, 'renew' => true, 'error' => lt('Das Formular ist abgelaufen. Bitte laden Sie die Seite neu.')], $form);
         }
         if ($limiter->count('nonce:' . $nonce, $maxAge) > 0) {
-            return self::log('replay', ['ok' => false, 'silent' => true]);
+            return self::log('replay', ['ok' => false, 'silent' => true], $form);
         }
 
         // 3. Proof-of-Work
@@ -81,30 +85,35 @@ final class SpamGuard
         if ($d > 0) {
             $sol = (string) ($post['_pow'] ?? '');
             if (!ctype_digit($sol) || !self::leadingZeroBits(hash('sha256', $token . ':' . $sol, true), $d)) {
-                return self::log('pow', ['ok' => false, 'error' => lt('Die Sicherheitsprüfung ist fehlgeschlagen. Bitte JavaScript aktivieren und erneut senden.')]);
+                return self::log('pow', ['ok' => false, 'renew' => true, 'error' => lt('Die Sicherheitsprüfung ist fehlgeschlagen. Bitte JavaScript aktivieren und erneut senden.')], $form);
             }
         }
 
         // 4. Rate-Limits (IP nur als HMAC-Hash)
         $ipKey = 'form-ip:' . hash_hmac('sha256', $ip, app()->key());
         if ($limiter->tooMany($ipKey, max(1, (int) $s->get('sys.spam_rate_ip', 5)), 3600)) {
-            return self::log('rate-ip', ['ok' => false, 'error' => lt('Sie haben in kurzer Zeit mehrere Anfragen gesendet. Bitte versuchen Sie es später erneut oder rufen Sie uns an.')]);
+            return self::log('rate-ip', ['ok' => false, 'error' => lt('Sie haben in kurzer Zeit mehrere Anfragen gesendet. Bitte versuchen Sie es später erneut oder rufen Sie uns an.')], $form);
         }
         if ($limiter->tooMany('form-global', max(1, (int) $s->get('sys.spam_rate_global', 60)), 3600)) {
-            return self::log('rate-global', ['ok' => false, 'error' => lt('Das Online-Formular ist gerade stark ausgelastet. Bitte rufen Sie uns an.')]);
+            return self::log('rate-global', ['ok' => false, 'error' => lt('Das Online-Formular ist gerade stark ausgelastet. Bitte rufen Sie uns an.')], $form);
         }
 
         // 5. Inhalt
         $userInput = array_filter($post, fn($k) => !str_starts_with((string) $k, '_'), ARRAY_FILTER_USE_KEY);
         $text = mb_strtolower(implode(' ', array_map(fn($v) => is_scalar($v) ? (string) $v : '', $userInput)));
-        if ($s->get('sys.spam_block_links', true) && preg_match('~(https?://|www\.|\[url|<a\s)~i', $text)) {
-            return self::log('links', ['ok' => false, 'error' => lt('Bitte geben Sie keine Links oder Webadressen ein.')]);
+        if ($s->get('sys.spam_block_links', true)) {
+            foreach ($userInput as $k => $v) {
+                if (!is_scalar($v) || in_array((string) $k, $linkFields, true) || !preg_match('~(https?://|www\.|\[url|<a\s)~i', (string) $v)) continue;
+                return self::log('links', ['ok' => false, 'field' => (string) $k, 'error' => lt('Bitte geben Sie keine Links oder Webadressen ein.')], $form, (string) $k);
+            }
         }
+        // Sperrbegriffe: sichtbarer Fehler am Feld statt stiller Scheinbestätigung – sonst verlöre ein Mensch mit einem
+        // harmlosen Treffer seine Angaben, ohne es zu merken
         foreach (preg_split('~\R~', (string) $s->get('sys.spam_blocklist', '')) as $word) {
             $word = mb_strtolower(trim($word));
-            if ($word !== '' && str_contains($text, $word)) {
-                return self::log('blocklist', ['ok' => false, 'silent' => true]);
-            }
+            if ($word === '' || !str_contains($text, $word)) continue;
+            $field = (string) (array_key_first(array_filter($userInput, fn($v) => is_scalar($v) && str_contains(mb_strtolower((string) $v), $word))) ?? '');
+            return self::log('blocklist', ['ok' => false, 'field' => $field, 'error' => lt('Ihre Angaben enthalten einen Begriff, den wir nicht annehmen. Bitte formulieren Sie um.')], $form, $field);
         }
 
         $limiter->hit('nonce:' . $nonce);
@@ -125,11 +134,14 @@ final class SpamGuard
         return $rest === 0 || (ord($bin[$full]) >> (8 - $rest)) === 0;
     }
 
-    private static function log(string $reason, array $result): array
+    /** Protokoll storage/…/logs/spam.log: Grund, Formular und ggf. Feld – keine Inhalte, keine IP */
+    private static function log(string $reason, array $result, string $form = '', string $field = ''): array
     {
         $f = site()->storage('logs/spam.log');
         if (!is_dir(dirname($f))) @mkdir(dirname($f), 0770, true);
-        @file_put_contents($f, date('c') . " blocked: $reason\n", FILE_APPEND | LOCK_EX);
+        $clean = fn(string $v) => preg_replace('~[^a-z0-9_.:-]~i', '', $v);
+        @file_put_contents($f, date('c') . " blocked: $reason" . ($form !== '' ? ' form=' . $clean($form) : '') . ($field !== '' ? ' field=' . $clean($field) : '')
+            . (!empty($result['silent']) ? ' (silent)' : '') . "\n", FILE_APPEND | LOCK_EX);
         return $result;
     }
 }
