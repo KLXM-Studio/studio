@@ -34,7 +34,7 @@ const NCSS_FILES = [
     'components/video-player.css', 'js/video-player.js',
     'components/audio-player.css', 'js/audio-player.js',
     'components/video-bg.css', 'js/video-bg.js',
-    'components/morph.css',
+    'components/morph.css', 'js/morph.js',   // js/morph.js: Variante „macht von allein Platz“ (ab NativeCSS 1.6.0)
     'components/filter.css', 'js/filter.js',
     'components/timeline.css', 'components/testimonial.css', 'components/pricing.css', 'components/leaders.css',
     // Erzählen beim Scrollen: Karten „Gestapelt“ und „Querlauf“, Zitat „Aufdecken“ (ab NativeCSS 1.5.0)

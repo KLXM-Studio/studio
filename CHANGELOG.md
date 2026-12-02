@@ -10,6 +10,13 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Kit NativeCSS: Morphing, das von allein zur Seite rückt
+
+NativeCSS 1.6.0 übernommen (`kits/native/vendor/ncss`, dazu der Menü-Fix aus 1.5.3). Neue Darstellung für Text + Bild: **„Morphing – rückt von
+allein zur Seite“** – ohne lange Scroll-Strecke; ist das Bild ganz zu sehen, rückt es von allein zur Seite und der Text erscheint
+(`.ncss-morph--auto`, `js/morph.js` nur auf Seiten damit, Merkmal `@morph-auto`). Bei „Bewegung reduzieren“, ohne JavaScript und beim
+Bearbeiten wie bisher statisch.
+
 ### Projekt-Hinweise per MCP pflegen
 
 Neue MCP-Werkzeuge `list_project_guide`, `get_project_guide`, `save_project_guide` und `delete_project_guide` für das Kapitel

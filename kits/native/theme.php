@@ -129,6 +129,7 @@ $design['emit_defaults'] = true;
 // Morphing beim Scrollen: zusätzliche Darstellung nur in diesem Kit (im Kit fluid erscheint der Block dann wie „Bild rechts“
 // bzw. „Mit Text daneben“)
 $morphHelp = 'Das Bild startet groß und rückt beim Scrollen zur Seite, der Text erscheint daneben. Bei „Bewegung reduzieren“ stehen Bild und Text einfach nebeneinander. Beim Bearbeiten wie „Bild rechts“.';
+$morphAutoHelp = 'Wie „Morphing“, aber ohne lange Scroll-Strecke: Ist das Bild ganz zu sehen, rückt es von allein zur Seite und der Text erscheint – einmal, in gut einer Sekunde. Bei „Bewegung reduzieren“ stehen Bild und Text einfach nebeneinander. Beim Bearbeiten wie „Bild rechts“.';
 
 return [
     'extends' => 'fluid',
@@ -166,8 +167,8 @@ return [
             'variant_help' => ['reveal' => 'Ein großer Satz, der beim Scrollen Wort für Wort sichtbar wird. Es zählt nur der erste Eintrag. Bei „Bewegung reduzieren“ sofort lesbar.'],
         ],
         'media_text' => [
-            'variants' => ['morph' => 'Morphing beim Scrollen'],
-            'variant_help' => ['morph' => $morphHelp],
+            'variants' => ['morph' => 'Morphing beim Scrollen', 'morph_auto' => 'Morphing – rückt von allein zur Seite'],
+            'variant_help' => ['morph' => $morphHelp, 'morph_auto' => $morphAutoHelp],
         ],
         'video' => [
             'variants' => ['morph' => 'Video mit Morphing beim Scrollen'],
@@ -214,7 +215,7 @@ return [
         // Komponenten von NativeCSS (Hüllen mit layer(…) in assets/css bzw. assets/js, Dateien in vendor/ncss)
         'css/ncss-reveal.css' => ['@reveal'], 'js/ncss-reveal.js' => ['@reveal'],
         'css/ncss-lists.css' => ['@rich'],   // Listenformate im Fließtext (Core\TextFormats)
-        'css/ncss-morph.css' => ['@morph'],
+        'css/ncss-morph.css' => ['@morph'], 'js/ncss-morph.js' => ['@morph-auto'],   // js: nur Variante „rückt von allein zur Seite“
         'css/ncss-count-up.css' => ['stats:@count'], 'js/ncss-count-up.js' => ['stats:@count'],
         'css/ncss-marquee.css' => ['logos:@marquee'], 'js/ncss-marquee.js' => ['logos:@marquee'],
         'css/ncss-scrolly.css' => ['@nv-scrolly'], 'js/ncss-scrolly.js' => ['@nv-scrolly'],

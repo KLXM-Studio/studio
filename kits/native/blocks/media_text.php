@@ -5,15 +5,18 @@
  *   morph  „Morphing beim Scrollen“ (nur dieses Kit, theme.php → block_extend): .ncss-morph von NativeCSS – das Bild startet
  *          groß und rückt beim Scrollen zur Seite (nur CSS, Scroll-Animationen); bei „Bewegung reduzieren“ statisch
  *          nebeneinander. Beim Bearbeiten wie „Bild rechts“ (die hohe Scroll-Strecke stört dort nur).
+ *   morph_auto  dasselbe ohne Scroll-Strecke (.ncss-morph--auto, js/morph.js ab NativeCSS 1.6.0): ist die Bühne fast ganz im Bild,
+ *          rückt das Bild von allein zur Seite – einmal, zeitgesteuert.
  * „split“ (randlos 50/50) und „overlap“ (Karte über großem Bild) kommen aus dem Kit fluid.
  * @var \Core\Block $b  @var array $d
  */
 $v = $b->variant() ?: 'auto';
-if ($v === 'morph' && !is_editing()) {
+if (($v === 'morph' || $v === 'morph_auto') && !is_editing()) {
     $mpic = img(!empty($d['image']) ? (int) $d['image'] : null, '(min-width: 1080px) 1200px, 100vw', ['ratio' => (string) ($d['ratio'] ?? '') ?: '4:3']);
     if ($mpic !== '') {
         native_mark('@morph', 'media_text:@morph');
-        echo '<div class="wrap nv-morph"><div class="ncss-morph ncss-morph--card"><div class="ncss-morph-stage">'
+        if ($v === 'morph_auto') native_mark('@morph-auto');
+        echo '<div class="wrap nv-morph"><div class="ncss-morph ncss-morph--card' . ($v === 'morph_auto' ? ' ncss-morph--auto" data-ncss-morph-threshold="0.55' : '') . '"><div class="ncss-morph-stage">'
             . '<div class="ncss-morph-media">' . $mpic . '</div>'
             . '<div class="ncss-morph-content">' . fluid_head($b, 'nv-mt__head')
             . (trim(strip_tags((string) $d['text'])) !== '' ? '<div class="prose">' . rich((string) $d['text']) . '</div>' : '')
@@ -22,7 +25,7 @@ if ($v === 'morph' && !is_editing()) {
         return;
     }
 }
-if ($v === 'morph') $v = 'right';
+if ($v === 'morph' || $v === 'morph_auto') $v = 'right';
 if (!in_array($v, ['auto', 'right', 'left'], true)) {
     require native_parent_view('media_text');
     return;
