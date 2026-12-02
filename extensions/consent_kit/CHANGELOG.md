@@ -8,6 +8,8 @@
   registrierten Hosts von YouTube/Vimeo), Ablage im Medienordner der Website (`media/embeds/consent/`), bis dahin der signierte
   Endpunkt `GET /consent/thumb`. Besucher fragen bis zur Einwilligung nie beim Anbieter an. `['poster' => '']` schaltet es je
   Platzhalter ab.
+- Platzhalter: Inhalt standardmäßig zentriert (`--ck-embed-align` jetzt `center`), Absätze auf derselben Achse wie Titel und
+  Knöpfe; mit Standbild wächst der Platzhalter mit dem Inhalt (schnitt auf schmalen Schirmen Titel und Knöpfe ab).
 - Aus beta.5: Fußlinks und Widerruf im Hinweis immer sichtbar, Bildlauf-Hinweis, Cookies mit angehängter Kennung werden beim
   Widerruf gelöscht, Gestaltungsvariablen für den Platzhalter.
 

@@ -204,13 +204,13 @@ input:focus-visible + .track { outline: 3px solid var(--_accent); outline-offset
 .placeholder {
   flex: 1 0 auto; min-width: 0;
   display: flex; flex-direction: column; justify-content: center; gap: var(--_gap);
-  aspect-ratio: var(--ck-embed-ratio, 16 / 9); padding: var(--ck-embed-padding, var(--_space)); text-align: var(--ck-embed-align, start);
+  aspect-ratio: var(--ck-embed-ratio, 16 / 9); padding: var(--ck-embed-padding, var(--_space)); text-align: var(--ck-embed-align, center);
   color: var(--_text); background: var(--_bg); border: var(--_bw) solid var(--_border); border-radius: var(--ck-embed-radius, var(--_radius));
 }
 .placeholder a { color: var(--_accent); text-underline-offset: .15em; }
 .placeholder > * { width: min(var(--ck-embed-width, 36rem), 100%); margin-inline: auto; }
 /* Button layout of the placeholder (--ck-embed-buttons: repeat(3, 1fr) | 1fr | repeat(auto-fit, minmax(11em, max-content))) */
-.placeholder .buttons { grid-template-columns: var(--ck-embed-buttons, repeat(3, 1fr)); justify-content: var(--ck-embed-align, start); }
+.placeholder .buttons { grid-template-columns: var(--ck-embed-buttons, repeat(3, 1fr)); justify-content: var(--ck-embed-align, center); }
 .placeholder .buttons.two { grid-template-columns: var(--ck-embed-buttons, repeat(2, 1fr)); }
 @container (max-width: 36rem) { .placeholder .buttons, .placeholder .buttons.two { grid-template-columns: 1fr; } }
 /* Preview image (attribute poster): image and darkening as own layers – --ck-embed-overlay (0–1), --ck-embed-blur */
@@ -219,7 +219,7 @@ input:focus-visible + .track { outline: 3px solid var(--_accent); outline-offset
 .placeholder.poster::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(rgba(0, 0, 0, calc(var(--ck-embed-overlay, .67) - .05)), rgba(0, 0, 0, calc(var(--ck-embed-overlay, .67) + .05))); }
 .placeholder.poster p, .placeholder.poster a, .placeholder.poster h3 { color: #fff; }
 .placeholder h3 { font-size: 1.05em; }
-.placeholder p { margin: 0; font-size: .925em; color: var(--_muted); }
+.placeholder p { margin-block: 0; font-size: .925em; color: var(--_muted); }
 .placeholder .notice { border-style: dashed; }
 .placeholder .facts { display: var(--ck-embed-facts, block); font-size: .85em; }
 :host([loaded]) .placeholder { display: none; }
