@@ -741,7 +741,9 @@ final class Entries
         }
         // Slug: aus Eingabe oder Titel, je Tabelle eindeutig
         $title = (string) ($values[$table['settings']['title_field']] ?? '');
-        $slug = Pages::slugify((string) ($in['slug'] ?? '') ?: ($current['slug'] ?? '') ?: strip_tags($title) ?: 'eintrag');
+        // Adresse bewusst geleert (Feld übergeben, aber leer) → neu aus dem Titel; nicht übergeben → bisherige behalten
+        $keep = array_key_exists('slug', $in) && trim((string) $in['slug']) === '' ? '' : ($current['slug'] ?? '');
+        $slug = Pages::slugify((string) ($in['slug'] ?? '') ?: $keep ?: strip_tags($title) ?: 'eintrag');
         $base = $slug;
         $lang = array_key_exists('lang', $in) ? (\Core\Lang::valid((string) $in['lang']) && $in['lang'] !== \Core\Lang::default() ? (string) $in['lang'] : null) : ($current['lang'] ?? null);
         $row['lang'] = $lang;
