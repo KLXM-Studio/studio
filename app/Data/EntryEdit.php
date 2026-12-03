@@ -44,7 +44,7 @@ final class EntryEdit
         if (Shared::isForeign($t, $e)) return __('Dieser Eintrag gehört zu einer anderen Website und lässt sich hier nicht ändern.');
         // Externe Quellen (Core\Sources): Inhalte kommen aus der Quelle
         if (!empty($e['id']) && \Core\Sources\Sources::isExternal($t, (int) $e['id'])) return __('Dieser Eintrag stammt aus einer externen Quelle und wird bei jedem Abruf aktualisiert – Änderungen bitte in der Quelle vornehmen.');
-        if (($e['status'] ?? '') === 'published' && !can('data.publish', $t['handle'])) return __('Veröffentlichte Einträge darf Ihre Rolle nicht ändern.');
+        if ((($e['status'] ?? '') === 'published' || \Core\Schedule::pending($e)) && !can('data.publish', $t['handle'])) return __('Veröffentlichte Einträge darf Ihre Rolle nicht ändern.');
         return null;
     }
 

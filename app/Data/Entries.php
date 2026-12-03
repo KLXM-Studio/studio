@@ -762,6 +762,15 @@ final class Entries
             $row['online_until'] = $until;
             $scheduled = true;
         }
+        // „Erscheint am“ (Einstellung publish_field, z. B. News-Datum): „Online ab“ folgt immer dem Datumsfeld – auch gegen eine
+        // Eingabe im Zeitplan. Online + Datum in der Zukunft → geplant; Datum erreicht → sofort online; Offline → kein Zeitplan.
+        if (self::publishField($table) !== null && \Core\Schedule::ensure($table)) {
+            $want = in_array($in['status'] ?? null, ['draft', 'published'], true) ? (string) $in['status'] : ($current ? self::intended($current) : 'published');
+            $at = self::publishAt($table, $values);
+            $row['online_from'] = $want === 'published' && $at !== null && $at > now() ? $at : null;
+            $status = $want;
+            $scheduled = true;
+        }
         // „Auf der Startseite hervorheben“ (Core\Data\Featured): nur, wenn das Formular die Angaben mitschickt – sonst bleibt der Stand
         if (array_key_exists(Featured::COL, $in) && Featured::enabled($table)) {
             [$fv, $fErr] = Featured::input($in);
@@ -1040,6 +1049,62 @@ final class Entries
         return self::find($table, $id);
     }
 
+    /**
+     * Datumsfeld, das „Online ab“ bestimmt (Tabellen-Einstellung „Erscheint am“, z. B. das Datum einer Nachricht) – null ohne
+     * Einstellung, ohne Entwurf/Online (workflow) oder wenn das Feld kein Datum mehr ist.
+     */
+    public static function publishField(array $table): ?string
+    {
+        $n = (string) ($table['settings']['publish_field'] ?? '');
+        if ($n === '' || empty($table['settings']['workflow']) || Tables::isInbox($table)) return null;
+        $f = Tables::field($table, $n);
+        return $f && in_array($f['type'], ['date', 'datetime'], true) ? $n : null;
+    }
+
+    /** Erscheinungszeitpunkt aus dem Datumsfeld als „Y-m-d H:i:00“ (Datum ohne Uhrzeit = 00:00 Uhr), null ohne Einstellung/Wert */
+    public static function publishAt(array $table, array $row): ?string
+    {
+        $pf = self::publishField($table);
+        if ($pf === null) return null;
+        $v = trim(str_replace('T', ' ', (string) ($row[$pf] ?? '')));
+        if (strlen($v) === 10) $v .= ' 00:00';
+        return \Core\Schedule::norm($v);
+    }
+
+    /** Gewollter Status: geplante Einträge („Online ab“ in der Zukunft) sind als „Online“ gemeint, auch wenn sie bis dahin Entwurf sind */
+    public static function intended(array $e): string
+    {
+        return \Core\Schedule::pending($e) ? 'published' : (($e['status'] ?? 'draft') === 'published' ? 'published' : 'draft');
+    }
+
+    /**
+     * „Erscheint am“ auf den Bestand anwenden (nach dem Einschalten/Ändern der Einstellung): Online-Einträge mit Datum in der
+     * Zukunft werden geplant, geplante folgen dem Datum (erreicht → online). Entwürfe ohne Zeitplan bleiben unberührt.
+     * @return int Anzahl geänderter Einträge
+     */
+    public static function applyPublishField(array $table): int
+    {
+        if (self::publishField($table) === null || !\Core\Schedule::ensure($table)) return 0;
+        $db = Tables::db($table);
+        [$own, $op] = Tables::isShared($table) ? [' AND origin_site = ?', [site()->key]] : ['', []];
+        $n = 0;
+        $now = now();
+        foreach ($db->fetchAll("SELECT * FROM {$table['table']} WHERE (status = 'published' OR (online_from IS NOT NULL AND online_from <> ''))$own", $op) as $e) {
+            $at = self::publishAt($table, $e);
+            $from = $at !== null && $at > $now ? $at : null;
+            $status = $from !== null ? 'draft' : 'published';
+            if ((string) ($e['online_from'] ?? '') === (string) $from && $e['status'] === $status) continue;
+            $db->update($table['table'], ['online_from' => $from, 'status' => $status], 'id = :id', ['id' => (int) $e['id']]);
+            if ($status === 'published') $db->query("UPDATE {$table['table']} SET published_at = ? WHERE id = ? AND published_at IS NULL", [$now, (int) $e['id']]);
+            $n++;
+        }
+        if ($n) {
+            self::changed($table);
+            \Core\Schedule::refresh();
+        }
+        return $n;
+    }
+
     public static function setStatus(array $table, array $ids, string $status): void
     {
         self::guard($table);
@@ -1055,6 +1120,14 @@ final class Entries
         // Push: Einträge, die jetzt zum ersten Mal veröffentlicht werden (published_at noch leer)
         $first = $new === 'published' && \Core\Push\Push::on() && !empty($table['settings']['push']['enabled']) && $ids
             ? array_map('intval', array_column($db->fetchAll("SELECT id FROM {$table['table']} WHERE published_at IS NULL AND id IN (" . implode(',', array_map('intval', $ids)) . ')' . ($own ? ' AND origin_site = :origin' : ''), $op), 'id')) : [];
+        // „Erscheint am“ (publish_field): Online mit Datum in der Zukunft → geplant statt sofort; Offline → Zeitplan weg
+        if ($ids && self::publishField($table) !== null && \Core\Schedule::ensure($table)) {
+            foreach ($db->fetchAll("SELECT * FROM {$table['table']} WHERE id IN (" . implode(',', array_map('intval', $ids)) . ')' . ($own ? ' AND origin_site = :origin' : ''), $op) as $e) {
+                $at = $new === 'published' ? self::publishAt($table, $e) : null;
+                $db->update($table['table'], ['online_from' => $at !== null && $at > now() ? $at : null], 'id = :id', ['id' => (int) $e['id']]);
+            }
+            \Core\Schedule::refresh();
+        }
         // „Online ab“ in der Zukunft (Core\Schedule): bleibt offline bis zum geplanten Zeitpunkt
         if ($new === 'published' && $ids && \Core\Schedule::ensure($table)) {
             $wait = array_map('intval', array_column($db->fetchAll("SELECT id FROM {$table['table']} WHERE online_from > ? AND id IN (" . implode(',', array_map('intval', $ids)) . ')', [now()]), 'id'));

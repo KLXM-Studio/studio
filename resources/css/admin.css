@@ -937,6 +937,8 @@ img.media-vthumb{object-fit:cover}
 .dt-plan[open] summary{margin-bottom:10px}
 .dt-plan .f{margin-bottom:10px}
 .dt-plan input[type=datetime-local]{max-width:100%}
+.dt-plan__k{margin:0 0 2px;font-size:13px;font-weight:600}
+.dt-plan__v{margin:0 0 4px;font-weight:600;color:var(--adm-ink)}
 .f--multi{border:0;padding:0;margin:0}
 .f--multi legend{font-weight:600;margin-bottom:6px}
 .f-multi{display:flex;flex-wrap:wrap;gap:6px 18px}

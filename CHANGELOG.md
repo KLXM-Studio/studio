@@ -10,6 +10,15 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Daten: „Erscheint am“ – Datum einer Nachricht ist „Online ab“
+
+Neue Tabellen-Einstellung (Erweitert → „Erscheint am“, Schlüssel `publish_field`): Ein Datumsfeld bestimmt „Online ab“. Einträge mit
+Status „Online“ und einem Datum in der Zukunft bleiben bis dahin offline (Listen, Suche, Sitemap, Detailseite) und erscheinen von selbst;
+auch die Sammelaktion „Veröffentlichen“ plant nur. Beim Einschalten wird der Bestand nachgezogen. Verwaltung und Seitenleiste
+„Eintrag bearbeiten“ zeigen „Er erscheint am …“ live zum Datumsfeld; geplante Einträge stehen als „Online“ im Status. Rollen ohne
+Veröffentlichungsrecht dürfen geplante Einträge nicht ändern (wie veröffentlichte). Dazu: Eine geleerte Adresse eines Eintrags wird
+wieder aus dem Titel erzeugt.
+
 ### Erweiterung Consent-Kit 2.4: Standbilder hinter Video-Platzhaltern
 
 Gemeinsamer Kern consent_kit_base 2.0.0-beta.6. Platzhalter von YouTube und Vimeo zeigen ohne eigenes Vorschaubild das Standbild des

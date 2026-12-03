@@ -10781,4 +10781,11 @@ return [
     'Im Menü und in der Übersicht steht die Tabelle dann im eingeklappten Abschnitt „Weitere Tabellen“. Adressen, Rechte und Ausgabe bleiben unverändert.' => 'The table then appears in the collapsed section “More tables” in the menu and overview. Addresses, permissions and output stay unchanged.',
     'Ziehen Sie die Tabellen am Griff oder nutzen Sie die Pfeile. Die Reihenfolge gilt auch für das Menü links. „Weitere Tabellen“ stehen dort eingeklappt – für Tabellen, die selten gebraucht werden.' => 'Drag the tables by their handle or use the arrows. The order also applies to the menu on the left. “More tables” are collapsed there – for tables that are rarely needed.',
     'Spamschutz, letzte 30 Tage: {silent} Einsendungen von Bots still verworfen, {shown} mit Hinweis an die Besucher abgelehnt (z. B. Links, Sperrbegriffe, zu viele Anfragen). Echte Besucher erhalten immer eine Rückmeldung.' => 'Spam protection, last 30 days: {silent} bot submissions silently discarded, {shown} rejected with a notice to the visitor (e.g. links, blocked terms, too many requests). Real visitors always get feedback.',
+    'Das gewählte Datum ist zugleich „Online ab“: Einträge mit einem Datum in der Zukunft bleiben bis dahin offline und erscheinen dann von selbst – in Listen, Suche, Sitemap und auf der Detailseite. Nur mit „Entwurf / Online je Eintrag“.' => 'The selected date is also “Online from”: entries dated in the future stay offline until then and appear on their own – in lists, search, sitemap and on the detail page. Only with “Draft / online per entry”.',
+    'Er erscheint am' => 'It appears on',
+    'Erscheint am' => 'Appears on',
+    'sofort – das Feld „{field}“ ist erreicht oder leer' => 'immediately – the field “{field}” has been reached or is empty',
+    '{date} – folgt dem Feld „{field}“' => '{date} – follows the field “{field}”',
+    '– von Hand (Zeitplan je Eintrag) –' => '– manually (schedule per entry) –',
+    '„Online ab“ ist immer das Datum im Feld „{field}“. Steht der Status auf „Online“, erscheint der Eintrag an diesem Tag von selbst; vorher ist er auf der Website nicht zu sehen.' => '“Online from” is always the date in the field “{field}”. If the status is “Online”, the entry appears on that day by itself; before that it is not visible on the website.',
 ];

@@ -75,7 +75,7 @@ final class EntryEditController extends AdminController
             }
             $in['status'] = $status;
         } elseif ($e) {
-            $in['status'] = $e['status'];
+            $in['status'] = Entries::intended($e);
         } else {
             $in['status'] = 'draft';
         }
@@ -127,7 +127,7 @@ final class EntryEditController extends AdminController
         $f = \Core\Data\Tables::field($t, $field);
         if (!$f || $f['type'] !== \Core\Data\EntryBlocks::TYPE) throw new HttpException(404);
         $blocks = is_array($r->post['blocks'] ?? null) ? $r->post['blocks'] : [];
-        [$newId, $errors] = Entries::save($t, (int) $e['id'], [$field => $blocks, 'status' => $e['status']]);
+        [$newId, $errors] = Entries::save($t, (int) $e['id'], [$field => $blocks, 'status' => Entries::intended($e)]);
         if ($errors) return Response::json(['ok' => false, 'error' => implode(' ', $errors), 'errors' => $errors], 422);
         $this->changed();
         return Response::json(['ok' => true, 'saved_at' => \Core\Format::admin()->time(time()), 'count' => count(Entries::find($t, (int) $newId)[$field] ?? [])]);

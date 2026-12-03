@@ -876,7 +876,7 @@ final class DataController extends AdminController
         // Ohne Veröffentlichungsrecht: nur Entwürfe; veröffentlichte Einträge bleiben unangetastet
         if (!can('data.publish', $handle)) {
             $existing = $id !== null ? Entries::find($t, (int) $id) : null;
-            if ($existing && $existing['status'] === 'published') {
+            if ($existing && ($existing['status'] === 'published' || \Core\Schedule::pending($existing))) {   // geplante zählen wie veröffentlichte
                 app()->session->flash('error', __('Veröffentlichte Einträge darf Ihre Rolle nicht ändern.'));
                 return Response::redirect(url("/admin/data/$handle/$id"));
             }

@@ -21,6 +21,8 @@ $base = '/admin/data/' . $t['handle'];
 $url = $e ? Entries::url($t, $e) : null;
 // Neue Einträge starten offline (Entwurf), wenn die Tabelle Entwurf/Online kennt – „Veröffentlichen“ stellt sie direkt online
 $status = $values['status'] ?? ($e['status'] ?? ($t['settings']['workflow'] ? 'draft' : 'published'));
+// Geplant („Online ab“ in der Zukunft): gemeint ist „Online“ – bis zum Zeitpunkt bleibt der Eintrag offline (Hinweis in _visibility.php)
+if ($e && ($values['status'] ?? $e['status']) === $e['status'] && \Core\Schedule::pending($e)) $status = 'published';
 ?>
 <header class="adm-head dt-head">
   <div><p class="adm-eyebrow"><a href="<?= e(url($base)) ?>"><span aria-hidden="true"><?= icon($t['icon']) ?></span> <?= e($t['name']) ?></a></p>
@@ -52,7 +54,7 @@ $status = $values['status'] ?? ($e['status'] ?? ($t['settings']['workflow'] ? 'd
         <p class="f-help"><?= e(__('Status = Eintrag aktiv (Offline: ruht, auch für Verknüpfungen). Ob die Person öffentlich erscheint, regelt zusätzlich „Auf der Website zeigen“.')) ?></p>
         <?php endif; ?>
       </fieldset>
-      <?= /* Zeitplan „Online ab“ / „Offline ab“ (Core\Schedule) – auch in der Seitenleiste der Website */ \Core\Theme::capture(__DIR__ . '/_schedule.php', ['values' => $values, 'errors' => $errors]) ?>
+      <?= /* Zeitplan „Online ab“ / „Offline ab“ (Core\Schedule) – auch in der Seitenleiste der Website */ \Core\Theme::capture(__DIR__ . '/_schedule.php', ['values' => $values, 'errors' => $errors, 't' => $t]) ?>
       <?php endif; ?>
       <?= \Core\Theme::capture(__DIR__ . '/_featured.php', ['t' => $t, 'values' => $values, 'errors' => $errors]) ?>
       <?php if (\Core\Lang::multi()): $elang = $isNew ? (\Core\Lang::valid($_GET['lang'] ?? '') ? $_GET['lang'] : \Core\Lang::default()) : \Core\Lang::norm($e['lang'] ?? null); ?>

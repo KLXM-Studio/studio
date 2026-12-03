@@ -597,6 +597,12 @@ final class Tables
         } elseif (!empty($existing['settings']['featured'])) {
             $settings['featured'] = true;
         }
+        // „Erscheint am“ (Entries::publishField): Datumsfeld bestimmt „Online ab“ – nur gespeichert, wenn gesetzt oder schon da;
+        // ohne Formularabschnitt (Assistent, API) bleibt die bisherige Einstellung
+        $pf = array_key_exists('publish_field', $s) ? (string) $s['publish_field'] : (string) ($existing['settings']['publish_field'] ?? '');
+        $dateNames = array_column(array_filter($fields, fn($f) => in_array($f['type'], ['date', 'datetime'], true)), 'name');
+        if ($pf !== '' && in_array($pf, $dateNames, true)) $settings['publish_field'] = $pf;
+        elseif (!empty($existing['settings']['publish_field'])) $settings['publish_field'] = '';
         // Kalender (Art calendar): Zuordnung fest aufs Grundschema (Core\Data\Kinds::CALENDAR_MAP), Fehler der freien Zuordnung entfallen
         if ($kind === Kinds::CALENDAR) {
             $settings['calendar'] = Kinds::calendarSettings($settings['calendar']);
@@ -807,6 +813,9 @@ final class Tables
             $renames = [];
         }
         self::sync(self::find((int) $table['id']), $renames);
+        // „Erscheint am“ neu gesetzt oder auf ein anderes Feld gelegt: Bestand nachziehen (Online mit Datum in der Zukunft → geplant)
+        if (($def['settings']['publish_field'] ?? '') !== '' && ($def['settings']['publish_field'] ?? '') !== ($table['settings']['publish_field'] ?? '')
+            && ($now = self::find((int) $table['id']))) Entries::applyPublishField($now);
         // Vorkommens-Index (Kalender): Einstellung oder Felder geändert → neu, sofern schon aufgebaut (Occurrences::changed prüft die Signatur)
         if (($now = self::find((int) $table['id'])) && !self::isInbox($now)) Occurrences::changed($now, 0);
         PageCache::clear();

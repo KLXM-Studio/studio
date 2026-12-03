@@ -67,11 +67,21 @@ function update(form) {
   const hidden = ef ? !ef.checked : false;
   const st = form.querySelector('input[name=status]:checked');
   const draft = st ? st.value === 'draft' : sum.dataset.draft === '1';
-  const off = hidden || draft;
+  // Geplant: „Online ab“ in der Zukunft; mit „Erscheint am“ zählt das Datumsfeld im Formular (Datum ohne Uhrzeit = 00:00)
+  const pf = sum.dataset.planField ? form.querySelector(`[name="${sum.dataset.planField}"]`) : null;
+  let at = pf ? String(pf.value || '').replace(' ', 'T') : (sum.dataset.plan || '');
+  if (at.length === 10) at += 'T00:00';
+  const when = at ? new Date(at) : null;
+  const plan = !draft && !!when && !isNaN(when) && when > new Date();
+  const pd = sum.querySelector('[data-plan-date]');
+  if (plan && pd) pd.textContent = when.toLocaleString(document.documentElement.lang || 'de', { dateStyle: 'medium', timeStyle: 'short' });
+  const off = hidden || draft || plan;
   sum.classList.toggle('is-off', off);
   sum.querySelector('[data-pubsum-off]').hidden = !off;
   sum.querySelector('[data-why=hidden]').hidden = !hidden;
   sum.querySelector('[data-why=draft]').hidden = !draft;
+  const pw = sum.querySelector('[data-why=plan]');
+  if (pw) pw.hidden = !plan;
   sum.querySelector('[data-k=on]').hidden = off;
   sum.querySelector('[data-k=off]').hidden = !off;
 }

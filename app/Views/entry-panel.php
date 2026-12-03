@@ -12,7 +12,7 @@ use Core\Lang;
 $isNew = $e === null;
 $workflow = (bool) $t['settings']['workflow'];
 $publish = can('data.publish', $t['handle']) && $workflow;
-$status = $e['status'] ?? 'draft';
+$status = $e ? Entries::intended($e) : 'draft';   // geplant („Online ab“) = als „Online“ gemeint
 $readonly = $reason !== null;
 ?>
 <?php if ($foreign && $e): $origin = EntryEdit::originEdit($t, $e); $info = \Core\Data\Shared::siteInfo((string) $e['origin_site'], $t['shared']['key']); ?>
@@ -38,14 +38,14 @@ $readonly = $reason !== null;
   <?php if (!$workflow || !can('data.publish', $t['handle'])): ?>
   <p class="cms-epanel__hint"><?= !$workflow ? e(__('Einträge dieser Tabelle sind nach dem Speichern sofort online.'))
       : '<span class="dt-status dt-status--draft">' . e(__('Entwurf')) . '</span> ' . e(__('Ihre Rolle speichert Einträge als Entwurf – veröffentlicht wird von der Redaktion.')) ?></p>
-  <?php elseif (!$isNew && $status === 'published'): ?>
+  <?php elseif (!$isNew && $status === 'published' && !\Core\Schedule::pending($e)): ?>
   <p class="cms-epanel__hint"><span class="dt-status dt-status--published"><?= e(__('Online')) ?></span> <?= e(__('Änderungen sind nach dem Speichern sofort sichtbar.')) ?></p>
   <?php endif; ?>
   <?php if ($e && ($plan = \Core\Schedule::label($e)) !== ''): // Zeitplan (Core\Schedule) – geändert wird er in der Verwaltung ?>
   <p class="cms-epanel__hint"><?= icon('clock') ?> <?= e(__('Zeitplan') . ': ' . $plan) ?></p>
   <?php endif; ?>
   <?php if (!$readonly): // wie in der Verwaltung: Hervorheben (auch bei neuen Einträgen) und Zeitplan ?><?= \Core\Theme::capture(ROOT . '/app/Admin/views/data/_featured.php', ['t' => $t, 'values' => $values, 'errors' => $errors]) ?><?php endif; ?>
-  <?php if (!$readonly && $publish): ?><?= \Core\Theme::capture(ROOT . '/app/Admin/views/data/_schedule.php', ['values' => $values, 'errors' => $errors]) ?><?php endif; ?>
+  <?php if (!$readonly && $publish): ?><?= \Core\Theme::capture(ROOT . '/app/Admin/views/data/_schedule.php', ['values' => $values, 'errors' => $errors, 't' => $t]) ?><?php endif; ?>
   <?= /* Sichtbarkeit: „Auf der Website: …“ (Core\Data\Exposure, wie in der Verwaltung) */ \Core\Theme::capture(ROOT . '/app/Admin/views/data/_visibility.php', ['t' => $t, 'values' => $values, 'status' => $isNew ? ($publish ? 'published' : ($workflow ? 'draft' : 'published')) : (string) $status]) ?>
   <fieldset class="adm-fields cms-epanel__fields"<?= $readonly ? ' disabled' : '' ?>><legend class="adm-sr"><?= e(__('Felder')) ?></legend><?= Fields::renderForm(Entries::formSchema($t), $values, $errors, 'f') ?></fieldset>
   <?php if (!$readonly && \Core\Data\Tables::isShared($t)): // Netzwerk (Core\Data\Network): Zusatzfelder dieser Website und Weitergabe-Stufe (nur mit data.publish änderbar) ?>

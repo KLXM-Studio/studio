@@ -546,6 +546,12 @@ $fm = (array) ($s['form'] ?? []) + \Core\Data\DataForms::DEFAULTS;
           <option value="asc"<?= ($s['sort_dir'] ?? 'asc') === 'asc' ? ' selected' : '' ?>>aufsteigend</option>
           <option value="desc"<?= ($s['sort_dir'] ?? '') === 'desc' ? ' selected' : '' ?>>absteigend</option></select></div>
         <?= $sw('settings[workflow]', (bool) ($s['workflow'] ?? true), 'Entwurf / Online je Eintrag', __('Aus: Einträge sind sofort online, ohne Freigabe.')) ?>
+        <?php if ($dateOpts = array_column($fieldOpts(['date', 'datetime']), 'label', 'name')): // „Erscheint am“ (Core\Data\Entries::publishField) ?>
+        <div class="f f--inline"><label for="t-publish"><?= e(__('Erscheint am')) ?></label><select id="t-publish" name="settings[publish_field]" aria-describedby="t-publish-h">
+          <option value=""><?= e(__('– von Hand (Zeitplan je Eintrag) –')) ?></option>
+          <?php foreach ($dateOpts as $k => $l): ?><option value="<?= e($k) ?>"<?= ($s['publish_field'] ?? '') === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
+          <p class="f-help" id="t-publish-h"><?= e(__('Das gewählte Datum ist zugleich „Online ab“: Einträge mit einem Datum in der Zukunft bleiben bis dahin offline und erscheinen dann von selbst – in Listen, Suche, Sitemap und auf der Detailseite. Nur mit „Entwurf / Online je Eintrag“.')) ?></p></div>
+        <?php endif; ?>
         <input type="hidden" name="settings[per_page]" value="<?= (int) ($s['per_page'] ?? 50) ?>">
       </div>
     </section>
