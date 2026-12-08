@@ -72,7 +72,7 @@ final class Topics
             }
             if (!self::matches($table, $e)) return 0;
             return Push::notifyTopic(self::topic($table), self::payload($table, $e), 'data.published',
-                ['lang' => Lang::norm($e['lang'] ?? null), 'ttl' => 3 * 86400, 'urgency' => 'normal']);
+                ['lang' => Lang::norm($e['lang'] ?? null), 'ttl' => 3 * 86400, 'urgency' => 'high']);
         } catch (\Throwable $ex) {
             error_log('[push] Tabelle ' . ($table['handle'] ?? '?') . ': ' . $ex->getMessage());
             return 0;

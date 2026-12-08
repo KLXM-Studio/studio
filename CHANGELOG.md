@@ -10,6 +10,12 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Push: Mitteilungen kommen auf iPhone und iPad sofort an
+
+- Mitteilungen an Besucher (neue Einträge, auch zeitgesteuert veröffentlichte) und von Hand verschickte gehen jetzt mit der
+  Dringlichkeit `high` hinaus (Standard für alle Mitteilungen). Mit `normal` bündelte Apple Web Push sie und zeigte sie
+  erst, wenn das Gerät ohnehin aufwachte – etwa mit der nächsten Mitteilung.
+
 ### Daten: „Erscheint am“ – Datum einer Nachricht ist „Online ab“
 
 Neue Tabellen-Einstellung (Erweitert → „Erscheint am“, Schlüssel `publish_field`): Ein Datumsfeld bestimmt „Online ab“. Einträge mit

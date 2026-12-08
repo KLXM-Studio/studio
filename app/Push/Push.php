@@ -393,7 +393,7 @@ final class Push
      * $payload: title, body, url (Pfad wie '/admin/…' oder absolute Adresse dieser Website), tag (gleicher Tag ersetzt die vorige Mitteilung),
      *           quiet (true = nicht anzeigen, solange die Verwaltung in einem sichtbaren Fenster offen ist) – oder fn(): array, dann je
      *           Sprache der Empfänger einmal aufgerufen (__() liefert darin die Sprache der Person)
-     * $o: except (Benutzer-ID, z. B. wer es ausgelöst hat), table (Recht je Tabelle), ttl (Sekunden, Standard 1 Tag), urgency
+     * $o: except (Benutzer-ID, z. B. wer es ausgelöst hat), table (Recht je Tabelle), ttl (Sekunden, Standard 1 Tag), urgency (Standard high)
      *     (very-low|low|normal|high), collapse (≤ 32 Zeichen a–z0–9_-: noch nicht zugestellte Nachricht gleichen Themas ersetzen)
      * → Anzahl der vorgemerkten Zustellungen (0 auch, wenn die Funktion aus ist). Wirft nie – Fehler gehen ins Fehlerprotokoll.
      */
@@ -530,7 +530,7 @@ final class Push
         }
         return app()->db->insert('push_messages', ['kind' => $kind, 'event' => mb_substr($event, 0, 60), 'topic' => $topic, 'title' => mb_substr($p['title'], 0, 190),
             'payload_json' => json_encode($p, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'ttl' => max(60, min(28 * 86400, (int) ($o['ttl'] ?? 86400))),
-            'urgency' => in_array($o['urgency'] ?? '', ['very-low', 'low', 'normal', 'high'], true) ? $o['urgency'] : 'normal',
+            'urgency' => in_array($o['urgency'] ?? '', ['very-low', 'low', 'normal', 'high'], true) ? $o['urgency'] : 'high',
             'collapse' => $collapse, 'user_id' => $user ? (int) $user : null, 'recipients' => 0, 'sent' => 0, 'failed' => 0, 'created_at' => now(),
             'status' => 'sent', 'source' => $kind === 'test' ? 'test' : 'auto']);
     }

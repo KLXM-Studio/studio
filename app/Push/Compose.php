@@ -130,7 +130,7 @@ final class Compose
         $payload = Push::payload(['title' => $d['title'], 'body' => $d['body'], 'url' => $d['url'], 'tag' => 'manual-' . bin2hex(random_bytes(3))]);
         if (!empty($d['image'])) $payload['image'] = mb_substr((string) $d['image'], 0, 600);
         $id = app()->db->insert('push_messages', ['kind' => 'manual', 'event' => self::EVENT, 'topic' => null, 'title' => mb_substr($d['title'], 0, 190),
-            'payload_json' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'ttl' => 2 * 86400, 'urgency' => 'normal',
+            'payload_json' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'ttl' => 2 * 86400, 'urgency' => 'high',
             'user_id' => $userId, 'recipients' => 0, 'sent' => 0, 'failed' => 0, 'created_at' => now(), 'source' => 'manual',
             'status' => $d['at'] ? 'scheduled' : 'queued', 'scheduled_at' => $d['at'], 'targets_json' => json_encode($d['targets']),
             'link' => mb_substr((string) $d['link'], 0, 600) ?: null, 'image_id' => $d['image_id']]);
