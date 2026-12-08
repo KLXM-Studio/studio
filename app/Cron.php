@@ -99,11 +99,11 @@ final class Cron
         self::register('chat.digest', __('Chat: Hinweise auf ungelesene Erwähnungen'), 'chat:digest', '*/15 * * * *', ['group' => $g]);
         self::register('tasks.remind', __('Aufgaben: Erinnerung an fällige'), 'tasks:remind --all', '0 7 * * *', ['group' => $g,
             'help' => __('E-Mail an die Zuständigen, wenn eine Aufgabe morgen oder heute fällig ist (überfällige wöchentlich) – nur auf Websites, die die Erinnerung unter Aufgaben eingeschaltet haben (Standard aus).')]);
-        self::register('backup.sites', __('Sicherungen der Websites'), 'site:backup --all --keep=14', '0 2 * * *', ['group' => $g, 'timeout' => 3300, 'help' => __('Die neuesten 14 je Website bleiben.')]);
-        self::register('backup.pools', __('Sicherungen der geteilten Medien'), 'pool:backup --all --keep=14', '20 2 * * *', ['group' => $g, 'timeout' => 3300]);
+        self::register('backup.sites', __('Sicherungen der Websites'), 'site:backup --all', '0 2 * * *', ['group' => $g, 'timeout' => 3300, 'help' => __('Wie viele bleiben, steht unter System → Sicherungen.')]);
+        self::register('backup.pools', __('Sicherungen der geteilten Medien'), 'pool:backup --all', '20 2 * * *', ['group' => $g, 'timeout' => 3300]);
         self::register('integrity.check', __('Integrität prüfen'), 'integrity:check --all --quiet', '7 * * * *', ['group' => $g, 'timeout' => 900,
             'help' => __('Unerwartete Dateien (Code, .htaccess, PHP in Medien) und Daten (Trigger, neue Administrator-Konten, Skript-Code) – neue Fehler per E-Mail.')]);
-        self::register('backup.shared', __('Sicherungen der geteilten Tabellen'), 'shared:backup --all --keep=14', '40 2 * * *', ['group' => $g]);
+        self::register('backup.shared', __('Sicherungen der geteilten Tabellen'), 'shared:backup --all', '40 2 * * *', ['group' => $g]);
         self::register('backup.offsite', __('Sicherung außer Haus'), 'backup:offsite', '30 3 * * *', ['group' => $g, 'timeout' => 3300,
             'help' => __('Neueste Sicherungen und die Installation verschlüsselt zu den Zielen unter Grundeinstellungen → Sicherung außer Haus – ohne Ziel wirkungslos.')]);
     }

@@ -10,6 +10,12 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Sicherungen: Anzahl der nächtlichen Sicherungen in der Verwaltung
+
+- System → „Sicherungen“ (bisher „Sicherung außer Haus“) stellt jetzt auch ein, wie viele nächtliche Sicherungen je Website,
+  Medien-Pool und geteilter Tabelle auf dem Server bleiben; „Aufräumen“ und `backup:prune` beachten die Zahl.
+- Behoben: Die geplanten Aufgaben gaben `--keep=14` fest mit – `backup_keep` aus der Konfiguration wirkte dadurch nicht.
+
 ### Push: Support-Meldungen
 
 - Unter Konto → Benachrichtigungen gibt es „Antworten auf Ihre Support-Meldungen“ (Antwort oder neuer Status des Teams) und

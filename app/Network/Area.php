@@ -140,7 +140,7 @@ final class Area
             ]))],
             ['label' => __('Betrieb & Sicherheit'), 'items' => array_values(array_filter([
                 \Core\Cron::canManage() ? ['aufgaben', '/admin/network/aufgaben', __('Geplante Aufgaben'), 'clock-countdown', \Core\Cron::running() ? '' : __('Cronjob läuft nicht')] : null,
-                ['sicherung', '/admin/network/sicherung', __('Sicherung außer Haus'), 'cloud-arrow-up', $bk],
+                ['sicherung', '/admin/network/sicherung', __('Sicherungen'), 'cloud-arrow-up', $bk],
                 ['integritaet', '/admin/network/integritaet', __('Integrität der Dateien'), 'shield-check', $igWarn],
                 ['meldungen', '/admin/network/meldungen', __('Systemmeldungen'), 'bell-ringing', ''],
                 ['speicher', '/admin/network/speicher', __('Speicher'), 'hard-drives', ''],

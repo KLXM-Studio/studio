@@ -53,7 +53,7 @@ use Core\Fields;
         'fonts' => \Core\Fonts::canManage() ? [url('/admin/system/fonts'), __('Schriften'), 'text-t'] : null,
         'aufgaben' => \Core\Cron::canManage() ? [url('/admin/system/aufgaben'), __('Geplante Aufgaben'), 'clock-countdown'] : null,
         'integritaet' => can('system.manage') ? [url('/admin/system/integritaet'), __('Integrität'), 'shield-check'] : null,
-        'sicherung' => can('system.manage') && \Core\Permissions::installationAdmin() ? [url('/admin/system/sicherung'), __('Sicherung außer Haus'), 'cloud-arrow-up'] : null,
+        'sicherung' => can('system.manage') && \Core\Permissions::installationAdmin() ? [url('/admin/system/sicherung'), __('Sicherungen'), 'cloud-arrow-up'] : null,
         'kits' => \Core\KitPackages::canManage() ? [url('/admin/system/kits'), __('Kits'), 'package'] : null]);
     if ($subLinks): ?><span class="adm-tabs__sep" aria-hidden="true"></span><?php endif;
     foreach ($subLinks as [$href, $label, $i]): ?><a class="adm-tabs__link" href="<?= e($href) ?>" role="tab" aria-selected="false" data-tab-link><span class="adm-tabs__ico" aria-hidden="true"><?= icon($i) ?></span><span class="adm-tabs__label"><?= e($label) ?></span></a><?php endforeach; ?>

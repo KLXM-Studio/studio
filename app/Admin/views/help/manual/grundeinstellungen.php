@@ -109,8 +109,11 @@
     <li>Solange die Testumgebung aktiv ist, <b>pulsiert ein oranger Punkt</b> an „Grundeinstellungen“ und an der Gruppe „System“ im Menü – damit niemand vergisst, sie vor dem Start aufzuheben.</li>
   </ul>
 
+  <h3 id="sicherungen-server">Sicherungen auf dem Server</h3>
+  <p>Jede Nacht ab 02:00 sichert das System jede Website (Datenbank und alle Medien), die geteilten Medien und Tabellen. Unter <b>Grundeinstellungen → Sicherungen</b>, Abschnitt <b>Sicherungen auf diesem Server</b>, stellen Sie ein, wie viele <b>nächtliche Sicherungen je Website</b> bleiben (Standard 14; 0 = keine löschen) und wie viele <b>Sicherungen vor Änderungen</b> (vor jedem Deploy oder Update) je Art. Da jede nächtliche Sicherung die Medien enthält, wächst der Platzbedarf schnell – mit einer Sicherung außer Haus reichen auf dem Server wenige. <b>Aufräumen</b> löscht ältere sofort, sonst geschieht es bei der nächsten nächtlichen Sicherung.</p>
+
   <h3 id="sicherung-ausser-haus">Sicherung außer Haus</h3>
-  <p>Unter <b>Grundeinstellungen → Sicherung außer Haus</b> (nur wer die Installation verwaltet) legen Sie fest, wohin die nächtlichen Sicherungen zusätzlich kopiert werden – z. B. in eine Nextcloud, eine Storage-Box oder auf ein NAS. Kopiert werden alle Websites, geteilten Medien und Tabellen sowie die Installation selbst (Einstellungen, Daten der Erweiterungen, eigene Kits und Erweiterungen); das Programm KLXM Studio selbst nicht, es lässt sich jederzeit neu laden.</p>
+  <p>Unter <b>Grundeinstellungen → Sicherungen</b> (nur wer die Installation verwaltet) legen Sie fest, wohin die nächtlichen Sicherungen zusätzlich kopiert werden – z. B. in eine Nextcloud, eine Storage-Box oder auf ein NAS. Kopiert werden alle Websites, geteilten Medien und Tabellen sowie die Installation selbst (Einstellungen, Daten der Erweiterungen, eigene Kits und Erweiterungen); das Programm KLXM Studio selbst nicht, es lässt sich jederzeit neu laden.</p>
   <ul>
     <li><b>Ziel hinzufügen:</b> Adresse des Zielordners (<code>https://…</code> für WebDAV/Nextcloud, <code>sftp://…</code>, <code>ftps://…</code> oder ein Ordner), Benutzername und Passwort. Beim Speichern prüft das System die Verbindung.</li>
     <li><b>Verschlüsselt:</b> Alles, was den Server verlässt, ist verschlüsselt. Der <b>Schlüssel</b> bleibt auf dem Server – lassen Sie ihn sich einmal anzeigen und bewahren Sie ihn an einem anderen Ort auf (Passwort-Manager, Tresor). Ohne ihn lässt sich keine Sicherung lesen.</li>

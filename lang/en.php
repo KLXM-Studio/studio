@@ -10796,4 +10796,11 @@ return [
     'Support-Meldung #{id}: {status}' => 'Support report #{id}: {status}',
     'Support-Meldungen fürs Team' => 'Support reports for the team',
     'Wenn das Support-Team auf Ihre Meldung antwortet oder ihren Status ändert.' => 'When the support team replies to your report or changes its status.',
+    'Gespeichert: nächtlich je Website {nightly}, vor Änderungen je Art {n}.' => 'Saved: nightly per website {nightly}, before changes per type {n}.',
+    'Nächtlich: die neuesten N je Website, Medien-Pool und geteilter Tabelle (0 = nichts löschen). Mit einer Sicherung außer Haus reichen hier wenige. Vor Änderungen: Sicherungen vor jedem Deploy oder Update.' => 'Nightly: the newest N per website, media pool and shared table (0 = delete nothing). With an off-site backup, a few are enough here. Before changes: backups before every deploy or update.',
+    'Nächtliche Sicherungen je Website' => 'Nightly backups per website',
+    'Ordner storage/backups. Jede nächtliche Sicherung enthält Datenbank und Medien einer Website und ist entsprechend groß – ältere löscht die nächste nächtliche Sicherung bzw. „Aufräumen“.' => 'Folder storage/backups. Each nightly backup contains a website’s database and media and is correspondingly large – older ones are removed by the next nightly backup or by “Clean up”.',
+    'Sicherungen vor Änderungen je Art' => 'Backups before changes per type',
+    'Wie viele bleiben, steht unter System → Sicherungen.' => 'How many are kept is set under System → Backups.',
+    '{n} ältere Sicherungen endgültig löschen? Es bleiben nächtlich je Website die neuesten {nightly}, vor Änderungen je Art die neuesten {keep}.' => 'Permanently delete {n} older backups? The newest {nightly} nightly backups per website and the newest {keep} backups before changes per type are kept.',
 ];

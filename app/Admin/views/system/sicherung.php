@@ -8,7 +8,7 @@ $kinds = ['webdav' => 'WebDAV', 'sftp' => 'SFTP', 'ftps' => 'FTPS', 'ftp' => __(
 $err = fn(string $k) => isset($errors[$k]) ? '<p class="f-error">' . e($errors[$k]) . '</p>' : '';
 ?>
 <header class="adm-head">
-  <div><p class="adm-eyebrow"><?= \Core\Network\Area::crumb() ?></p><h1><?= e(__('Sicherung außer Haus')) ?></h1>
+  <div><p class="adm-eyebrow"><?= \Core\Network\Area::crumb() ?></p><h1><?= e(__('Sicherungen')) ?></h1>
     <p class="adm-muted"><?= e(__('Kopiert jede Nacht die neuesten Sicherungen der Websites, Medien-Pools und geteilten Tabellen sowie die Installation (Konfiguration, Daten der Erweiterungen, eigene Kits und Erweiterungen – ohne den Kern) verschlüsselt auf einen anderen Server. Fällt dieser Server aus, lässt sich alles wiederherstellen.')) ?></p></div>
   <?php if ($targets): ?>
   <form method="post" action="<?= e(url('/admin/system/sicherung/run')) ?>"><?= csrf_field() ?><button class="adm-btn adm-btn--primary" type="submit"><?= icon('cloud-arrow-up') ?> <?= e(__('Jetzt sichern')) ?></button></form>
@@ -115,12 +115,15 @@ $lkind = ['before' => __('Vor Änderungen (Deploy, Updates)'), 'site' => __('Web
 ?>
 <section class="adm-card" aria-labelledby="bk-server" id="bk-server">
   <h2><?= icon('hard-drives') ?> <span id="bk-server-h"><?= e(__('Sicherungen auf diesem Server')) ?></span></h2>
-  <p class="adm-muted"><?= e(__('Ordner storage/backups. Website-Sicherungen räumen sich selbst auf (Konfiguration backup_keep, Standard 14). Sicherungen vor Änderungen – etwa vor jedem Deploy – behalten je Art die neuesten:')) ?></p>
+  <p class="adm-muted"><?= e(__('Ordner storage/backups. Jede nächtliche Sicherung enthält Datenbank und Medien einer Website und ist entsprechend groß – ältere löscht die nächste nächtliche Sicherung bzw. „Aufräumen“.')) ?></p>
   <form method="post" action="<?= e(url('/admin/system/sicherung/lokal/keep')) ?>" class="adm-row bk-keep"><?= csrf_field() ?>
-    <label for="bk-keep"><?= e(__('Behalten je Art')) ?></label>
+    <label for="bk-nightly"><?= e(__('Nächtliche Sicherungen je Website')) ?></label>
+    <input id="bk-nightly" name="nightly" type="number" min="0" max="365" value="<?= (int) \Core\Backup\Local::nightlyKeep() ?>" class="f-in--short" aria-describedby="bk-nightly-h">
+    <label for="bk-keep"><?= e(__('Sicherungen vor Änderungen je Art')) ?></label>
     <input id="bk-keep" name="keep" type="number" min="1" max="200" value="<?= (int) $lkeep ?>" class="f-in--short">
     <button class="adm-btn" type="submit"><?= e(__('Speichern')) ?></button>
   </form>
+  <p class="adm-muted" id="bk-nightly-h"><?= e(__('Nächtlich: die neuesten N je Website, Medien-Pool und geteilter Tabelle (0 = nichts löschen). Mit einer Sicherung außer Haus reichen hier wenige. Vor Änderungen: Sicherungen vor jedem Deploy oder Update.')) ?></p>
   <table class="adm-table bk-sum">
     <thead><tr><th><?= e(__('Art')) ?></th><th><?= e(__('Dateien')) ?></th><th><?= e(__('Größe')) ?></th><th><?= e(__('Zeitraum')) ?></th></tr></thead>
     <tbody>
@@ -131,7 +134,7 @@ $lkind = ['before' => __('Vor Änderungen (Deploy, Updates)'), 'site' => __('Web
   </table>
   <?php if ($lprune['files']): ?>
   <form method="post" action="<?= e(url('/admin/system/sicherung/lokal/prune')) ?>" class="adm-row"><?= csrf_field() ?>
-    <button class="adm-btn adm-btn--primary" type="submit" data-confirm="<?= e(__('{n} ältere Sicherungen endgültig löschen? Je Art bleiben die neuesten {keep}.', ['n' => count($lprune['files']), 'keep' => $lkeep])) ?>"><?= icon('broom') ?> <?= e(__('Aufräumen: {n} ältere löschen ({size})', ['n' => count($lprune['files']), 'size' => \Core\Backup\Offsite::size($lprune['bytes'])])) ?></button>
+    <button class="adm-btn adm-btn--primary" type="submit" data-confirm="<?= e(__('{n} ältere Sicherungen endgültig löschen? Es bleiben nächtlich je Website die neuesten {nightly}, vor Änderungen je Art die neuesten {keep}.', ['n' => count($lprune['files']), 'keep' => $lkeep, 'nightly' => \Core\Backup\Local::nightlyKeep()])) ?>"><?= icon('broom') ?> <?= e(__('Aufräumen: {n} ältere löschen ({size})', ['n' => count($lprune['files']), 'size' => \Core\Backup\Offsite::size($lprune['bytes'])])) ?></button>
   </form>
   <?php else: ?><p class="adm-muted"><?= e(__('Nichts aufzuräumen.')) ?></p><?php endif; ?>
   <?php if ($lf): ?>

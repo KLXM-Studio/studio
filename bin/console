@@ -1364,7 +1364,7 @@ switch ($cmd) {
         $siteFile = site()->isDefault() ? null : ROOT . '/config/sites/' . site()->key . '.php';
         if ($siteFile && is_file($siteFile)) copy($siteFile, "$tmp/site-config.php");
         echo cms_backup_pack($tmp, $outDir, $name, site()->mediaDir()) . "\n";
-        $rotate($outDir, site()->key, (int) $app->config->get('backup_keep', 14));
+        $rotate($outDir, site()->key, Core\Backup\Local::nightlyKeep((int) $app->config->get('backup_keep', 14)));
         break;
 
     case 'pool:backup':
@@ -1383,7 +1383,7 @@ switch ($cmd) {
             copy(Core\MediaPools::dir($pk) . '/pool.json', "$tmp/pool.json");
             file_put_contents("$tmp/manifest.json", json_encode(['pool' => $pk, 'created' => date('c'), 'core' => CMS_VERSION], JSON_PRETTY_PRINT));
             echo cms_backup_pack($tmp, $outDir, $name, Core\MediaPools::mediaDir($pk)) . "\n";
-            $rotate($outDir, 'pool-' . $pk, (int) (Core\Network\Network::install()['backup_keep'] ?? 14));
+            $rotate($outDir, 'pool-' . $pk, Core\Backup\Local::nightlyKeep());
         }
         if (!$keys) echo "Keine Pools vorhanden.\n";
         break;
@@ -2024,7 +2024,7 @@ switch ($cmd) {
             copy(Core\Data\Shared::dir($sk) . '/share.json', "$tmp/share.json");
             file_put_contents("$tmp/manifest.json", json_encode(['shared' => $sk, 'pool' => Core\Data\Shared::poolKey($sk), 'created' => date('c'), 'core' => CMS_VERSION], JSON_PRETTY_PRINT));
             echo cms_backup_pack($tmp, $outDir, $name) . "   (Bilder: php bin/console pool:backup " . Core\Data\Shared::poolKey($sk) . ")\n";
-            $rotate($outDir, 'shared-' . $sk, (int) (Core\Network\Network::install()['backup_keep'] ?? 14));
+            $rotate($outDir, 'shared-' . $sk, Core\Backup\Local::nightlyKeep());
         }
         if (!$keys) echo "Keine geteilten Tabellen vorhanden.\n";
         break;

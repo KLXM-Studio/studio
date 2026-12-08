@@ -32,7 +32,7 @@ final class OffsiteBackupController extends AdminController
     {
         $this->guard($r);
         $edit = (string) ($r->query['ziel'] ?? '');
-        return $this->view('system/sicherung', ['title' => __('Sicherung außer Haus'), 'targets' => Offsite::targets(), 'state' => Offsite::state(),
+        return $this->view('system/sicherung', ['title' => __('Sicherungen'), 'targets' => Offsite::targets(), 'state' => Offsite::state(),
             'edit' => $edit === 'neu' ? [] : (Offsite::targets()[$edit] ?? null), 'editId' => $edit, 'local' => Offsite::latestLocal(),
             'fingerprint' => Vault::hasKey() ? Vault::fingerprint() : null, 'key' => null, 'errors' => []]);
     }
@@ -45,7 +45,7 @@ final class OffsiteBackupController extends AdminController
         foreach (['enabled', 'insecure', 'code'] as $b) $in[$b] = !empty($r->post[$b]);
         [$newId, $err] = Offsite::save($id !== '' && isset(Offsite::targets()[$id]) ? $id : null, $in);
         if ($err) {
-            return $this->view('system/sicherung', ['title' => __('Sicherung außer Haus'), 'targets' => Offsite::targets(), 'state' => Offsite::state(),
+            return $this->view('system/sicherung', ['title' => __('Sicherungen'), 'targets' => Offsite::targets(), 'state' => Offsite::state(),
                 'edit' => $r->post, 'editId' => $id ?: 'neu', 'local' => Offsite::latestLocal(), 'fingerprint' => Vault::hasKey() ? Vault::fingerprint() : null,
                 'key' => null, 'errors' => $err], 422);
         }
@@ -84,7 +84,8 @@ final class OffsiteBackupController extends AdminController
     {
         $this->guard($r);
         \Core\Backup\Local::setKeep((int) $r->str('keep'));
-        return $this->back(self::BASE . '#bk-server', 'success', __('Gespeichert: je Art bleiben die neuesten {n}.', ['n' => \Core\Backup\Local::keep()]));
+        if ($r->str('nightly') !== '') \Core\Backup\Local::setNightlyKeep((int) $r->str('nightly'));
+        return $this->back(self::BASE . '#bk-server', 'success', __('Gespeichert: nächtlich je Website {nightly}, vor Änderungen je Art {n}.', ['n' => \Core\Backup\Local::keep(), 'nightly' => \Core\Backup\Local::nightlyKeep()]));
     }
 
     /** Jetzt aufräumen: ältere Sicherungen vor Änderungen löschen */
@@ -109,7 +110,7 @@ final class OffsiteBackupController extends AdminController
     public function key(Request $r): Response
     {
         $this->guard($r);
-        return $this->view('system/sicherung', ['title' => __('Sicherung außer Haus'), 'targets' => Offsite::targets(), 'state' => Offsite::state(),
+        return $this->view('system/sicherung', ['title' => __('Sicherungen'), 'targets' => Offsite::targets(), 'state' => Offsite::state(),
             'edit' => null, 'editId' => '', 'local' => Offsite::latestLocal(), 'fingerprint' => Vault::fingerprint(), 'key' => Vault::export(Vault::key()), 'errors' => []]);
     }
 }

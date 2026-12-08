@@ -34,7 +34,7 @@ if (!$netMoved && \Core\Permissions::installationAdmin()) $sub['meldungen'] = [u
 if (can('system.manage')) $sub['ueberwachung'] = [url('/admin/system/ueberwachung'), __('Überwachung'), 'heartbeat', ''];
 if (!$netMoved && can('system.manage') && \Core\Permissions::installationAdmin()) {
     $bkState = \Core\Backup\Offsite::state();
-    $sub['sicherung'] = [url('/admin/system/sicherung'), __('Sicherung außer Haus'), 'cloud-arrow-up', array_filter($bkState, fn($s) => !empty($s['error'])) ? __('Letzte Sicherung fehlgeschlagen') : ''];
+    $sub['sicherung'] = [url('/admin/system/sicherung'), __('Sicherungen'), 'cloud-arrow-up', array_filter($bkState, fn($s) => !empty($s['error'])) ? __('Letzte Sicherung fehlgeschlagen') : ''];
 }
 if (!$netMoved && \Core\KitPackages::canManage()) $sub['kits'] = [url('/admin/system/kits'), __('Kits'), 'package', ''];
 ?>

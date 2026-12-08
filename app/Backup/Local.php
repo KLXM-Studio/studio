@@ -14,7 +14,8 @@ namespace Core\Backup;
  *  - Sicherungen vor Änderungen („…-vor-{anlass}-{JJJJMMTT-HHMM}…“, z. B. vom Deploy: code-vor-…, site-vor-…-{datenbank}.sqlite,
  *    vendor-vor-…, ext-{name}-vor-…, composer.lock.vor-…): je Art (Präfix + Datenbank) bleiben die neuesten keep() Stück,
  *    ältere löscht prune() – nach jedem Deploy (php bin/console backup:prune) oder per Knopf in der Verwaltung.
- * Anzahl installationsweit in storage/backups/.keep.json (Verwaltung: System → Sicherung), Standard 10.
+ * Anzahl installationsweit in storage/backups/.keep.json (Verwaltung: System → Sicherungen), Standard 10; dort auch „nightly“ =
+ * Anzahl der nächtlichen Website-Sicherungen je Website/Pool/Tabelle (nightlyKeep(), sonst config 'backup_keep', Standard 14).
  */
 final class Local
 {
@@ -38,8 +39,27 @@ final class Local
 
     public static function setKeep(int $n): void
     {
+        self::writeKeep(['keep' => max(1, min(200, $n))]);
+    }
+
+    /** Wie viele nächtliche Sicherungen je Website, Pool bzw. geteilte Tabelle bleiben (site:backup, pool:backup, shared:backup); 0 = alle */
+    public static function nightlyKeep(?int $fallback = null): int
+    {
+        $j = json_decode((string) @file_get_contents(self::dir() . '/' . self::KEEP_FILE), true);
+        $n = is_array($j) && isset($j['nightly']) ? $j['nightly'] : ($fallback ?? \Core\Network\Network::install()['backup_keep'] ?? 14);
+        return max(0, min(365, (int) $n));
+    }
+
+    public static function setNightlyKeep(int $n): void
+    {
+        self::writeKeep(['nightly' => max(0, min(365, $n))]);
+    }
+
+    private static function writeKeep(array $set): void
+    {
         if (!is_dir(self::dir())) @mkdir(self::dir(), 0750, true);
-        file_put_contents(self::dir() . '/' . self::KEEP_FILE, json_encode(['keep' => max(1, min(200, $n))]));
+        $j = json_decode((string) @file_get_contents(self::dir() . '/' . self::KEEP_FILE), true);
+        file_put_contents(self::dir() . '/' . self::KEEP_FILE, json_encode(array_replace(is_array($j) ? $j : [], $set)));
     }
 
     /** Art einer Datei: ['kind' => 'before'|'site'|'other', 'group' => Schlüssel der Gruppe] */
@@ -92,19 +112,22 @@ final class Local
     }
 
     /**
-     * Sicherungen vor Änderungen aufräumen: je Gruppe die neuesten $keep behalten. $dry: nur zurückgeben, was gelöscht würde.
+     * Aufräumen: Sicherungen vor Änderungen je Gruppe die neuesten $keep, nächtliche Sicherungen je Website/Pool/Tabelle die neuesten
+     * nightlyKeep() (0 = keine löschen). $dry: nur zurückgeben, was gelöscht würde.
      * @return array{files: list<string>, bytes: int}
      */
     public static function prune(?int $keep = null, bool $dry = false): array
     {
         $keep = max(1, $keep ?? self::keep());
+        $nightly = self::nightlyKeep();
         $seen = [];
         $del = [];
         $bytes = 0;
         foreach (self::files() as $f) {   // neueste zuerst
-            if ($f['kind'] !== 'before') continue;
+            $max = match ($f['kind']) { 'before' => $keep, 'site' => $nightly, default => 0 };
+            if ($max < 1) continue;
             $seen[$f['group']] = ($seen[$f['group']] ?? 0) + 1;
-            if ($seen[$f['group']] <= $keep) continue;
+            if ($seen[$f['group']] <= $max) continue;
             $del[] = $f['name'];
             $bytes += $f['size'];
             if (!$dry) @unlink(self::dir() . '/' . $f['name']);
