@@ -227,6 +227,7 @@ final class Tickets
             . __('Kategorie') . ': ' . Support::categoryLabel($issue['category']) . ' · ' . __('Priorität') . ': ' . Support::priorityLabel($issue['priority']) . "\n"
             . __('Von') . ': ' . $issue['reporter_name'] . "\n\n" . Markdown::plain($issue['body'], 1200) . "\n\n"
             . Support::urlOn(\Core\Network\Network::siteKey(), '/admin/support/meldung/' . $id));
+        PushNotify::send(array_column(Support::staff(), 'user_key'), PushNotify::TEAM, ['id' => $id, 'kind' => 'new', 'title' => (string) $issue['title'], 'body' => (string) $issue['body']]);
         return ['id' => $id, 'errors' => $errors];
     }
 
@@ -299,12 +300,16 @@ final class Tickets
                 : array_merge((array) app()->config->get('support_notify', []), array_column(array_filter(Support::staff(), fn($s) => (int) $s['notify'] === 1), 'email'));
             Support::mail($to, __('Neue Rückmeldung zu Support-Meldung #{id}: {title}', ['id' => $id, 'title' => $issue['title']]),
                 Markdown::plain($body, 1200) . "\n\n" . Support::urlOn(\Core\Network\Network::siteKey(), '/admin/support/meldung/' . $id));
+            $keys = $issue['assignee_key'] ? [(string) $issue['assignee_key']] : array_column(Support::staff(), 'user_key');
+            PushNotify::send($keys, PushNotify::TEAM, ['id' => $id, 'kind' => 'feedback', 'title' => (string) $issue['title'], 'body' => $body]);
             return;
         }
         $text = ($status !== null ? __('Neuer Status: {status}', ['status' => Support::statusLabel($status)]) . "\n\n" : '')
             . ($body !== '' ? Markdown::plain($body, 1500) . "\n\n" : '')
             . Support::urlOn((string) $issue['site'], '/admin/support/meldung/' . $id);
         Support::mail([(string) $issue['reporter_email']], __('Antwort vom Support zu Ihrer Meldung #{id}: {title}', ['id' => $id, 'title' => $issue['title']]), $text);
+        PushNotify::send([(string) $issue['reporter_key']], PushNotify::REPLY,
+            ['id' => $id, 'kind' => $body !== '' ? 'reply' : 'status', 'status' => $status, 'title' => (string) $issue['title'], 'body' => $body]);
     }
 
     /** Verlauf (Antworten, Notizen, Statuswechsel). Interne Einträge nur fürs Team. */

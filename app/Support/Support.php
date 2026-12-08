@@ -90,6 +90,9 @@ final class Support
             'votes' => "target VARCHAR(1) NOT NULL, target_id INT NOT NULL, user_key VARCHAR(80) NOT NULL, value INT NOT NULL DEFAULT 1, created_at VARCHAR(25),
                 PRIMARY KEY (target, target_id, user_key)",
             'mail_log' => "id $pk, to_addr TEXT, subject TEXT, status TEXT, site VARCHAR(40), created_at VARCHAR(25) NOT NULL",
+            // Push an Personen anderer Websites: Zustellung übernimmt push:send der Ziel-Website (PushNotify::relay)
+            'push_relay' => "id $pk, site VARCHAR(40) NOT NULL, user_id INT NOT NULL, event VARCHAR(40) NOT NULL, data_json TEXT NOT NULL,
+                created_at VARCHAR(25) NOT NULL",
         ];
         foreach ($tables as $name => $cols) {
             $db->pdo->exec("CREATE TABLE IF NOT EXISTS $name ($cols)");

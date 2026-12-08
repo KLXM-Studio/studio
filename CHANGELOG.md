@@ -10,6 +10,13 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Push: Support-Meldungen
+
+- Unter Konto → Benachrichtigungen gibt es „Antworten auf Ihre Support-Meldungen“ (Antwort oder neuer Status des Teams) und
+  fürs Support-Team „Support-Meldungen fürs Team“ (neue Meldungen und Rückmeldungen; bei Zuweisung nur die zuständige Person).
+- Personen auf anderen Websites des Netzwerks erhalten die Mitteilung über die zentrale Support-Datenbank beim nächsten
+  `push:send` ihrer Website.
+
 ### Push: Mitteilungen kommen auf iPhone und iPad sofort an
 
 - Mitteilungen an Besucher (neue Einträge, auch zeitgesteuert veröffentlichte) und von Hand verschickte gehen jetzt mit der

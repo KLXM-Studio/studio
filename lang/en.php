@@ -10788,4 +10788,12 @@ return [
     '{date} – folgt dem Feld „{field}“' => '{date} – follows the field “{field}”',
     '– von Hand (Zeitplan je Eintrag) –' => '– manually (schedule per entry) –',
     '„Online ab“ ist immer das Datum im Feld „{field}“. Steht der Status auf „Online“, erscheint der Eintrag an diesem Tag von selbst; vorher ist er auf der Website nicht zu sehen.' => '“Online from” is always the date in the field “{field}”. If the status is “Online”, the entry appears on that day by itself; before that it is not visible on the website.',
+    'Antwort vom Support zu Ihrer Meldung #{id}' => 'Support replied to your report #{id}',
+    'Antworten auf Ihre Support-Meldungen' => 'Replies to your support reports',
+    'Neue Meldungen und Rückmeldungen der meldenden Personen – nur für das Support-Team (bei Zuweisung nur die zuständige Person).' => 'New reports and replies from reporters – support team only (if assigned, only the person in charge).',
+    'Neue Support-Meldung #{id}' => 'New support report #{id}',
+    'Rückmeldung zu Support-Meldung #{id}' => 'Reply to support report #{id}',
+    'Support-Meldung #{id}: {status}' => 'Support report #{id}: {status}',
+    'Support-Meldungen fürs Team' => 'Support reports for the team',
+    'Wenn das Support-Team auf Ihre Meldung antwortet oder ihren Status ändert.' => 'When the support team replies to your report or changes its status.',
 ];

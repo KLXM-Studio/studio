@@ -10,6 +10,7 @@
   <ul>
     <li><b>Anfragen</b> kommen ohne Inhalt – die Mitteilung sagt nur, in welchem Eingang etwas angekommen ist. Lesen können Sie Anfragen weiterhin nur in der Verwaltung.</li>
     <li><b>Chat:</b> Direktnachrichten und Erwähnungen (@Name). Solange die Verwaltung in einem sichtbaren Fenster offen ist, kommt keine zusätzliche Mitteilung – der Chat zeigt dann seine eigenen Hinweise (Glocke im Chat).</li>
+    <li><b>Support:</b> Antworten des Support-Teams und neue Status Ihrer Meldungen. Wer zum Support-Team gehört, kann sich zusätzlich über neue Meldungen und Rückmeldungen benachrichtigen lassen (bei einer zugewiesenen Meldung nur die zuständige Person).</li>
     <li><b>Erweiterungen</b> können eigene Anlässe ergänzen, z. B. neues Feedback; sie erscheinen in derselben Liste.</li>
     <li><b>iPhone und iPad:</b> Mitteilungen gibt es dort nur in der installierten Web-App: in Safari <b>Teilen → „Zum Home-Bildschirm“</b>, die Website vom Home-Bildschirm öffnen, dann wie oben einschalten.</li>
     <li><b>Kommt nichts an?</b> Steht unter dem Schalter „im Browser blockiert“, erlauben Sie Mitteilungen in den Website-Einstellungen des Browsers (Schloss-Symbol neben der Adresse) und laden die Seite neu. Auch der Fokus- bzw. „Nicht stören“-Modus des Geräts kann Mitteilungen zurückhalten. Im privaten Fenster funktionieren Push-Mitteilungen nicht.</li>

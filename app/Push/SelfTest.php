@@ -41,6 +41,7 @@ final class SelfTest
             self::endpoints();
             self::payload();
             self::events();
+        self::support();
             self::topics();
             self::serviceWorker();
             self::database();
@@ -183,6 +184,30 @@ final class SelfTest
         $big = Push::payload(['title' => str_repeat('T', 500), 'body' => str_repeat('ü', 5000), 'url' => '/x']);
         self::eq('Inhalt: passt in eine Nachricht', strlen((string) json_encode($big, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) <= WebPush::MAX_PAYLOAD, true);
         self::eq('Inhalt: ohne Titel → Name der Website', Push::payload(['body' => 'x'])['title'] !== '', true);
+    }
+
+    /** Support-Meldungen: Ereignisse, Inhalt, Weitergabe an andere Websites (push_relay) */
+    private static function support(): void
+    {
+        $ev = Push::events();
+        self::eq('Support: Ereignisse mit Recht', [$ev['support.reply']['perm'] ?? null, $ev['support.team']['perm'] ?? null], ['support.report', 'support.manage']);
+        $p = \Core\Support\PushNotify::payload(['id' => 7, 'kind' => 'status', 'status' => 'geloest', 'title' => 'Betreff', 'body' => '']);
+        self::eq('Support: Inhalt Status', [str_contains($p['title'], '#7'), $p['body'], $p['url'], $p['tag']], [true, 'Betreff', '/admin/support/meldung/7', 'sup-7']);
+        self::eq('Support: Inhalt Antwort mit Textanfang', \Core\Support\PushNotify::payload(['id' => 7, 'kind' => 'reply', 'title' => 'B', 'body' => 'Text'])['body'], 'B – Text');
+        $db = \Core\Support\Support::db();
+        $other = 'qa-andere-' . bin2hex(random_bytes(3));
+        try {
+            \Core\Support\PushNotify::send([$other . ':5', 'kaputt', $other . ':5'], \Core\Support\PushNotify::REPLY, ['id' => 9, 'kind' => 'reply', 'title' => 'T', 'body' => '**fett**']);
+            $rows = $db->fetchAll('SELECT * FROM push_relay WHERE site = ?', [$other]);
+            self::eq('Support: andere Website → vorgemerkt (einmal, Markdown entfernt)', [count($rows), (int) ($rows[0]['user_id'] ?? 0), json_decode((string) ($rows[0]['data_json'] ?? '{}'), true)['body'] ?? null], [1, 5, 'fett']);
+            $db->insert('push_relay', ['site' => site()->key, 'user_id' => 999999, 'event' => 'support.reply', 'data_json' => '{"id":1,"kind":"reply","title":"x"}', 'created_at' => now()]);
+            $db->insert('push_relay', ['site' => $other, 'user_id' => 6, 'event' => 'support.reply', 'data_json' => '{}', 'created_at' => date('Y-m-d H:i:s', time() - 3 * 86400)]);
+            \Core\Support\PushNotify::relay();
+            self::eq('Support: eigene Website zugestellt, alte verfallen, fremde bleiben', [(int) $db->fetchValue('SELECT COUNT(*) FROM push_relay WHERE site = ?', [site()->key]),
+                (int) $db->fetchValue('SELECT COUNT(*) FROM push_relay WHERE site = ?', [$other])], [0, 1]);
+        } finally {
+            $db->query('DELETE FROM push_relay WHERE site = ?', [$other]);
+        }
     }
 
     private static function events(): void

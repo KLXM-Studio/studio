@@ -24,7 +24,7 @@
     <li><b>Dringend</b> nur wählen, wenn die Website nicht erreichbar ist, Formulare nicht ankommen oder etwas Wichtiges falsch online ist.</li>
     <li>Vor dem Senden sehen Sie, welche <b>technischen Angaben</b> mitgehen (Website, aktuelle Seite, Browser, Fenstergröße, CMS-Version, Kit, Ihre Rolle). Mit dem Häkchen „Technische Angaben mitsenden“ können Sie das abwählen.</li>
   </ol>
-  <p>Unter <b>Support › Meine Meldungen</b> sehen Sie alle Ihre Meldungen mit Status: <b>Neu</b> → <b>In Arbeit</b> → <b>Wartet auf Rückmeldung</b> → <b>Gelöst</b> → <b>Geschlossen</b>. Antwortet das Support-Team, bekommen Sie eine E-Mail, und in der Seitenleiste erscheint eine Zahl an „Support“. Wartet das Team auf Sie, antworten Sie einfach in der Meldung. Hat sich etwas erledigt, klicken Sie auf <b>Problem ist gelöst</b>.</p>
+  <p>Unter <b>Support › Meine Meldungen</b> sehen Sie alle Ihre Meldungen mit Status: <b>Neu</b> → <b>In Arbeit</b> → <b>Wartet auf Rückmeldung</b> → <b>Gelöst</b> → <b>Geschlossen</b>. Antwortet das Support-Team, bekommen Sie eine E-Mail – auf Wunsch auch eine Push-Mitteilung aufs Telefon (Konto → Benachrichtigungen, „Antworten auf Ihre Support-Meldungen“) –, und in der Seitenleiste erscheint eine Zahl an „Support“. Wartet das Team auf Sie, antworten Sie einfach in der Meldung. Hat sich etwas erledigt, klicken Sie auf <b>Problem ist gelöst</b>.</p>
   <h3>Fragen &amp; Antworten</h3>
   <ul>
     <li><b>Frage stellen</b> (Support › Fragen &amp; Antworten): Titel als kurze Frage, Details, passende Tags. Sichtbar für alle Websites dieser Installation oder nur für Ihre Website.</li>

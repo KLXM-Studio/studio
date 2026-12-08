@@ -52,6 +52,7 @@ final class Console
             return 1;
         }
         Push::cronBeat();   // Herzschlag: Cron läuft (auch wenn nichts zu senden ist)
+        \Core\Support\PushNotify::relay();   // Support-Mitteilungen anderer Websites dieses Netzwerks
         $limit = 2000;
         foreach ($args as $a) if (preg_match('~^--limit=(\d+)$~', $a, $m)) $limit = max(1, (int) $m[1]);
         $st = Push::process($limit, 50.0);

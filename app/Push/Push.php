@@ -315,6 +315,10 @@ final class Push
                 'perm' => null, 'feature' => self::FEATURE, 'default' => true, 'owner' => 'core'],
             'tasks.assigned' => ['label' => __('Aufgaben für Sie'), 'help' => __('Eine Aufgabe wurde Ihnen oder Ihrer Rolle zugewiesen bzw. ist bald fällig.'),
                 'perm' => null, 'feature' => null, 'default' => true, 'owner' => 'core'],
+            'support.reply' => ['label' => __('Antworten auf Ihre Support-Meldungen'), 'help' => __('Wenn das Support-Team auf Ihre Meldung antwortet oder ihren Status ändert.'),
+                'perm' => 'support.report', 'feature' => 'support', 'default' => true, 'owner' => 'core'],
+            'support.team' => ['label' => __('Support-Meldungen fürs Team'), 'help' => __('Neue Meldungen und Rückmeldungen der meldenden Personen – nur für das Support-Team (bei Zuweisung nur die zuständige Person).'),
+                'perm' => 'support.manage', 'feature' => 'support', 'default' => true, 'owner' => 'core'],
             'review.pending' => ['label' => __('Einreichungen zur Freigabe'), 'help' => __('Änderungen über API, MCP oder KI warten unter „Eingereicht“ auf Ihre Prüfung.'),
                 'perm' => 'review.manage', 'feature' => 'review', 'default' => true, 'owner' => 'core'],
         ] + self::$extra;
