@@ -126,6 +126,8 @@ final class Drafts
                     'by_id' => $c && $c['user_id'] !== null ? (int) $c['user_id'] : null,
                     'origin' => $external ? ['source', __('Externe Quelle')] : ($c ? self::originFromLog($c) : null),
                     'edit' => '/admin/data/' . $t['handle'] . '/' . $id,
+                    // Detailseite: Angemeldete sehen dort auch den Entwurf (SiteController, Entries::bySlug ohne „nur veröffentlicht“)
+                    'view' => Entries::url($t, $e),
                     'can_publish' => can('data.publish', $t['handle']),
                     'can_discard' => can('data.delete', $t['handle']) && !$external,
                 ], $notes, $users, $uid);

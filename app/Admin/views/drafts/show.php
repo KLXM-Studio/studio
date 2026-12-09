@@ -17,7 +17,10 @@ $isNew = $i['state'] !== 'changed';
     <p class="rv-head__sum"><span class="dr-st dr-st--<?= e($i['state']) ?>"><?= e(Drafts::stateLabel($i['state'])) ?></span>
       <?php if ($i['stale']): ?><span class="dr-st dr-st--stale"><?= e(__('vergessen?')) ?></span><?php endif; ?>
       <?php if ($i['origin_label'] !== ''): ?><span class="rv-ch rv-ch--<?= e($i['origin_key']) ?>"><?= e($i['origin_label']) ?></span><?php endif; ?></p></div>
-  <a class="adm-btn adm-btn--small" href="<?= e(url($i['edit'])) ?>"><?= e($i['type'] === 'page' ? __('Im Editor öffnen') : __('Bearbeiten')) ?></a>
+  <div class="adm-head__actions">
+    <?php if (!empty($i['view'])): ?><a class="adm-btn adm-btn--small adm-btn--ghost" href="<?= e($i['view']) ?>" target="_blank" rel="noopener"><?= e(__('Auf der Website ansehen')) ?> ↗</a><?php endif; ?>
+    <a class="adm-btn adm-btn--small" href="<?= e(url($i['edit'])) ?>"><?= e($i['type'] === 'page' ? __('Im Editor öffnen') : __('Bearbeiten')) ?></a>
+  </div>
 </header>
 
 <div class="rv-layout">

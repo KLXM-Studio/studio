@@ -10,6 +10,11 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Entwürfe: Einträge auf der Website ansehen
+
+- In der Entwurfs-Übersicht hat ein Eintrag mit Detailseite jetzt den Knopf „Auf der Website ansehen“. Er öffnet die echte
+  Detailseite des Entwurfs, die Angemeldete schon vor dem Veröffentlichen sehen (`Core\Review\Drafts`, Schlüssel `view`).
+
 ### Sicherungen: Anzahl der nächtlichen Sicherungen in der Verwaltung
 
 - System → „Sicherungen“ (bisher „Sicherung außer Haus“) stellt jetzt auch ein, wie viele nächtliche Sicherungen je Website,

@@ -11,6 +11,7 @@
   <table class="doc-table">
     <tr><th>Aktion</th><th>So geht’s</th></tr>
     <tr><td>Im Editor öffnen / Bearbeiten</td><td>Seiten öffnen sich auf der Website im Bearbeiten-Modus, Einträge im Formular.</td></tr>
+    <tr><td>Auf der Website ansehen</td><td>Nur bei Einträgen mit Detailseite: öffnet die echte Detailseite des Entwurfs. Angemeldete sehen sie schon vor dem Veröffentlichen, Besucher noch nicht.</td></tr>
     <tr><td>Unterschiede</td><td>Vergleicht den Entwurf blockweise mit der veröffentlichten Fassung – gestrichene Wörter durchgestrichen, neue unterstrichen. Bei neuen Seiten und Einträgen steht der vollständige Inhalt da.</td></tr>
     <tr><td>Veröffentlichen</td><td>Wie im Editor bzw. in der Datentabelle – mit denselben Rechten. Seiten mit Platzhaltern „[bitte ergänzen: …]“ werden nicht veröffentlicht.</td></tr>
     <tr><td>Verwerfen</td><td><b>Seite:</b> zurück zur veröffentlichten Fassung; der verworfene Entwurf bleibt unter „Versionen“ der Seite erhalten und lässt sich wiederherstellen. <b>Eintrag:</b> wird gelöscht (Recht „Einträge löschen“) und 90 Tage lang unter <b>Zuletzt verworfen</b> gesichert – „Wiederherstellen“ legt ihn wieder als Entwurf an. Neue, nie veröffentlichte Seiten löschen Sie unter „Seiten“.</td></tr>
