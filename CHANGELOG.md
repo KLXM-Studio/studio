@@ -10,6 +10,16 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### PHP 8.5 und 8.6
+
+- Getestet mit PHP 8.4, 8.5 und 8.6 (alle Selbsttests und ein Seiten-Rundgang über die Testsites ohne Fehler oder Deprecation-Meldung);
+  die CI prüft jetzt auch 8.6. Mindestversion bleibt PHP 8.4.1, empfohlen ist 8.5.
+- Seit PHP 8.5 veraltete Aufrufe ersetzt: `$http_response_header` beim Web-Push-Versand ohne curl (jetzt
+  `http_get_last_response_headers()`), `curl_close()` beim Netzwerk-Abgleich der Medien.
+- Live-Websites (`environment` `production` ohne `debug`) schreiben keine Deprecation-Meldungen mehr ins Fehlerprotokoll – neue
+  PHP-Versionen melden veraltete Aufrufe in Bibliotheken sonst bei jedem Aufruf. Entwicklung und staging sehen weiter alles.
+- Health: PHP 8.6 in der Tabelle der Sicherheitsupdates (bis 31.12.2030).
+
 ### Entwürfe: Einträge auf der Website ansehen
 
 - In der Entwurfs-Übersicht hat ein Eintrag mit Detailseite jetzt den Knopf „Auf der Website ansehen“. Er öffnet die echte

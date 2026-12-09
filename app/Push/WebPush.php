@@ -296,7 +296,8 @@ final class WebPush
             $resp = @file_get_contents($r['url'], false, $ctx);
             $code = 0;
             $retry = null;
-            foreach ((array) ($http_response_header ?? []) as $h) {
+            // PHP 8.5: $http_response_header ist veraltet – Kopfzeilen der letzten Antwort über die Funktion (ab PHP 8.4)
+            foreach (http_get_last_response_headers() ?? [] as $h) {
                 if (preg_match('~^HTTP/\S+\s+(\d+)~', $h, $m)) $code = (int) $m[1];
                 if (preg_match('~^retry-after:\s*(\d+)~i', $h, $m)) $retry = (int) $m[1];
             }

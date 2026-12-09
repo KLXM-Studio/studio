@@ -37,7 +37,7 @@ Aktuelle Version: siehe `CMS_VERSION` in `app/bootstrap.php` (derzeit 1.0.0) · 
 
 ## Anforderungen
 
-- **PHP ≥ 8.4.1** (FPM; getestet mit 8.4 und 8.5) mit `pdo_sqlite` (SQLite ≥ 3.35), `sodium`, `gd`, `mbstring`, `dom`, `fileinfo`, `intl`, `phar`, `zlib`;
+- **PHP ≥ 8.4.1** (FPM; getestet mit 8.4, 8.5 und 8.6, empfohlen 8.5) mit `pdo_sqlite` (SQLite ≥ 3.35), `sodium`, `gd`, `mbstring`, `dom`, `fileinfo`, `intl`, `phar`, `zlib`;
   optional `curl`, `exif`, `pdo_mysql`. `proc_open` für Hintergrundprozesse (Sicherungen aus der Netzwerk-Übersicht, KI-Aufträge).
 - Apache oder nginx mit Front-Controller, HTTPS.
 - Datenbank: SQLite (Standard) oder MySQL/MariaDB je Website.

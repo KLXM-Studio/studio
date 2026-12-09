@@ -55,7 +55,10 @@ $config = Config::load(ROOT . '/config', $siteKey);
 date_default_timezone_set($config->get('timezone', 'Europe/Berlin'));
 mb_internal_encoding('UTF-8');
 
-error_reporting(E_ALL);
+// Live (production) ohne Deprecation-Meldungen: neue PHP-Versionen melden veraltete Aufrufe in Bibliotheken bei jedem Aufruf
+// und füllen sonst das Fehlerprotokoll; Entwicklung, staging und 'debug' sehen weiter alles (E_ALL)
+$quietDeprecations = (string) $config->get('environment', 'production') === 'production' && !$config->get('debug');
+error_reporting($quietDeprecations ? E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED : E_ALL);
 ini_set('display_errors', $config->get('debug') ? '1' : '0');
 ini_set('log_errors', '1');
 ini_set('error_log', ROOT . '/storage/logs/php-error.log');

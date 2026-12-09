@@ -161,7 +161,6 @@ final class MediaPools
                 CURLOPT_HTTPHEADER => ['Accept: application/json'], CURLOPT_USERAGENT => 'KLXM-Studio-Network']);
             $body = curl_exec($ch);
             $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-            curl_close($ch);
             return $code === 200 && is_string($body) ? (json_decode($body, true) ?: null) : null;
         }
         $body = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'header' => "Accept: application/json\r\n", 'ignore_errors' => true]]));  // nosemgrep: klxm-http-only-core-fetch – wie oben, Rückfall ohne curl
