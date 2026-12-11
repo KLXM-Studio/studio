@@ -7,9 +7,9 @@
  */
 :root{
   --ncss-border-width:1px;--ncss-focus-ring-width:2px;
-  --ncss-font-size-sm:.875rem;--ncss-font-size-md:1.125rem;--ncss-font-weight-medium:500;--ncss-font-weight-semibold:600;
+  --ncss-font-size-sm:.875rem;--ncss-font-size-base:1rem;--ncss-font-size-md:1.125rem;--ncss-font-weight-medium:500;--ncss-font-weight-semibold:600;
   --ncss-space-3xs:.25rem;--ncss-space-2xs:.5rem;--ncss-space-xs:.75rem;--ncss-space-sm:1rem;
-  --ncss-radius-sm:calc(var(--f-radius) * .5);--ncss-radius-lg:calc(var(--f-radius) * 1.5);--ncss-radius-full:999px;
+  --ncss-radius-sm:calc(var(--f-radius) * .5);--ncss-radius-md:var(--f-radius);--ncss-radius-lg:calc(var(--f-radius) * 1.5);--ncss-radius-full:999px;
   --ncss-shadow-lg:0 18px 48px -16px var(--f-sh2),0 2px 6px var(--f-sh1);
   --ncss-motion-duration-fast:100ms;--ncss-motion-easing:cubic-bezier(.4,0,.2,1);
   /* Farben der Seite – nicht des (ggf. farbigen) Kopfs, der --f-… für sich neu setzt: die Kopien werden hier aufgelöst und erben */

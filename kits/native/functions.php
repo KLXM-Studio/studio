@@ -84,7 +84,7 @@ function native_prefs_element(string $class): string
         $list = explode(' ', html_entity_decode($m[1]));
         $at = array_search('text', $list, true);
         array_splice($list, $at === false ? count($list) : (int) $at + 1, 0, ['font']);
-        return ' settings="' . e(implode(' ', $list)) . '" data-label-font="' . e(lt('Schrift')) . '" data-label-fontdefault="' . e(lt('Standard')) . '"';
+        return ' settings="' . e(implode(' ', $list)) . '" data-label-font="' . e(lt('Schrift')) . '" data-label-font-default="' . e(lt('Standard')) . '"';
     }, $html, 1);
 }
 

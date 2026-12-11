@@ -10,6 +10,14 @@ Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer
 oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
 die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
+### Kits fluid und native: Darstellungs-Knopf mit Profilen (NativeCSS 1.7.0)
+
+- Der Darstellungs-Knopf für Besucher (Design → „Darstellungs-Knopf für Besucher“) nutzt jetzt `<ncss-preferences>` aus NativeCSS
+  1.7.0: zuerst ein Profil („Wie mein Gerät“, „Besser sehen“, „Leichter lesen“, „Ruhige Seite“, „Mit Tastatur“), darunter
+  „Selbst einstellen“ mit den Einzelwerten in den Gruppen Farbe, Text und Bedienung; kompakteres Bedienfeld. Alle Texte in Sie-Form
+  (Deutsch) bzw. Englisch über `lt()`; die Text-Schlüssel folgen NativeCSS (`data-label-motion-hint`, `data-label-font-default` …).
+- Kit native: NativeCSS 1.7.0 (`kits/native/vendor/ncss`, an den übernommenen Dateien ändert sich nichts).
+
 ### PHP 8.5 und 8.6
 
 - Getestet mit PHP 8.4, 8.5 und 8.6 (alle Selbsttests und ein Seiten-Rundgang über die Testsites ohne Fehler oder Deprecation-Meldung);

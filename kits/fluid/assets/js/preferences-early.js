@@ -1,5 +1,5 @@
-/* Kit „fluid“ – Darstellungs-Knopf für Besucher (Design → „Darstellungs-Knopf für Besucher“): unverändert aus NativeCSS 1.1.0
- * (8bb3e3f, MIT, Thomas Skerbis / KLXM Crossmedia) – nur geladen, wenn eingeschaltet. Anpassung an fluid: css/prefs.css, js/prefs-theme.js. */
+/* Kit „fluid“ – Darstellungs-Knopf für Besucher (Design → „Darstellungs-Knopf für Besucher“): unverändert aus NativeCSS 1.7.0
+ * (53733f5, MIT, Thomas Skerbis / KLXM Crossmedia) – nur geladen, wenn eingeschaltet. Anpassung an fluid: css/prefs.css, js/prefs-theme.js. */
 /**
  * ncss - Darstellungs-Einstellungen, früher Teil: setzt gespeicherte Besucher-Einstellungen
  * (<ncss-preferences>, js/preferences.js) als Attribute am <html>, BEVOR die Seite gezeichnet

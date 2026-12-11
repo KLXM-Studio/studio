@@ -645,20 +645,32 @@ function fluid_prefs_on(): bool
 
 /**
  * Darstellungs-Knopf für Besucher: <ncss-preferences> von NativeCSS (js/preferences.js baut Knopf und Bedienfeld) mit den Texten
- * der Website (lt(), Sie-Form) – Farbschema nur mit „Dunkles Farbschema“ und ohne Hell/Dunkel-Schalter. '' wenn aus.
+ * der Website (lt(), Sie-Form), ab NativeCSS 1.7 mit Profilen (Standard) – Farbschema nur mit „Dunkles Farbschema“ und ohne
+ * Hell/Dunkel-Schalter. '' wenn aus.
  */
 function fluid_prefs(string $class = ''): string
 {
     if (!fluid_prefs_on()) return '';
     $settings = array_filter([design('dark') && !fluid_scheme_toggle() ? 'theme' : '', 'contrast', 'motion', 'text', 'spacing', 'links', 'focus']);
+    // Schlüssel wie in NativeCSS (camelCase als kebab-case: profilesTitle → data-label-profiles-title); Texte in Sie-Form über lt()
     $labels = ['button' => lt('Darstellung'), 'title' => lt('Darstellung anpassen'),
         'intro' => lt('Passen Sie die Darstellung an Ihre Bedürfnisse an. Solange Sie nichts ändern, gelten die Einstellungen Ihres Geräts.'),
         'system' => lt('System'), 'theme' => lt('Farbschema'), 'light' => lt('Hell'), 'dark' => lt('Dunkel'), 'contrast' => lt('Kontrast'),
         'normal' => lt('Normal'), 'more' => lt('Erhöht'), 'motion' => lt('Bewegung'), 'reduce' => lt('Reduziert'), 'full' => lt('Voll'),
-        'motionhint' => lt('Ihr Gerät wünscht reduzierte Bewegung – „Voll“ hebt das nur für diese Website auf.'), 'text' => lt('Schriftgröße'),
+        'motion-hint' => lt('Ihr Gerät wünscht reduzierte Bewegung – „Voll“ hebt das nur für diese Website auf.'), 'text' => lt('Schriftgröße'),
         'spacing' => lt('Größere Text- und Zeilenabstände'), 'links' => lt('Links immer unterstreichen'), 'focus' => lt('Fokus-Rahmen verstärken'),
-        'reset' => lt('Zurücksetzen'), 'resetdone' => lt('Alle Einstellungen zurückgesetzt, es gilt Ihr Gerät.'), 'on' => lt('an'), 'off' => lt('aus'),
-        'close' => lt('Schließen')];
+        'reset' => lt('Zurücksetzen'), 'reset-done' => lt('Alle Einstellungen zurückgesetzt, es gilt Ihr Gerät.'), 'on' => lt('an'), 'off' => lt('aus'),
+        'close' => lt('Schließen'),
+        // Profile (NativeCSS ab 1.7): erst das Bedürfnis, darunter „Selbst einstellen“ mit den Einzelwerten in drei Gruppen
+        'profiles-title' => lt('Wie lesen Sie am besten?'),
+        'profiles-intro' => lt('Wählen Sie ein Profil – Sie können alles jederzeit ändern. Ohne Wahl gelten die Einstellungen Ihres Geräts.'),
+        'profile' => lt('Profil'), 'profile-device' => lt('Wie mein Gerät'), 'profile-see' => lt('Besser sehen'), 'profile-read' => lt('Leichter lesen'),
+        'profile-calm' => lt('Ruhige Seite'), 'profile-keyboard' => lt('Mit Tastatur'), 'profile-device-info' => lt('Farbe, Kontrast und Bewegung vom System'),
+        'adjusted' => lt('angepasst'), 'custom' => lt('Selbst einstellen'), 'change-profile' => lt('Profil wechseln'),
+        'group-color' => lt('Farbe'), 'group-text' => lt('Text'), 'group-control' => lt('Bedienung'),
+        'text-short' => lt('Größe'), 'theme-short' => lt('Schema'), 'reset-all' => lt('Alles zurücksetzen'),
+        'info-contrast' => lt('Kontrast erhöht'), 'info-motion' => lt('Bewegung reduziert'), 'info-spacing' => lt('größere Abstände'),
+        'info-links' => lt('Links unterstrichen'), 'info-focus' => lt('Fokus-Rahmen verstärkt')];
     $attrs = '';
     foreach ($labels as $k => $v) $attrs .= ' data-label-' . $k . '="' . e($v) . '"';
     return '<ncss-preferences class="f-prefs' . ($class !== '' ? ' ' . e($class) : '') . '" settings="' . e(implode(' ', $settings)) . '"' . $attrs . '></ncss-preferences>';
