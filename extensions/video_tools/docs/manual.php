@@ -22,7 +22,7 @@
   <ol class="doc-steps">
     <li>Video auswählen → <b>Schneiden …</b>.</li>
     <li>Mit der Leiste unter dem Video zur gewünschten Stelle spulen und <b>Anfang setzen</b> (<kbd>I</kbd>) bzw. <b>Ende setzen</b> (<kbd>O</kbd>) – oder die Zeiten eintippen (z. B. <code>1:02.5</code>). <b>Bereich testen</b> spielt nur den Ausschnitt, <b>Schleife</b> wiederholt ihn.</li>
-    <li><b>Ausschnitt hinzufügen</b> – so entstehen auch <b>mehrere Ausschnitte</b> aus einem Video.</li>
+    <li><b>Ausschnitt erstellen</b> – der gesetzte Bereich wird direkt geschnitten. Für <b>mehrere Ausschnitte</b> aus einem Video jeden Bereich mit <b>Ausschnitt hinzufügen</b> sammeln und dann alle zusammen erstellen.</li>
     <li><b>Verlustfrei (schnell)</b> schneidet ohne Qualitätsverlust, beginnt aber am letzten Schlüsselbild (Keyframe) vor dem Anfang – der Hinweis unter den Zeiten sagt, wie viel früher. <b>Präzise</b> schneidet bildgenau und dauert länger.</li>
     <li>Jeder Ausschnitt wird eine neue Datei „… (Ausschnitt 00:12–00:34)“. <b>Untertitel werden passend zugeschnitten und verschoben.</b> Das Original bleibt unverändert.</li>
   </ol>

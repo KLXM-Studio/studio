@@ -395,8 +395,8 @@
             <button type="button" class="vt-icon vt-icon--main" data-vt-play aria-label="${esc(t('Abspielen/Pause (Leertaste)'))}" title="${esc(t('Leertaste'))}">${ico('play')}</button>
             <button type="button" class="vt-icon" data-vt-fwd aria-label="${esc(t('5 Sekunden vor (L)'))}" title="L">${ico('skip-forward')}</button>
             <span class="vt-sep"></span>
-            <button type="button" class="adm-btn adm-btn--small" data-vt-in title="I">${ico('arrow-line-left')} ${esc(t('Anfang setzen'))} <kbd>I</kbd></button>
-            <button type="button" class="adm-btn adm-btn--small" data-vt-out title="O">${esc(t('Ende setzen'))} <kbd>O</kbd> ${ico('arrow-line-right')}</button>
+            <button type="button" class="adm-btn adm-btn--small" data-vt-in title="${esc(t('Taste I'))}">${ico('arrow-line-left')} ${esc(t('Anfang setzen'))}</button>
+            <button type="button" class="adm-btn adm-btn--small" data-vt-out title="${esc(t('Taste O'))}">${esc(t('Ende setzen'))} ${ico('arrow-line-right')}</button>
             <button type="button" class="adm-btn adm-btn--small adm-btn--ghost" data-vt-test>${ico('play')} ${esc(t('Bereich testen'))}</button>
             <label class="f-check vt-loop"><input type="checkbox" data-vt-loop> <span>${ico('repeat')} ${esc(t('Schleife'))}</span></label>
           </div>
@@ -407,7 +407,7 @@
             <button type="button" class="adm-btn adm-btn--small adm-btn--primary" data-vt-add>+ ${esc(t('Ausschnitt hinzufügen'))}</button>
           </div>
           <p class="fx-i-hint" id="vt-kfhint" data-vt-kf></p>
-          <p class="fx-i-hint vt-keys">${esc(t('Tastatur: I/O Anfang/Ende · Leertaste Abspielen · J/L ±5 s · K Pause · ←/→ Einzelbild (⇧ ±1 s)'))}</p>
+          <p class="fx-i-hint vt-keys">${esc(t('Tastatur: Buchstabe I = Anfang, O = Ende · Leertaste Abspielen · J/L ±5 s · K Pause · ←/→ Einzelbild (⇧ ±1 s)'))}</p>
         </div>
         <aside class="vt-trim__side">
           <h3>${esc(t('Ausschnitte'))}</h3>
@@ -436,6 +436,7 @@
       const l = inMs != null && outMs != null ? outMs - inMs : 0;
       len.textContent = l > 0 ? t('Länge {t}', { t: clock(l) }) : '';
       P.draw();
+      updateGo();
       clearTimeout(kfT);
       kfT = setTimeout(async () => {
         if (!inMs) { kfHint.textContent = ''; P.keyframe(null); return; }
@@ -453,10 +454,15 @@
       $('[data-vt-clips]', dlg).innerHTML = clips.map((c, i) => `<li><span>${esc(clock(c.from, false))}–${esc(clock(c.to, false))} <small>(${esc(clock(c.to - c.from, false))})</small></span>
         <button type="button" class="vt-icon vt-icon--s" data-vt-play-clip="${i}" aria-label="${esc(t('Ausschnitt {n} abspielen', { n: i + 1 }))}">${ico('play')}</button>
         <button type="button" class="vt-icon vt-icon--s" data-vt-rm="${i}" aria-label="${esc(t('Ausschnitt {n} entfernen', { n: i + 1 }))}">${M.ui.ico('x')}</button></li>`).join('')
-        || `<li class="vt-empty">${esc(t('Noch keiner – Anfang und Ende setzen, dann „Ausschnitt hinzufügen“.'))}</li>`;
-      go.disabled = !clips.length;
-      go.textContent = clips.length > 1 ? t('{n} Ausschnitte erstellen', { n: clips.length }) : t('Ausschnitt erstellen');
+        || `<li class="vt-empty">${esc(t('Anfang und Ende setzen, dann „Ausschnitt erstellen“. Für mehrere Ausschnitte jeden mit „Ausschnitt hinzufügen“ sammeln.'))}</li>`;
+      updateGo();
     };
+    // Ohne hinzugefügte Ausschnitte gilt der gesetzte Bereich (Anfang/Ende) – „Ausschnitt hinzufügen“ ist nur für mehrere nötig
+    function range() { const { inMs, outMs } = P.st; return inMs != null && outMs != null && outMs - inMs >= 300 && (inMs > 0 || outMs < (P.st.dur || Infinity) - 50) ? { from: inMs, to: outMs } : null; }
+    function updateGo() {
+      go.disabled = !clips.length && !range();
+      go.textContent = clips.length > 1 ? t('{n} Ausschnitte erstellen', { n: clips.length }) : t('Ausschnitt erstellen');
+    }
     const parseField = (el, set) => { const ms = parseClock(el.value); if (ms == null) { el.setAttribute('aria-invalid', 'true'); return; } el.removeAttribute('aria-invalid'); set(Math.min(ms, P.st.dur || ms)); P.seek(ms); };
     inV.addEventListener('change', () => parseField(inV, setIn));
     outV.addEventListener('change', () => parseField(outV, setOut));
@@ -486,7 +492,9 @@
       go.disabled = true; err.hidden = true;
       try {
         const precise = $('[name=vt-precise]:checked', dlg).value === '1';
-        const res = await post(`${API}/media/${R(m.id)}/trim`, { clips, precise: precise ? 1 : 0 });
+        const list = clips.length ? clips : [range()].filter(Boolean);
+        if (!list.length) { err.textContent = t('Bitte Anfang und Ende setzen (mindestens 0,3 Sekunden).'); err.hidden = false; go.disabled = false; return; }
+        const res = await post(`${API}/media/${R(m.id)}/trim`, { clips: list, precise: precise ? 1 : 0 });
         toast(t('{n} Ausschnitt(e) werden erstellt – im Hintergrund', { n: res.jobs.length }) + (res.error ? ' · ' + res.error : ''));
         live(t('Auftrag gestartet'));
         dlg.close(); info.delete(m.id); poll(true); f.load(f.active);

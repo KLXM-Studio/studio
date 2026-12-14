@@ -1,5 +1,10 @@
 # Changelog – Video-Werkzeuge (`video_tools`)
 
+## 1.2.1 – 2026-12-14
+
+- **Schneiden ohne Umweg:** Sind Anfang und Ende gesetzt, erstellt „Ausschnitt erstellen“ diesen Bereich direkt – „Ausschnitt hinzufügen“ braucht es nur noch, um mehrere Ausschnitte zu sammeln. Bisher blieb der Knopf gesperrt, bis ein Ausschnitt hinzugefügt war.
+- **Tastenkürzel lesbar:** Die Kästchen „I“/„O“ auf den Knöpfen „Anfang setzen“/„Ende setzen“ wurden als „1“/„0“ gelesen – sie stehen jetzt im Tooltip („Taste I“) und im Hinweis darunter („Buchstabe I = Anfang, O = Ende“).
+
 ## 1.2.0 – 2026-10-16
 
 - **Videos aus geteilten Medien:** Analyse, Optimieren, Schneiden und Poster auch für Dateien geteilter Pools – in der Ansicht des Pools (Referenz `p-{pool}-{id}`) und über Verweise der Website. Ändern dürfen alle, die den Pool pflegen (`MediaPools::canEdit`); Ergebnisse entstehen im Pool und gelten auf allen Websites. Wer den Pool nur nutzt, sieht die Analyse und einen Hinweis. Original löschen ist bei Pool-Dateien abgeschaltet.
