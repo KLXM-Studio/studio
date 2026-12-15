@@ -4,11 +4,30 @@
 `app/bootstrap.php` (`CMS_VERSION`); Einzelheiten zu jedem Bereich im Entwicklerhandbuch (`/admin/hilfe/technik`)
 und im Handbuch für die Redaktion (`/admin/hilfe`).
 
-## 1.0.0
+## 1.1.0 – 2026-12-15
 
-Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer create-project klxm/studio meine-website`
-oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
-die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
+Erstes Funktions-Update nach 1.0.0. Update wie gewohnt: Dateien ersetzen (bzw. `composer update` / `deploy/deploy.sh`), danach
+`php bin/console migrate --all` – neue Spalten und Rechte ergänzt `migrate`, bestehende Inhalte sehen aus wie vorher.
+Mindestversion bleibt PHP 8.4.1, empfohlen 8.5, getestet bis 8.6.
+
+**Auf einen Blick**
+
+- **Editor:** Tiptap als wählbarer Editor (Standard bleibt aus), Editor-Profile je Rolle, Tabellen, Bilder und Videos im Text nur per Profil;
+  Seitenleiste mit Reitern, Link in die Verwaltung an Blöcken.
+- **Daten:** Import und Export (CSV, Excel), Kategorien als eigene Tabelle, Rückverknüpfungen, Versionen, Auswahlfenster für Einträge,
+  einstellbare Filter und Filterleiste, Menü aus Feldwerten, Einträge auf der Website bearbeiten, „Erscheint am“.
+- **KI und MCP:** KI-Assistent mit allen MCP-Werkzeugen, Bilder aus dem Chat und per Adresse, Support über MCP und CLI,
+  Projekt-Hinweise per MCP, Werkzeuge von Erweiterungen mit den Rechten des Kontos.
+- **Formulare:** keine verlorenen Einsendungen, Prüfung beim Ausfüllen, Öffentlich/Intern und Wiederholung.
+- **Karten:** OpenFreeMap in den Farben des Kits, Klickfläche, „In deiner Nähe“.
+- **Kits:** NativeCSS 1.7.0 mit Darstellungs-Knopf (Profile), Kopf- und Fuß-Varianten, Erzählen beim Scrollen, eigener Stil je Seite oder Bereich.
+- **Verwaltung:** überarbeitete Kopf- und Seitenleiste, viele Verbesserungen aus Sicht der Redaktion, Meldungen in der Mitte,
+  Sicherungen in der Verwaltung einstellen, Push-Mitteilungen auf iPhone/iPad sofort.
+- **Erweiterungen:** Consent-Kit 2.x (gemeinsamer Kern mit REDAXO 6, rechtliche Prüfliste, Werkzeuge), Video-Werkzeuge 1.2.1,
+  Verbindung zu einem Agentur-Hub per Einmal-Code.
+- **Betrieb und Sicherheit:** PHP 8.5/8.6, nginx-Anweisungen für Plesk, aktualisierte Abhängigkeiten.
+
+Die Einzelheiten:
 
 ### Kits fluid und native: Darstellungs-Knopf mit Profilen (NativeCSS 1.7.0)
 
@@ -453,6 +472,12 @@ videojs/video.js#9648). `Core\MediaTracks::script()` lädt bei mehreren Spuren `
   Entwicklerhandbuch → Kits → „Weitere Links im Fußbereich“. Selbsttest `footer:selftest`.
 - *EN:* New “More footer links” list (Website → Appearance, fluid and NativeCSS) and a “Show in footer” page switch (off by default); links follow
   the main menu pages under “Pages”. Helper `footer_nav_links()` for other Kits.
+
+## 1.0.0 – 2026-11-22
+
+Erste veröffentlichte Version von KLXM Studio (MIT). Installation mit `composer create-project klxm/studio meine-website`
+oder über das Installations-ZIP der GitHub-Releases (mit `vendor/` und gebauten Assets); Anforderungen: PHP ≥ 8.4.1 und
+die Erweiterungen im README. Die Abschnitte unten beschreiben die Funktionsbereiche dieses Stands.
 
 ### Kit fluid: aktive Einträge im Aufklappmenü des farbigen Kopfs mit ausreichendem Kontrast
 - Bei Kopfbereich „Akzentfarbe“, „Zweite Markenfarbe“ bzw. „Dunkel“ markieren Strich und fette Schrift die aktuelle Seite im

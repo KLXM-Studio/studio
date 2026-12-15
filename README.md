@@ -17,7 +17,7 @@ Websites zentral über die Netzwerk-Administration.
 - **Verschlüsselte Eingänge** für sensible Anfragen (libsodium Sealed Box, Art. 9 DSGVO).
 - **Mehrsprachig** (Inhalte und Verwaltung DE/EN), barrierearm, schnell (Ganzseiten-Cache, Budgets für JS/CSS).
 
-Aktuelle Version: siehe `CMS_VERSION` in `app/bootstrap.php` (derzeit 1.0.0) · Änderungsübersicht: [CHANGELOG.md](CHANGELOG.md)
+Aktuelle Version: siehe `CMS_VERSION` in `app/bootstrap.php` (derzeit 1.1.0) · Änderungsübersicht: [CHANGELOG.md](CHANGELOG.md)
 
 ---
 

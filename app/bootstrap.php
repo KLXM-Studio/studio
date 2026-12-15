@@ -13,7 +13,7 @@ declare(strict_types=1);
 define('ROOT', (($r = getenv('KLXM_ROOT')) && is_dir($r . '/config')) ? rtrim($r, '/') : dirname(__DIR__));
 define('CMS_NAME', 'KLXM Studio');
 define('CMS_SLUG', 'klxm-studio');   // MCP-Serverkennung, Bearer-Realms
-define('CMS_VERSION', '1.0.0');
+define('CMS_VERSION', '1.1.0');
 
 require ROOT . '/vendor/autoload.php';
 
