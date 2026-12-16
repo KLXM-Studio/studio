@@ -107,8 +107,9 @@ Geheimnisse, Pfade des Servers, Inhalte des Fehlerprotokolls.
 | `health` | object | `status`: `"green"`\|`"yellow"`\|`"red"`, `errors`: int, `warnings`: int, `notices`: int, `messages`: Liste – siehe 4.1 |
 | `log` | object | Fehlerprotokoll, nur Zahlen – siehe 4.2 |
 | `backup` | object | `last_at` (letzte vollständige Sicherung, ISO 8601 oder `null`), `offsite_at` (letzte Übertragung außer Haus) |
-| `integrity` | object | `status`: `"ok"`\|`"warning"`\|`"error"`\|`"unknown"`, `checked_at` |
+| `integrity` | object | `status`: `"ok"`\|`"warning"`\|`"error"`\|`"unknown"`\|`"unsupported"` (System ohne Integritätsprüfung, z. B. REDAXO), `checked_at` |
 | `ssl` | object | `expires_at` – der Dienst ermittelt den Ablauf zusätzlich selbst aus der TLS-Verbindung |
+| `issues` | object | optional, nur Zahlen aus einem Issue-Tracker der Installation: `source`, `open`, `urgent`, `overdue`, `new_24h` – siehe 4.2a |
 
 ### 4.1 Meldungen und Kategorien
 
@@ -138,9 +139,16 @@ Anzahl der Einträge im Fehlerprotokoll der Installation der letzten 24 Stunden 
 | `counts` | object | je Art: `fatal`, `exception`, `warning`, `notice`, `deprecated`, `application` (eigene Meldungen des Systems) |
 | `last_error_at`, `last_warning_at` | string\|null | ISO 8601 des jüngsten schweren Fehlers bzw. der jüngsten Warnung |
 | `truncated` | bool | nur das Ende einer sehr großen Datei wurde gelesen |
+| `types` | object | optional: Arten der schweren Fehler mit Anzahl, z. B. `{"TypeError": 2, "rex_sql_exception": 1}` – Klassenname bzw. Fehlerart (`A–Z a–z 0–9 _ \ . -`, höchstens 80 Zeichen, höchstens 10 Arten), nie Meldungstexte |
 
 KLXM Studio liest `storage/logs/php-error.log` (alle Websites einer Installation melden dieselben Zahlen), das REDAXO-AddOn
 das Systemprotokoll von REDAXO.
+
+### 4.2a Issue-Tracker (`issues`, optional)
+
+Zahlen eines Issue-Trackers der Installation (REDAXO: FriendsOfREDAXO/issue_tracker), nie Titel oder Inhalte: `open` (offen, in
+Arbeit, geplant – ohne Entwürfe und Duplikate), `urgent` (davon dringend), `overdue` (davon Fälligkeit überschritten), `new_24h`
+(neu in 24 Stunden). Der Hub zeigt sie als Hinweis für die Redaktion; sie zählen nie in der Ampel.
 
 ### 4.3 Beispiel
 
@@ -176,15 +184,17 @@ das Systemprotokoll von REDAXO.
 
 Die Ampel kommt **nur aus technischen Befunden**:
 
-- **rot:** nicht erreichbar, HTTP ≠ 200, kein JSON, `protocol` ≠ `status-v1`, `nonce` passt nicht, Pflichtfeld fehlt,
+- **rot:** zweimal nacheinander nicht erreichbar (jede Abfrage wird bei Verbindungsfehlern einmal wiederholt), HTTP ≠ 200, kein JSON, `protocol` ≠ `status-v1`, `nonce` passt nicht, Pflichtfeld fehlt,
   technische Meldung mit `level = error` (ohne Meldungen: `health.status = red`), `integrity.status = error`, `log.errors > 0`,
   TLS-Zertifikat läuft in weniger als 7 Tagen ab.
-- **gelb:** technische Meldung mit `level = warning` (bzw. `health.status = yellow`), `integrity` `warning`, `unknown` **oder
-  fehlend**, letzte Sicherung (`backup.last_at` bzw. `offsite_at`) älter als 3 Tage **oder fehlend**, `log.warnings > 0`,
-  Zertifikat läuft in weniger als 21 Tagen ab.
+- **gelb:** einmal nicht erreichbar (keine E-Mail), technische Meldung mit `level = warning` (bzw. `health.status = yellow`),
+  `integrity` `warning`, `unknown` **oder fehlend**, letzte Sicherung (`backup.last_at` bzw. `offsite_at`) älter als 3 Tage
+  **oder fehlend**, `log.warnings > 0`, Zertifikat läuft in weniger als 21 Tagen ab.
+- **Andere Systeme als KLXM Studio** (`system` ≠ `studio`, z. B. REDAXO): `integrity` `unsupported` bzw. `unknown` zählt nicht;
+  eine unbekannte Sicherung ist ein Hinweis für die Einrichtung statt gelb.
 - **grün:** sonst.
 
-Wer kein `backup` bzw. keine Integritätsprüfung liefert, bleibt also gelb. Bewusst hingenommene technische Befunde lassen sich
+Eine KLXM-Studio-Instanz ohne `backup` bzw. Integritätsprüfung bleibt also gelb. Bewusst hingenommene technische Befunde lassen sich
 im Hub mit Begründung und optionalem Ablaufdatum **als bekannt bestätigen**; ändert sich der Text der Meldung oder kommt ein
 neuer Eintrag ins Fehlerprotokoll, alarmiert der Befund wieder. Erreichbarkeit und Protokollfehler lassen sich nicht bestätigen.
 Der Hub fragt alle 15 Minuten ab; ein Wechsel auf Rot schickt eine E-Mail an die Hub-Verwaltung, Hinweise für Einrichtung und
@@ -227,6 +237,9 @@ non-default), path with query exactly as requested, timestamp, nonce. The websit
 401 `{"error":"unauthorized"}` without a reason for any verification failure, and remembers the nonce per key only after a valid
 signature (at least the full 600 s window, 11 minutes recommended). The 200 JSON requires `protocol`, `system`, `system_version`,
 `php`, `generated_at`, `health`, `nonce` (echo) and may add `site`, `theme`, `components`, `log` (error-log counts only),
-`backup`, `integrity`, `ssl`. Health messages carry `category` `technical` (traffic light), `setup` or `editorial` (display only);
-missing category means `technical`. Never include content, accounts, personal data, secrets or server paths. The hub turns
-yellow when `backup` or `integrity` are missing.
+`backup`, `integrity` (`unsupported` for systems without integrity checks), `ssl`, `issues` (issue tracker counts only:
+`open`, `urgent`, `overdue`, `new_24h`; shown as editorial notice); `log.types` may list error kinds with counts (class/kind names
+only). Health messages carry `category` `technical` (traffic light), `setup` or `editorial` (display only);
+missing category means `technical`. Never include content, accounts, personal data, secrets or server paths. For `system` = `studio` the hub turns
+yellow when `backup` or `integrity` are missing; for other systems missing integrity does not count and a missing backup is a
+setup notice. A failed request turns yellow first and red only when the next check fails too.
