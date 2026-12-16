@@ -4,6 +4,11 @@
 `app/bootstrap.php` (`CMS_VERSION`); Einzelheiten zu jedem Bereich im Entwicklerhandbuch (`/admin/hilfe/technik`)
 und im Handbuch für die Redaktion (`/admin/hilfe`).
 
+## Unveröffentlicht
+
+- **Sicherheit:** Symfony-Komponenten (serializer, mailer, mime, http-client u. a.) auf 8.2.x aktualisiert – behebt die am
+  2026-12-16 veröffentlichten Sicherheitshinweise. Update: `composer install` (macht `deploy/deploy.sh` automatisch).
+
 ## 1.1.0 – 2026-12-15
 
 Erstes Funktions-Update nach 1.0.0. Update wie gewohnt: Dateien ersetzen (bzw. `composer update` / `deploy/deploy.sh`), danach
