@@ -6,6 +6,8 @@ und im Handbuch für die Redaktion (`/admin/hilfe`).
 
 ## Unveröffentlicht
 
+- **Adressen:** Akzente und andere Schriften werden in Adressen und Ankern lesbar umgeschrieben (Café → `cafe`, Łódź → `lodz`,
+  Привет → `privet`) statt verschluckt (vorher `caf`, `d`). Bestehende Adressen bleiben unverändert.
 - **Cookie-Einwilligung 2.5.0:** eigenes Recht „Code der Dienste ändern“ (`consent.code`) – HTML, JavaScript, CSP, Ereignisse
   und Varianten eines Dienstes ändert nur, wer es hat (Administration immer); andere pflegen Texte, Cookies und Kennungen,
   der Code bleibt gesperrt. Kern consent_kit_base 2.0.0-beta.8.

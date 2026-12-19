@@ -378,6 +378,12 @@ final class Pages
     public static function slugify(string $s): string
     {
         $s = strtr(mb_strtolower(trim($s)), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss', '’' => '', "'" => '', '´' => '', '`' => '']);
+        // Übrige Akzente und Schriften lesbar umschreiben (Café → cafe, Łódź → lodz) statt sie zu verschlucken
+        if (preg_match('~[^\x00-\x7F]~', $s)) {
+            $t = class_exists(\Transliterator::class) ? \Transliterator::create('Any-Latin; Latin-ASCII; Lower()')?->transliterate($s) : null;
+            $s = is_string($t) ? $t : (string) (@iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s) ?: $s);
+            $s = strtolower($s);
+        }
         $s = preg_replace('~[^a-z0-9]+~', '-', $s);
         return trim((string) $s, '-') ?: 'seite';
     }
