@@ -53,6 +53,8 @@ final class Fonts
     public const PENDING = 'sys.fonts_pending';
 
     private static ?array $manifest = null;
+    /** Anderer Ablageort (nur fonts:selftest) */
+    private static ?string $root = null;
     /** Zähler für Zwischenspeicher anderer Klassen (Design::fonts) – ändert sich mit jeder Installation */
     private static int $stamp = 0;
 
@@ -86,7 +88,21 @@ final class Fonts
     /** public/assets/fonts/installed (Core\PublicPaths) */
     public static function dir(string $sub = ''): string
     {
-        return PublicPaths::dir(PublicPaths::FONTS) . ($sub !== '' ? '/' . $sub : '');
+        return (self::$root ?? PublicPaths::dir(PublicPaths::FONTS)) . ($sub !== '' ? '/' . $sub : '');
+    }
+
+    /** Ablage umlenken (null: zurück) – nur für fonts:selftest */
+    public static function useDir(?string $dir): void
+    {
+        self::$root = $dir;
+        self::$manifest = null;
+        self::$stamp++;
+    }
+
+    /** Eigene (hochgeladene) Schrift? (Core\CustomFonts) */
+    public static function isCustom(array $f): bool
+    {
+        return ($f['source'] ?? '') === CustomFonts::SOURCE;
     }
 
     /** /assets/fonts/installed/… */
@@ -166,6 +182,17 @@ final class Fonts
     /** Datei zum Vorladen (lateinisch, Normalschnitt 400 bzw. nächstliegend) */
     public static function primaryFile(array $f): ?string
     {
+        if (self::isCustom($f)) {
+            // Eigene Schrift: Normalschnitt, Gewicht nahe 400 (variabel: Bereich mit 400), bestes Format (woff2 zuerst)
+            $best = null;
+            foreach ((array) ($f['files'] ?? []) as $x) {
+                $w = (string) ($x['weight'] ?? '400');
+                $dist = str_contains($w, ' ') ? (fn($r) => 400 >= (int) $r[0] && 400 <= (int) $r[1] ? 0 : 1)(explode(' ', $w, 2)) : abs((int) $w - 400);
+                $rank = [($x['style'] ?? 'normal') === 'normal' ? 0 : 1, $dist, FontFile::PRIORITY[(string) ($x['format'] ?? '')] ?? 9];
+                if ($best === null || $rank < $best[0]) $best = [$rank, (string) $x['file']];
+            }
+            return $best[1] ?? null;
+        }
         $files = array_column((array) ($f['files'] ?? []), 'file');
         $sub = in_array('latin', (array) ($f['subsets'] ?? []), true) ? 'latin' : ((array) ($f['subsets'] ?? []))[0] ?? 'latin';
         if (!empty($f['variable'])) {
@@ -180,6 +207,7 @@ final class Fonts
     /** Bytes, die eine Seite höchstens lädt (lateinische Zeichensätze aller Schnitte) */
     public static function pageBytes(array $f): int
     {
+        if (isset($f['page_bytes'])) return (int) $f['page_bytes'];   // eigene Schrift: je Schnitt nur das erste Format
         $n = 0;
         foreach ((array) ($f['files'] ?? []) as $file) {
             if (preg_match('~^latin(-ext)?-~', (string) $file['file'])) $n += (int) $file['bytes'];
@@ -325,12 +353,34 @@ final class Fonts
 
     // ------------------------------------------------------------------ Vorschau (nur Verwaltung, von der eigenen Domain)
 
+    /**
+     * Adresse der Vorschau-Schrift: nach dem ersten Abruf die statische Kopie (public/assets/fonts/installed/_preview/{id}.woff2,
+     * liefert der Webserver ohne PHP aus), sonst die Vorschau-Route, die sie lädt und ablegt.
+     */
+    public static function previewUrl(string $id): string
+    {
+        if (self::validId($id) && is_file($f = self::dir('_preview/' . $id . '.woff2'))) return self::url('_preview/' . $id . '.woff2') . '?v=' . substr(md5((string) filemtime($f)), 0, 8);
+        return url('/admin/system/fonts/preview/' . $id);
+    }
+
+    /** Vorschau als statische Datei ablegen (nur geprüfte woff2 aus dem Zwischenspeicher) */
+    private static function publishPreview(string $id, string $file): void
+    {
+        $dst = self::dir('_preview/' . $id . '.woff2');
+        if (is_file($dst) && filemtime($dst) >= filemtime($file)) return;
+        if (!self::isWoff2((string) file_get_contents($file, false, null, 0, 64))) return;
+        @mkdir(dirname($dst), 0775, true);
+        $tmp = $dst . '.' . bin2hex(random_bytes(4));
+        if (@copy($file, $tmp)) @rename($tmp, $dst);
+        else @unlink($tmp);
+    }
+
     /** Pfad zu einer zwischengespeicherten woff2-Datei (lateinisch, Normalschnitt) für die Vorschau – oder null */
     public static function previewFile(string $id): ?string
     {
         if (!self::validId($id) || !($f = self::catalog()[$id] ?? null)) return null;
         $file = self::cacheDir('preview/' . $id . '.woff2');
-        if (is_file($file) && time() - (int) filemtime($file) < 30 * 86400) return $file;
+        if (is_file($file) && time() - (int) filemtime($file) < 30 * 86400) { self::publishPreview($id, $file); return $file; }
         $sub = in_array('latin', $f['subsets'], true) ? 'latin' : ($f['defSubset'] ?: ($f['subsets'][0] ?? 'latin'));
         $weights = $f['weights'] ?: [400];
         usort($weights, fn($a, $b) => abs($a - 400) <=> abs($b - 400));
@@ -339,6 +389,7 @@ final class Fonts
         if ($bin === null) return is_file($file) ? $file : null;
         @mkdir(dirname($file), 0775, true);
         file_put_contents($file, $bin, LOCK_EX);
+        self::publishPreview($id, $file);
         return $file;
     }
 
@@ -371,6 +422,7 @@ final class Fonts
     {
         $id = strtolower(trim($id));
         if (!self::validId($id)) return ['ok' => false, 'message' => __('Ungültige Schrift.')];
+        if (CustomFonts::is($id)) return ['ok' => false, 'message' => __('„{id}“ ist eine eigene (hochgeladene) Schrift und wird nicht aus dem Katalog ersetzt.', ['id' => $id])];
         $d = self::detail($id);
         if (!$d) return ['ok' => false, 'message' => __('Schrift „{id}“ nicht im Katalog gefunden (oder Lizenz nicht erlaubt).', ['id' => $id])];
         if (!isset(self::LICENSES[$d['license']])) return ['ok' => false, 'message' => __('Lizenz {license} ist nicht erlaubt (nur OFL, Apache, UFL).', ['license' => $d['license']])];
@@ -463,17 +515,30 @@ final class Fonts
                 'styles' => (array) ($opt['styles'] ?? ['normal']), 'subsets' => (array) ($opt['subsets'] ?? self::DEFAULT_SUBSETS), 'axis' => $opt['axis'] ?? 'wght'])];
         file_put_contents("$tmp/font.css", self::css($meta, $files, $d['unicodeRange']));
 
-        // Atomar austauschen
+        if (!self::store($id, $tmp, $meta)) return $fail(__('Schrift konnte nicht gespeichert werden (Schreibrechte für public/assets/fonts/installed prüfen).'));
+        return ['ok' => true, 'message' => __('„{family}“ installiert ({size}).', ['family' => $d['family'], 'size' => Media::humanSize($total)]), 'font' => $meta];
+    }
+
+    /**
+     * Fertiges Verzeichnis $tmp atomar als {id} einsetzen und im Manifest eintragen (Katalog und Core\CustomFonts).
+     * false: nicht gespeichert – $tmp ist dann entfernt, eine vorherige Installation bleibt.
+     */
+    public static function store(string $id, string $tmp, array $meta): bool
+    {
         $dst = self::dir($id);
         $old = is_dir($dst) ? self::dir('.old-' . $id . '-' . bin2hex(random_bytes(4))) : null;
         if ($old) rename($dst, $old);
-        if (!rename($tmp, $dst)) { if ($old) rename($old, $dst); return $fail(__('Schrift konnte nicht gespeichert werden (Schreibrechte für public/assets/fonts/installed prüfen).')); }
+        if (!@rename($tmp, $dst)) {
+            if ($old) rename($old, $dst);
+            self::rmdir($tmp);
+            return false;
+        }
         if ($old) self::rmdir($old);
         $m = self::manifest();
         $m['fonts'][$id] = $meta;
         self::saveManifest($m);
         PageCache::clear();
-        return ['ok' => true, 'message' => __('„{family}“ installiert ({size}).', ['family' => $d['family'], 'size' => Media::humanSize($total)]), 'font' => $meta];
+        return true;
     }
 
     /** Regeln für @font-face (relative Adressen – unabhängig vom Basis-Pfad) */
@@ -644,6 +709,11 @@ final class Fonts
         $out = [];
         foreach ($want as $id => $s) {
             $meta = self::get($id);
+            if ($meta && self::isCustom($meta)) {
+                // Eigene Schrift mit derselben ID: nie ersetzen – sie gilt als vorhanden
+                $out[$id] = ['ok' => true, 'action' => 'present', 'message' => ''];
+                continue;
+            }
             $have = $meta ? self::haveOf($id, $meta) : null;
             if ($have && self::covers($have, $s)) {
                 $out[$id] = ['ok' => true, 'action' => 'present', 'message' => ''];
@@ -698,7 +768,7 @@ final class Fonts
         $out = [];
         foreach (self::needed() as $id => $s) {
             $meta = self::get($id);
-            if (!$meta || !self::covers(self::haveOf($id, $meta), $s)) $out[] = $id;
+            if (!$meta || (!self::isCustom($meta) && !self::covers(self::haveOf($id, $meta), $s))) $out[] = $id;
         }
         return $out;
     }
@@ -757,7 +827,7 @@ final class Fonts
         if (!self::validId($id) || !preg_match('~^\s*(?:"([^"]+)"|\'([^\']+)\'|([^,]+))~', (string) ($f['stack'] ?? ''), $m)) return '';
         $family = self::cleanFamily(trim($m[1] ?: ($m[2] ?? '') ?: ($m[3] ?? '')));
         if ($family === '') return '';
-        return '@font-face{font-family:"' . $family . '";font-style:normal;font-weight:400;font-display:swap;src:url(' . url('/admin/system/fonts/preview/' . $id) . ') format("woff2")}';
+        return '@font-face{font-family:"' . $family . '";font-style:normal;font-weight:400;font-display:swap;src:url(' . self::previewUrl($id) . ') format("woff2")}';
     }
 
     // ------------------------------------------------------------------ Lizenzen & Danksagungen
@@ -768,11 +838,11 @@ final class Fonts
         $fonts = self::installed();
         if (!$fonts) return '';
         $h = '<section class="doc-ch" id="l-installed-fonts"><h2>' . e(__('Installierte Schriften')) . '</h2>'
-            . '<p class="adm-muted">' . e(__('Über Grundeinstellungen → Schriften aus dem Google-Fonts-Katalog installiert und von dieser Website ausgeliefert. Der Lizenztext liegt jeweils neben den Dateien (public/assets/fonts/installed/{id}/LICENSE.txt).')) . '</p><ul>';
+            . '<p class="adm-muted">' . e(__('Über Grundeinstellungen → Schriften aus dem Google-Fonts-Katalog installiert oder als eigene Schrift hochgeladen und von dieser Website ausgeliefert. Der Lizenztext liegt jeweils neben den Dateien (public/assets/fonts/installed/{id}/LICENSE.txt).')) . '</p><ul>';
         foreach ($fonts as $id => $f) {
-            $h .= '<li><strong>' . e((string) $f['family']) . '</strong> – ' . e((string) ($f['license_name'] ?? $f['license'])) . ' (<code>' . e((string) $f['license']) . '</code>)'
+            $h .= '<li><strong>' . e((string) $f['family']) . '</strong> – ' . e((string) ($f['license_name'] ?? $f['license'])) . (self::isCustom($f) ? '' : ' (<code>' . e((string) $f['license']) . '</code>)')
                 . (($f['copyright'] ?? '') !== '' ? '<br><small>' . e((string) $f['copyright']) . '</small>' : '')
-                . '<br><small><a href="' . e(self::url($id . '/LICENSE.txt')) . '">LICENSE.txt</a> · ' . e(__('Quelle: Google Fonts über {src}', ['src' => ($f['source'] ?? '') === 'google' ? 'fonts.google.com' : 'Fontsource'])) . '</small></li>';
+                . '<br><small><a href="' . e(self::url($id . '/LICENSE.txt')) . '">LICENSE.txt</a> · ' . e(self::isCustom($f) ? __('Quelle: eigene Schrift (hochgeladen)') : __('Quelle: Google Fonts über {src}', ['src' => ($f['source'] ?? '') === 'google' ? 'fonts.google.com' : 'Fontsource'])) . '</small></li>';
         }
         return $h . '</ul></section>';
     }
@@ -811,12 +881,27 @@ final class Fonts
                 if (!$fonts) { echo "Keine Schriften installiert.\n"; return 0; }
                 foreach ($fonts as $id => $f) {
                     $ax = array_unique(array_filter((array) ($f['axis'] ?? []), fn($a) => $a !== 'wght'));
-                    printf("%-24s %-24s %-9s %8s  %s  %s\n", $id, $f['family'], $f['license'], Media::humanSize((int) $f['bytes']),
+                    printf("%-24s %-24s %-9s %8s  %s  %s\n", $id, $f['family'], self::isCustom($f) ? 'eigene' : $f['license'], Media::humanSize((int) $f['bytes']),
                         ($f['variable'] ? 'variabel ' . $f['axes']['wght']['min'] . '–' . $f['axes']['wght']['max'] . ($ax ? ' (' . implode('/', $ax) . ')' : '') : implode(',', $f['weights']))
                         . (in_array('italic', (array) $f['styles'], true) ? ' +kursiv' : ''),
                         ($u = self::usage($id)) ? 'verwendet: ' . implode(', ', $u) : '');
                 }
                 return 0;
+            case 'fonts:add':
+                // Eigene Schrift: Dateien bzw. ZIP; Web-Lizenz muss bestätigt werden (--confirm-license)
+                if (!isset($opt['confirm-license'])) { fwrite(STDERR, "Bitte mit --confirm-license bestätigen, dass die Lizenz die Nutzung als Webfont erlaubt.\n"); return 1; }
+                $files = [];
+                foreach ($pos as $p) {
+                    if (!is_file($p)) { fwrite(STDERR, "Datei nicht gefunden: $p\n"); return 1; }
+                    $files[basename($p)] = $p;
+                }
+                if (!$files) { fwrite(STDERR, "Aufruf: php bin/console fonts:add <dateien|zip> --confirm-license [--family=\"Name\"] [--category=serif] [--license-file=LIZENZ.txt]\n"); return 1; }
+                $lic = isset($opt['license-file']) && is_file((string) $opt['license-file']) ? (string) file_get_contents((string) $opt['license-file']) : '';
+                $r = CustomFonts::add($files, (string) ($opt['family'] ?? ''), (string) ($opt['category'] ?? 'sans-serif'), $lic, 'cli');
+                foreach ($r['warnings'] as $w) echo "  Hinweis: $w\n";
+                echo ($r['ok'] ? '' : 'Fehler: ') . strip_tags($r['message']) . "\n";
+                if ($r['ok']) echo '  ' . self::cssUrl($r['font']['id']) . "\n";
+                return $r['ok'] ? 0 : 1;
             case 'fonts:sync':
                 // Kit-Schriften der Website (aktuelle Werte, Standardwerte, Landingpages) installieren bzw. ergänzen
                 $dry = isset($opt['dry-run']);

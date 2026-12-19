@@ -5,13 +5,14 @@
  * @var string $q  @var string $cat  @var string $text  @var array $results  @var bool $catalogOk  @var int $catalogSize
  * @var ?array $detail  @var array $installed
  */
+use Core\CustomFonts;
 use Core\Fonts;
 use Core\Media;
 
 $sample = $text !== '' ? $text : __('Franz jagt im komplett verwahrlosten Taxi quer durch Bayern');
 $catLabel = fn(string $c) => isset(Fonts::CATEGORIES[$c]) ? __(Fonts::CATEGORIES[$c]) : $c;
 $qs = fn(array $p) => url('/admin/system/fonts') . '?' . http_build_query(array_filter($p + ['q' => $q, 'cat' => $cat, 'text' => $text], fn($v) => $v !== '' && $v !== null));
-$preview = fn(string $id) => url('/admin/system/fonts/preview/' . $id);
+$preview = fn(string $id) => Fonts::previewUrl($id);   // nach dem ersten Abruf statisch (ohne PHP)
 ?>
 <header class="adm-head">
   <div><p class="adm-eyebrow"><?= \Core\Network\Area::crumb() ?></p><h1><?= e(__('Schriften')) ?></h1>
@@ -36,20 +37,20 @@ $preview = fn(string $id) => url('/admin/system/fonts/preview/' . $id);
   <div class="fo-table-wrap"><table class="adm-table fo-table">
     <thead><tr><th scope="col"><?= e(__('Schrift')) ?></th><th scope="col"><?= e(__('Schnitte')) ?></th><th scope="col"><?= e(__('Größe')) ?></th><th scope="col"><?= e(__('Lizenz')) ?></th><th scope="col"><?= e(__('Verwendet in')) ?></th><th scope="col"><span class="adm-sr"><?= e(__('Aktionen')) ?></span></th></tr></thead>
     <tbody>
-    <?php foreach ($installed as $id => $f): $used = Fonts::usage($id); $prim = Fonts::primaryFile($f); ?>
+    <?php foreach ($installed as $id => $f): $used = Fonts::usage($id); $prim = Fonts::primaryFile($f); $own = Fonts::isCustom($f); ?>
       <tr>
-        <td><strong><?= e($f['family']) ?></strong> <code><?= e($id) ?></code>
+        <td><strong><?= e($f['family']) ?></strong> <code><?= e($id) ?></code><?php if ($own): ?> <span class="adm-badge adm-badge--muted"><?= e(__('eigene Schrift')) ?></span><?php endif; ?>
           <p class="fo-sample" data-font-sample data-font-src="<?= e($prim ? Fonts::url($id . '/' . $prim) : '') ?>" data-font-name="fi-<?= e($id) ?>" data-font-fallback="<?= e(Fonts::stack($f)) ?>"><?= e($sample) ?></p></td>
         <td><?= e($f['variable'] ? __('variabel {min}–{max}', ['min' => (int) $f['axes']['wght']['min'], 'max' => (int) $f['axes']['wght']['max']]) : implode(', ', $f['weights'])) ?><?= in_array('italic', (array) $f['styles'], true) ? ' · ' . e(__('kursiv')) : '' ?>
-          <br><small class="adm-muted"><?= e(implode(', ', (array) $f['subsets'])) ?></small></td>
+          <br><small class="adm-muted"><?= e($own ? implode(', ', array_unique(array_map('strtoupper', array_column((array) $f['files'], 'format')))) : implode(', ', (array) $f['subsets'])) ?></small></td>
         <td><?= e(Media::humanSize((int) $f['bytes'])) ?><br><small class="adm-muted"><?= e(__('je Seite bis {kb} KB', ['kb' => (int) ceil(Fonts::pageBytes($f) / 1024)])) ?></small></td>
-        <td><a href="<?= e(Fonts::url($id . '/LICENSE.txt')) ?>"><?= e($f['license']) ?></a><?php if (($f['copyright'] ?? '') !== ''): ?><br><small class="adm-muted fo-copy"><?= e($f['copyright']) ?></small><?php endif; ?></td>
+        <td><a href="<?= e(Fonts::url($id . '/LICENSE.txt')) ?>"><?= e($own ? (string) ($f['license_name'] ?? __('Eigene Lizenz')) : $f['license']) ?></a><?php if (($f['copyright'] ?? '') !== ''): ?><br><small class="adm-muted fo-copy"><?= e($f['copyright']) ?></small><?php endif; ?></td>
         <td><?= $used ? e(implode(', ', $used)) : '<span class="adm-muted">' . e(__('nicht verwendet')) . '</span>' ?></td>
         <td class="fo-actions">
           <form method="post" action="<?= e(url('/admin/system/fonts/' . $id . '/preload')) ?>"><?= csrf_field() ?>
             <input type="hidden" name="preload" value="<?= empty($f['preload']) ? '1' : '' ?>">
             <button class="adm-btn adm-btn--small adm-btn--ghost" type="submit" aria-pressed="<?= empty($f['preload']) ? 'false' : 'true' ?>" title="<?= e(__('Lädt den lateinischen Normalschnitt früher (<link rel=preload>) – nur für die Hauptschrift sinnvoll.')) ?>"><?= e(__('Vorladen')) ?></button></form>
-          <a class="adm-btn adm-btn--small adm-btn--ghost" href="<?= e($qs(['font' => $id]) . '#installieren') ?>"><?= e(__('Ändern')) ?></a>
+          <?php if (!$own): ?><a class="adm-btn adm-btn--small adm-btn--ghost" href="<?= e($qs(['font' => $id]) . '#installieren') ?>"><?= e(__('Ändern')) ?></a><?php endif; ?>
           <form method="post" action="<?= e(url('/admin/system/fonts/' . $id . '/remove')) ?>"><?= csrf_field() ?>
             <?php if ($used): ?><input type="hidden" name="force" value="1"><?php endif; ?>
             <button class="adm-btn adm-btn--small adm-btn--ghost adm-btn--danger-text" type="submit" data-confirm="<?= e($used ? __('„{name}“ wird verwendet ({where}). Trotzdem entfernen? Dort gilt dann wieder die Standardschrift des Kits.', ['name' => $f['family'], 'where' => implode(', ', $used)]) : __('„{name}“ entfernen?', ['name' => $f['family']])) ?>"><?= e(__('Entfernen')) ?></button></form>
@@ -61,6 +62,28 @@ $preview = fn(string $id) => url('/admin/system/fonts/preview/' . $id);
   <p class="f-help"><?= e(__('Auswahl der Schrift: Design → Schriften (Style-Editor). Dateien: public/assets/fonts/installed/{id}/ mit font.css und LICENSE.txt.')) ?></p>
   <?php endif; ?>
 </section>
+
+<details class="adm-card fo-upload" id="eigene"<?= $installed && !array_filter($installed, [Fonts::class, 'isCustom']) ? '' : ' open' ?>>
+  <summary><h2 class="fo-upload-h"><?= e(__('Eigene Schrift hochladen')) ?></h2></summary>
+  <p class="adm-muted"><?= e(__('Für Schriften, die es nicht im Katalog gibt – z. B. eine lizenzierte Hausschrift. Dateien woff2, woff, ttf oder otf, einzeln, mehrere oder als ZIP (Webfont-Kit). Eine mitgelieferte CSS-Datei bestimmt Gewichte und Stile; ohne sie liest Studio sie aus den Dateien bzw. aus Namen wie „Marke-SemiBoldItalic“.')) ?></p>
+  <form method="post" action="<?= e(url('/admin/system/fonts/upload')) ?>" enctype="multipart/form-data">
+    <?= csrf_field() ?>
+    <div class="f"><label for="fo-files"><?= e(__('Dateien')) ?></label>
+      <input id="fo-files" type="file" name="fonts[]" multiple required accept=".woff2,.woff,.ttf,.otf,.zip,.css,.txt,font/woff2,font/woff,font/ttf,font/otf,application/zip">
+      <p class="f-help"><?= e(__('Jede Datei wird geprüft (Format, Zeichentabelle, Einbettungsrechte). Höchstens {file} MB je Datei, {total} MB zusammen. Lizenzdateien im ZIP werden übernommen.', ['file' => CustomFonts::MAX_FILE / 1048576, 'total' => CustomFonts::MAX_TOTAL / 1048576])) ?></p></div>
+    <div class="fo-upload-row">
+      <div class="f"><label for="fo-family"><?= e(__('Name der Schrift')) ?> <small class="adm-muted"><?= e(__('(optional)')) ?></small></label>
+        <input id="fo-family" type="text" name="family" maxlength="80" placeholder="<?= e(__('wird aus der Datei gelesen')) ?>"></div>
+      <div class="f"><label for="fo-ucat"><?= e(__('Kategorie')) ?></label><select id="fo-ucat" name="category">
+        <?php foreach (Fonts::CATEGORIES as $k => $l): ?><option value="<?= e($k) ?>"><?= e(__($l)) ?></option><?php endforeach; ?>
+      </select></div>
+    </div>
+    <div class="f"><label for="fo-license"><?= e(__('Lizenz')) ?> <small class="adm-muted"><?= e(__('(optional, landet in LICENSE.txt)')) ?></small></label>
+      <textarea id="fo-license" name="license" rows="3" placeholder="<?= e(__('z. B. Lizenznehmer, Lizenznummer, erlaubte Domains')) ?>"></textarea></div>
+    <label class="f-check"><input type="checkbox" name="license_ok" value="1" required><span><?= e(__('Ich bestätige, dass die Lizenz die Nutzung als Webfont auf den Websites dieser Installation erlaubt.')) ?></span></label>
+    <div class="adm-row"><button class="adm-btn adm-btn--primary" type="submit"><?= e(__('Hochladen und prüfen')) ?></button></div>
+  </form>
+</details>
 
 <?php if ($detail): $isInst = isset($installed[$detail['id']]); $cur = $installed[$detail['id']] ?? null;
   $selW = $cur ? array_map('intval', (array) $cur['weights']) : (array_values(array_intersect([400, 700], $detail['weights'])) ?: [$detail['weights'][0] ?? 400]);

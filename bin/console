@@ -134,7 +134,10 @@
  *   fonts:search <name> [--category=serif]            Google-Fonts-Katalog durchsuchen (Fontsource, nur freie Lizenzen)
  *   fonts:install <familie> [--weights=400,700] [--subsets=latin,latin-ext] [--variable] [--italic] [--preload]
  *                                                     Schrift laden und selbst ausliefern (public/assets/fonts/installed, alle Websites)
+ *   fonts:add <dateien|zip> --confirm-license [--family="Name"] [--category=serif] [--license-file=LIZENZ.txt]
+ *                                                     Eigene Schrift hochladen (woff2/woff/ttf/otf oder ZIP, Web-Prüfung jeder Datei)
  *   fonts:list                                        Installierte Schriften mit Größe, Lizenz und Verwendung
+ *   fonts:selftest                                    Selbsttest eigene Schriften (Web-Prüfung, Schnitte, CSS, ZIP, Schutz vor Abgleich)
  *   fonts:remove <familie> [--force]                  Schrift entfernen (--force: auch wenn noch verwendet)
  *   fonts:sync [--all] [--dry-run]                    Schriften der Kits installieren bzw. ergänzen (aktuelle Werte, Standardwerte,
  *                                                     Landingpages; --all: alle Websites) – nach jedem Deploy
@@ -2055,8 +2058,16 @@ switch ($cmd) {
         // Zeichentabellen der PDF-Anzeige (pdf.js) nachladen bzw. entfernen – nur für CJK-PDFs ohne eingebettete Schrift nötig
         exit(Core\PdfCmaps::console($args));
 
+    case 'fonts:selftest':
+        // Core\FontFile + Core\CustomFonts: Web-Prüfung, Schnitte aus Dateien/CSS, ZIP, Schutz vor Abgleich (eigene Ablage im Temp-Ordner)
+        $res = Core\FontsSelfTest::run();
+        foreach ($res['fails'] as $f) echo "  FEHLER: $f\n";
+        echo "  {$res['ok']} Prüfungen bestanden, " . count($res['fails']) . " fehlgeschlagen\n";
+        exit($res['fails'] ? 1 : 0);
+
     case 'fonts:search':
     case 'fonts:install':
+    case 'fonts:add':
     case 'fonts:list':
     case 'fonts:remove':
         // Schriften aus Google Fonts selbst hosten (Core\Fonts) – installationsweit, für alle Websites

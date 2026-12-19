@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Core\Http\Controllers\Admin;
 
+use Core\CustomFonts;
 use Core\Features;
 use Core\Fonts;
 use Core\Http\HttpException;
@@ -11,7 +12,7 @@ use Core\Http\Response;
 
 /**
  * Grundeinstellungen → Schriften (Core\Fonts): Google-Fonts-Katalog durchsuchen, Schriften installieren (selbst gehostet
- * unter public/assets/fonts/installed, für alle Websites), Vorladen, Entfernen. Vorschau-Schriften kommen von der eigenen Domain.
+ * unter public/assets/fonts/installed, für alle Websites), eigene Schriften hochladen (Core\CustomFonts), Vorladen, Entfernen. Vorschau-Schriften kommen von der eigenen Domain.
  * Recht: system.manage (oder Integrator), Funktion „fonts“.
  */
 final class FontsController extends AdminController
@@ -55,6 +56,21 @@ final class FontsController extends AdminController
         $res = Fonts::install($id, $opt, (string) ($user['email'] ?? ''));
         $this->changed();
         return $this->back('/admin/system/fonts' . ($res['ok'] ? '#installiert' : '?font=' . rawurlencode($id) . '#installieren'), $res['ok'] ? 'success' : 'error', $res['message']);
+    }
+
+    /** Eigene Schrift hochladen: Dateien bzw. ZIP, Bestätigung der Web-Lizenz Pflicht */
+    public function upload(Request $r): Response
+    {
+        $user = $this->guard($r);
+        $back = '/admin/system/fonts#eigene';
+        if (empty($r->post['license_ok'])) return $this->back($back, 'error', __('Bitte bestätigen Sie, dass die Lizenz die Nutzung als Webfont auf dieser Website erlaubt.'));
+        $files = CustomFonts::fromUpload($r->files['fonts'] ?? null);
+        if (!$files) return $this->back($back, 'error', __('Keine Datei angekommen – bitte Schriftdateien oder ein ZIP auswählen (höchstens {mb} MB).', ['mb' => CustomFonts::MAX_TOTAL / 1048576]));
+        @set_time_limit(120);
+        $res = CustomFonts::add($files, mb_substr($r->str('family'), 0, 80), $r->str('category'), mb_substr((string) ($r->post['license'] ?? ''), 0, 100000), (string) ($user['email'] ?? ''));
+        $this->changed();
+        $msg = $res['message'] . ($res['warnings'] ? ' ' . __('Hinweise:') . ' ' . implode(' ', $res['warnings']) : '');
+        return $this->back($res['ok'] ? '/admin/system/fonts#installiert' : $back, $res['ok'] ? ($res['warnings'] ? 'warning' : 'success') : 'error', $msg);
     }
 
     public function remove(Request $r, string $id): Response

@@ -6,6 +6,16 @@ und im Handbuch für die Redaktion (`/admin/hilfe`).
 
 ## Unveröffentlicht
 
+- **Eigene Schriften hochladen:** Grundeinstellungen › Schriften nimmt jetzt auch Schriften außerhalb des Google-Fonts-Katalogs
+  an (z. B. eine lizenzierte Hausschrift) – woff2, woff, ttf, otf, einzeln, mehrere oder als ZIP (Webfont-Kit). Gewicht, Stil
+  und variable Achse kommen aus den Dateien (OS/2, name, fvar; woff2 über den Dateinamen) oder aus einer mitgelieferten
+  CSS-Datei, die nur gelesen wird. Jede Datei durchläuft eine Web-Prüfung (Format, Pflichttabellen, Unicode-Zeichentabelle,
+  Einbettungsrechte – „Restricted License“, Symbol- und Bitmap-Schriften werden abgelehnt); die Bestätigung der Web-Lizenz
+  ist Pflicht. Eigene Schriften ersetzt `fonts:sync` nie, eine Katalog-Installation mit gleicher ID wird abgelehnt.
+  Kommandozeile: `fonts:add <dateien|zip> --confirm-license`, Selbsttest `fonts:selftest` (`Core\CustomFonts`, `Core\FontFile`).
+- **Schriften:** Vorschauen im Katalog liegen nach dem ersten Abruf als statische Datei unter
+  `public/assets/fonts/installed/_preview/` – der Webserver liefert sie ohne PHP aus, die Seite „Schriften“ lädt deutlich schneller.
+
 - **Sicherheit:** Symfony-Komponenten (serializer, mailer, mime, http-client u. a.) auf 8.2.x aktualisiert – behebt die am
   2026-12-16 veröffentlichten Sicherheitshinweise. Update: `composer install` (macht `deploy/deploy.sh` automatisch).
 

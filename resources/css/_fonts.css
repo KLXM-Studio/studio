@@ -27,3 +27,14 @@
 .fo-checks{display:flex;flex-wrap:wrap;gap:6px 16px}
 /* Style-Editor: Hinweis bei großen installierten Schriften */
 .ds-fontwarn{margin:6px 0 0;padding:8px 12px;border-radius:8px;background:var(--adm-warn-bg);color:var(--adm-warn);font-size:13px;font-weight:600}
+/* Eigene Schrift hochladen (Core\CustomFonts) */
+.fo-upload>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.fo-upload>summary::-webkit-details-marker{display:none}
+.fo-upload>summary::before{content:"";inline-size:.5em;block-size:.5em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+.fo-upload[open]>summary::before{transform:rotate(45deg)}
+.fo-upload-h{margin:0}
+.fo-upload>p{margin:0 0 14px}
+.fo-upload[open]>summary{margin-bottom:12px}
+.fo-upload-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,220px);gap:12px}
+@media (max-width:640px){.fo-upload-row{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.fo-upload>summary::before{transition:none}}

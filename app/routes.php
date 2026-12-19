@@ -363,6 +363,7 @@ return function (Router $r): void {
     // Schriften: Google-Fonts-Katalog → selbst gehostet unter public/assets/fonts/installed (Core\Fonts)
     $r->get('/admin/system/fonts', [Admin\FontsController::class, 'index']);
     $r->post('/admin/system/fonts/install', [Admin\FontsController::class, 'install']);
+    $r->post('/admin/system/fonts/upload', [Admin\FontsController::class, 'upload']);   // eigene Schrift (Core\CustomFonts)
     $r->get('/admin/system/fonts/preview/{id}', [Admin\FontsController::class, 'preview']);
     $r->post('/admin/system/fonts/{id}/remove', [Admin\FontsController::class, 'remove']);
     $r->post('/admin/system/fonts/{id}/preload', [Admin\FontsController::class, 'preload']);

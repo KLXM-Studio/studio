@@ -1,4 +1,4 @@
-<?php /** Entwicklerhandbuch · Schriften aus Google Fonts (Core\Fonts) */ ?>
+<?php /** Entwicklerhandbuch · Schriften aus Google Fonts (Core\Fonts) und eigene Schriften (Core\CustomFonts) */ ?>
   <p class="lead">Schriften aus dem Google-Fonts-Katalog werden einmal serverseitig geladen, geprüft und unter <code>public/assets/fonts/installed/</code> (Adresse <code>/assets/fonts/installed/…</code>) von der eigenen Domain ausgeliefert. Weder Besucher noch Redaktion haben Kontakt zu Google, Fontsource oder jsDelivr – keine Einwilligung nötig (vgl. LG München I, 3 O 17493/20).</p>
   <h3>Quelle &amp; Abruf</h3>
   <ul>
@@ -6,7 +6,7 @@
     <li><b>Dateien:</b> <code>https://cdn.jsdelivr.net/fontsource/fonts/{id}@latest/{subset}-{weight}-{style}.woff2</code>, variabel <code>…/{id}:vf@latest/{subset}-wght-{style}.woff2</code>; Lizenztext aus dem npm-Paket <code>cdn.jsdelivr.net/npm/@fontsource/{id}@{npmVersion}/LICENSE</code>.</li>
     <li><b>Ausweichweg:</b> Ist eine Datei bei jsDelivr nicht erreichbar, liest der Server die Google Fonts CSS2-API (<code>fonts.googleapis.com/css2?family=…</code> mit woff2-fähigem User-Agent) und lädt dieselbe Datei von <code>fonts.gstatic.com</code>.</li>
     <li>Alle Abrufe laufen über <code>Core\Proxy::http()</code>, Quelle <code>fontsource</code> (<code>public =&gt; false</code>, Hosts <code>api.fontsource.org</code>, <code>cdn.jsdelivr.net</code>, <code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code>) – https, keine Weiterleitungen, Größenlimit, Content-Type-Prüfung.</li>
-    <li><b>Vorschau in der Verwaltung:</b> <code>GET /admin/system/fonts/preview/{id}</code> lädt den lateinischen Normalschnitt serverseitig (Cache <code>storage/cache/fonts/preview</code>, 30 Tage) und liefert ihn als <code>font/woff2</code>; <code>resources/js/_fonts.js</code> bindet ihn per <code>FontFace</code> ein (CSP ohne Inline-Styles, erst wenn die Probe sichtbar wird).</li>
+    <li><b>Vorschau in der Verwaltung:</b> <code>GET /admin/system/fonts/preview/{id}</code> lädt den lateinischen Normalschnitt serverseitig (Cache <code>storage/cache/fonts/preview</code>, 30 Tage) und liefert ihn als <code>font/woff2</code>; <code>resources/js/_fonts.js</code> bindet ihn per <code>FontFace</code> ein (CSP ohne Inline-Styles, erst wenn die Probe sichtbar wird). Nach dem ersten Abruf legt <code>Fonts::previewFile()</code> eine statische Kopie unter <code>public/assets/fonts/installed/_preview/{id}.woff2</code> ab; <code>Fonts::previewUrl($id)</code> verweist dann darauf – der Webserver liefert sie ohne PHP aus (lokal ≈ 2 s → wenige ms je Probe).</li>
   </ul>
   <h3>Ablage</h3>
   <pre><code>public/assets/fonts/installed/     (eigener Unterordner: public/assets/fonts/ enthält die Kern-Schrift Lato der Verwaltung)
@@ -22,6 +22,19 @@
     <li>Jede Datei: woff2-Signatur <code>wOF2</code>, höchstens 2 MB; Auswahl höchstens 24 MB/120 Dateien. Nur Lizenzen <code>OFL-1.1</code>, <code>Apache-2.0</code>, <code>UFL-1.0</code> (Katalog) und ein als solcher erkannter Lizenztext – sonst wird nichts installiert.</li>
     <li>Installation in ein temporäres Verzeichnis, dann atomarer Austausch; Seiten-Cache wird geleert.</li>
   </ul>
+  <h3>Eigene Schriften hochladen</h3>
+  <p>Für Schriften außerhalb des Katalogs (z. B. eine lizenzierte Hausschrift): <b>Grundeinstellungen › Schriften › Eigene Schrift hochladen</b> (<code>POST /admin/system/fonts/upload</code>, gleiche Rechte wie die Seite) oder <code>fonts:add</code>. <code>Core\CustomFonts::add(array $files, string $family = '', string $category = 'sans-serif', string $license = '', string $by = '')</code> nimmt <code>[Dateiname =&gt; Pfad]</code> und liefert <code>ok</code>, <code>message</code>, <code>warnings</code>, <code>font</code>.</p>
+  <ul>
+    <li><b>Dateien:</b> woff2, woff, ttf, otf – einzeln, mehrere oder als ZIP (Webfont-Kit; Größen aus dem ZIP-Verzeichnis werden vor dem Entpacken geprüft, <code>__MACOSX</code>/<code>._*</code> fallen weg, nur Basisnamen). Höchstens 10 MB je Datei, 40 MB zusammen, 80 Schriftdateien. Gespeichert wird unter einem bereinigten Namen mit der Endung des <b>erkannten</b> Formats (Signatur), nie mit der hochgeladenen Endung.</li>
+    <li><b>Schnitte:</b> Liegt eine CSS-Datei bei, entscheiden ihre <code>@font-face</code>-Regeln (Familie, <code>font-weight</code> inkl. Bereich, <code>font-style</code>) – sie wird nur gelesen, nie ausgeliefert. Sonst liest <code>Core\FontFile</code> Gewicht und Stil aus <code>OS/2</code>, Familie und Copyright aus <code>name</code>, die Achse <code>wght</code> aus <code>fvar</code> (woff: Tabellen zlib-entpackt). woff2 ist mit Brotli gepackt – dort zählt der Dateiname (<code>Marke-SemiBoldItalic</code>, <code>marke-700i</code>, <code>Marke[wght]</code>).</li>
+    <li><b>font.css</b> schreibt immer der Core: eine Regel je Schnitt, mehrere Formate in einer <code>src</code>, woff2 zuerst; <code>page_bytes</code> zählt je Schnitt nur das erste Format.</li>
+    <li><b>Web-Prüfung</b> (<code>FontFile::inspect</code>, Fehler = abgelehnt): Signatur; bei woff/woff2 Länge im Kopf = Dateigröße; Pflichttabellen <code>cmap head hhea hmtx maxp name</code> + <code>glyf</code>/<code>CFF</code>/<code>CFF2</code>; head-Magic <code>0x5F0F3CF5</code>; Unicode-cmap (3/1, 3/10 oder 0/x – Symbolschriften 3/0 nicht); <code>fsType &amp; 0xF == 2</code> (Restricted License) und reine Bitmap-Schriften werden abgelehnt. Hinweise: unkomprimiertes TTF/OTF, Dateien über 1 MB, woff2 (Einbettungsrechte nicht lesbar).</li>
+    <li><b>Lizenz:</b> Bestätigung der Web-Lizenz ist Pflicht (Oberfläche: Häkchen, CLI: <code>--confirm-license</code>); Lizenztext aus dem Formular bzw. <code>--license-file</code> und Lizenzdateien aus dem ZIP landen in <code>LICENSE.txt</code>.</li>
+    <li><b>Schutz:</b> <code>fonts.json</code> trägt <code>'source' =&gt; 'custom'</code>. <code>Fonts::ensure()</code>/<code>fonts:sync</code> ersetzen eine eigene Schrift nie (gilt als <code>present</code>, auch wenn ein Kit dieselbe ID erklärt), <code>Fonts::install()</code> lehnt eine Katalog-Installation mit derselben ID ab, und umgekehrt lehnt <code>CustomFonts::add()</code> den Namen einer Katalog-Schrift ab. Entfernt wird nur einzeln (<code>Fonts::remove</code>). Eine eigene Schrift gleichen Namens erneut hochladen ersetzt sie.</li>
+  </ul>
+  <pre><code>php bin/console fonts:add Marke-Regular.woff2 Marke-Bold.woff2 --confirm-license --family="Marke Sans" [--category=serif] [--license-file=LIZENZ.txt]
+php bin/console fonts:add webfont-kit.zip --confirm-license
+php bin/console fonts:selftest      # Web-Prüfung, Schnitte, CSS, ZIP, Schutz vor Abgleich (Temp-Ordner, echte Ablage unberührt)</code></pre>
   <h3>Style-Editor &amp; Kits</h3>
   <p><code>Design::fonts()</code> ergänzt die Schriften des Kits um alle installierten als <code>installed:{id}</code> („Name (installiert)“). <code>design_head()</code> bindet deren <code>font.css</code> ein (bei „Vorladen“ zusätzlich <code>&lt;link rel="preload" as="font"&gt;</code> für den lateinischen Hauptschnitt). Ausschalten je Kit:</p>
   <pre><code>// theme.php
@@ -40,6 +53,7 @@
 php bin/console fonts:search grotesk [--category=serif]
 php bin/console fonts:install "Space Grotesk" --variable
 php bin/console fonts:install lora --weights=400,700 --subsets=latin,latin-ext [--italic] [--preload]
+php bin/console fonts:add marke.zip --confirm-license    # eigene Schrift (siehe oben)
 php bin/console fonts:list
 php bin/console fonts:remove lora [--force]</code></pre>
   <h3>Lizenzen</h3>
