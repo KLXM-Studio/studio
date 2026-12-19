@@ -398,6 +398,8 @@ return [
     '{key}: Cookie-Angaben (YAML) nicht lesbar.' => '{key}: cookie definition (YAML) not readable.',
     'Gruppe {group}: Skripte an Gruppen gibt es nicht mehr – bitte als eigenen Dienst anlegen.' => 'Group {group}: scripts on groups no longer exist – please create them as a service of their own.',
     '{key}: Schlüssel existiert bereits, übersprungen.' => '{key}: key already exists, skipped.',
+    '{key}: enthält Code, dafür fehlt das Recht – übersprungen.' => '{key}: contains code, you lack the permission – skipped.',
+    'Eigene Vorlagen enthalten Code – dafür fehlt das Recht.' => 'Own presets contain code – you lack the permission.',
     '{key}: war keiner Gruppe zugeordnet – als „{group}“ übernommen, bitte prüfen.' => '{key}: had no group – imported as “{group}”, please check.',
     '{key}: eigene Gruppe „{old}“ → „{group}“, bitte prüfen.' => '{key}: own group “{old}” → “{group}”, please check.',
     '{key} / {name}: Laufzeit bitte prüfen (als „Sitzung“ übernommen, die Angabe steht im Zweck).' => '{key} / {name}: please check the duration (imported as “session”, the original is in the purpose).',

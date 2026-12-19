@@ -11,6 +11,7 @@ $ckOn = \Core\Extensions::isActive('consent_kit') && \Core\Features::on('consent
   </ol>
   <ul>
     <li><b>Gleichwertig:</b> „Alle ablehnen“ und „Alle akzeptieren“ sehen immer gleich aus – das verlangen die Aufsichtsbehörden.</li>
+    <li><b>Code nur mit eigenem Recht:</b> HTML, JavaScript, CSP, Ereignisse und Varianten eines Dienstes laufen auf jeder Seite. Ändern darf sie nur, wer das Recht „Code der Dienste ändern“ hat (die Administration hat es immer). Alle anderen mit Zugriff auf die Cookie-Einwilligung pflegen Namen, Texte, Cookies, Gruppen und die Kennungen (z. B. Mess-ID) – der Code ist für sie sichtbar, aber gesperrt. Dienste aus Vorlagen bringen ihren geprüften Code mit.</li>
     <li><b>Widerruf:</b> Besucher ändern ihre Auswahl jederzeit über „Datenschutz-Einstellungen“ im Fußbereich.</li>
     <li><b>Videos:</b> Ist YouTube als Dienst angelegt, gilt die Einwilligung auch für das Video („künftig direkt laden“) – und umgekehrt. Mit <a href="#video-lightbox">Video-Links in der Lightbox</a> öffnen Links auf YouTube- und Vimeo-Videos nach dieser Einwilligung den Player in der Lightbox.</li>
     <li><b>Karten, Beiträge, Podcasts:</b> Block „Externer Inhalt (mit Einwilligung)“ zeigt erst einen Platzhalter mit „Inhalt einmal laden“ und „immer erlauben“. Die eigenen Karten der Website brauchen keine Einwilligung.</li>

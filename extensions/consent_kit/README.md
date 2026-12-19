@@ -16,7 +16,9 @@ Inline-Code, WCAG 2.2 AA.
 ```
 
 Die Migration legt `consent_services`, `consent_revisions` und `consent_log` in der Datenbank der Website an.
-Recht: `consent.manage` (Rolle „Administration“ hat es). Assets: `cd tools && pnpm run build`
+Rechte: `consent.manage` (Verwaltung) und `consent.code` (Code der Dienste ändern: HTML, JavaScript, CSP, Ereignisse, Varianten,
+Einbettungs-Hosts, Platzhalter-Definitionen, eigene Vorlagen) – die Rolle „Administration“ hat beide, die Konsole darf immer
+(`Host\Context::canEditCode()`, Kern `CodeGuard`). Assets: `cd tools && pnpm run build`
 (→ `public/assets/ext/consent_kit`). Als Composer-Paket: `klxm/studio-consent-kit` (Typ `klxm-studio-extension`).
 
 Die Verwaltung ist eine reine Einstellungsseite: **Administration → Einstellungen → Cookie-Einwilligung**

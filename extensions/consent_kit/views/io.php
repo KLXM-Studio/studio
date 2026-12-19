@@ -1,9 +1,10 @@
 <?php
 /** Eigene Vorlagen: Import (Datei), Export (Auswahl), vorhandene Dateien. Format kompatibel mit dem REDAXO-AddOn consent_kit. @var array $files  @var array $services  @var ?array $report */
+$code = \Klxm\ConsentKitBase\CodeGuard::allowed();
 ?>
 <section class="adm-card">
   <h2><?= e(__('Dienste übernehmen')) ?></h2>
-  <p class="adm-muted"><?= e(__('Export von consent_kit (REDAXO 5 oder REDAXO 6) oder von consent_manager (JSON). Übernommene Dienste sind zunächst inaktiv; vorhandene Schlüssel werden nie überschrieben.')) ?></p>
+  <p class="adm-muted"><?= e(__('Export von consent_kit (REDAXO 5 oder REDAXO 6) oder von consent_manager (JSON). Übernommene Dienste sind zunächst inaktiv; vorhandene Schlüssel werden nie überschrieben.')) ?><?= $code ? '' : ' ' . e(__('Dienste mit Code übernehmen nur Personen mit dem Recht „Code der Dienste ändern“.')) ?></p>
   <form method="post" action="<?= e(url('/admin/consent/io/services')) ?>" enctype="multipart/form-data">
     <?= csrf_field() ?>
     <div class="f"><label for="ck-sfile"><?= e(__('Datei')) ?></label><input type="file" id="ck-sfile" name="file" accept="application/json,.json" required></div>
@@ -14,12 +15,13 @@
   <section class="adm-card">
     <h2><?= e(__('Importieren')) ?></h2>
     <p class="adm-muted"><?= e(__('Vorlagen-Datei (JSON, Format des AddOns consent_kit). Geprüft werden Schlüssel, Gruppe, Einträge und Consent-Mode-Signale; fehlerhafte Einträge werden einzeln übersprungen. Der Import legt keine Dienste an – danach „Dienst hinzufügen“.')) ?></p>
+    <?php if (!$code): ?><p class="adm-flash adm-flash--info"><?= e(__('Eigene Vorlagen enthalten Code – Hochladen und Löschen nur mit dem Recht „Code der Dienste ändern“.')) ?></p><?php else: ?>
     <form method="post" action="<?= e(url('/admin/consent/io/import')) ?>" enctype="multipart/form-data">
       <?= csrf_field() ?>
       <div class="f"><label for="ck-file"><?= e(__('Datei')) ?></label><input type="file" id="ck-file" name="file" accept="application/json,.json" required></div>
       <div class="f f--bool"><label class="f-check"><input type="checkbox" name="overwrite" value="1"> <span><?= e(__('Gleichnamige Datei überschreiben')) ?></span></label></div>
       <p><button class="adm-btn adm-btn--primary"><?= e(__('Importieren')) ?></button></p>
-    </form>
+    </form><?php endif; ?>
     <?php if ($report && !empty($report['notes'])): ?>
     <div class="adm-flash adm-flash--info"><p><?= e(__('Hinweise')) ?>:</p><ul><?php foreach ($report['notes'] as $x): ?><li><?= e((string) $x) ?></li><?php endforeach; ?></ul></div>
     <?php endif; ?>
@@ -48,7 +50,7 @@
     <?php foreach ($files as $f): ?>
       <tr><td><code><?= e($f['file']) ?></code></td><td><?= e(implode(', ', $f['keys'])) ?></td>
         <td class="adm-actions"><a class="adm-btn adm-btn--small adm-btn--ghost" href="<?= e(url('/admin/consent/io/file/' . rawurlencode($f['file']))) ?>"><?= e(__('Herunterladen')) ?></a>
-          <form method="post" action="<?= e(url('/admin/consent/io/file/' . rawurlencode($f['file']) . '/delete')) ?>" data-confirm="<?= e(__('Vorlagen-Datei löschen? Angelegte Dienste bleiben bestehen.')) ?>"><?= csrf_field() ?><button class="adm-btn adm-btn--small adm-btn--ghost adm-btn--danger-text"><?= e(__('Löschen')) ?></button></form></td></tr>
+          <?php if ($code): ?><form method="post" action="<?= e(url('/admin/consent/io/file/' . rawurlencode($f['file']) . '/delete')) ?>" data-confirm="<?= e(__('Vorlagen-Datei löschen? Angelegte Dienste bleiben bestehen.')) ?>"><?= csrf_field() ?><button class="adm-btn adm-btn--small adm-btn--ghost adm-btn--danger-text"><?= e(__('Löschen')) ?></button></form><?php endif; ?></td></tr>
     <?php endforeach; ?>
     <?php if (!$files): ?><tr><td colspan="3" class="adm-muted"><?= e(__('Keine eigenen Vorlagen.')) ?></td></tr><?php endif; ?>
     </tbody>

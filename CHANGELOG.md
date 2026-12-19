@@ -6,6 +6,9 @@ und im Handbuch für die Redaktion (`/admin/hilfe`).
 
 ## Unveröffentlicht
 
+- **Cookie-Einwilligung 2.5.0:** eigenes Recht „Code der Dienste ändern“ (`consent.code`) – HTML, JavaScript, CSP, Ereignisse
+  und Varianten eines Dienstes ändert nur, wer es hat (Administration immer); andere pflegen Texte, Cookies und Kennungen,
+  der Code bleibt gesperrt. Kern consent_kit_base 2.0.0-beta.8.
 - **Eigene Schriften hochladen:** Grundeinstellungen › Schriften nimmt jetzt auch Schriften außerhalb des Google-Fonts-Katalogs
   an (z. B. eine lizenzierte Hausschrift) – woff2, woff, ttf, otf, einzeln, mehrere oder als ZIP (Webfont-Kit). Gewicht, Stil
   und variable Achse kommen aus den Dateien (OS/2, name, fvar; woff2 über den Dateinamen) oder aus einer mitgelieferten

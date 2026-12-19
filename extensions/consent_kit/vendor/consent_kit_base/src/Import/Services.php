@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Klxm\ConsentKitBase\Import;
 
+use Klxm\ConsentKitBase\CodeGuard;
 use Klxm\ConsentKitBase\Consent;
 use Klxm\ConsentKitBase\I18n;
 use Klxm\ConsentKitBase\Ports;
@@ -28,7 +29,8 @@ final class Services
     }
 
     /**
-     * Save imported services (inactive); existing keys are never overwritten
+     * Save imported services (inactive); existing keys are never overwritten, services with code only with
+     * Context::canEditCode()
      *
      * @param list<array<string, mixed>> $services
      * @return array{saved: list<string>, skipped: list<string>}
@@ -37,10 +39,15 @@ final class Services
     {
         $store = Ports::store();
         $saved = $skipped = [];
+        $code = CodeGuard::allowed();
         foreach ($services as $s) {
             $key = (string) ($s['skey'] ?? '');
             if ('' === $key || null !== $store->serviceByKey($key)) {
                 $skipped[] = I18n::admin('{key}: Schlüssel existiert bereits, übersprungen.', ['key' => $key]);
+                continue;
+            }
+            if (!$code && CodeGuard::hasCode($s)) {
+                $skipped[] = I18n::admin('{key}: enthält Code, dafür fehlt das Recht – übersprungen.', ['key' => $key]);
                 continue;
             }
             $store->saveService(0, ['active' => false] + $s);

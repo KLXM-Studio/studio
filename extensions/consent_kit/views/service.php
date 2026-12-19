@@ -23,6 +23,11 @@ $tabs = [
     'advanced' => [__('Erweitert'), ['csp_']],
 ];
 $p = $s['preset'] ? \Klxm\ConsentKitBase\Presets::get($s['preset']) : null;
+// Ohne Recht consent.code: Code-Felder sichtbar, aber gesperrt (der Kern behält beim Speichern ohnehin den gespeicherten Code)
+$code = \Klxm\ConsentKitBase\CodeGuard::allowed();
+$lockNote = $code ? '' : '<p class="adm-flash adm-flash--info">' . e(__('Nur ansehen: Code der Dienste ändern Personen mit dem Recht „Code der Dienste ändern“ (Administration).')) . '</p>';
+$lockOpen = $code ? '' : '<fieldset class="ck-locked" disabled>';
+$lockClose = $code ? '' : '</fieldset>';
 ?>
 <p><a class="adm-link" href="<?= e(url('/admin/consent')) ?>">← <?= e(__('Alle Dienste')) ?></a></p>
 <?php if ($errors): ?><div class="adm-flash adm-flash--error" role="alert"><?= e(__('Bitte die markierten Angaben prüfen.')) ?><?php if (isset($errors['params'])): ?> <?= e($errors['params']) ?><?php endif; ?></div><?php endif; ?>
@@ -93,24 +98,25 @@ $p = $s['preset'] ? \Klxm\ConsentKitBase\Presets::get($s['preset']) : null;
 
   <section class="adm-card adm-panel" role="tabpanel" id="panel-code" aria-labelledby="tab-code" hidden>
     <p class="adm-muted"><?= e(__('Läuft erst nach Einwilligung. Inline-Code wird als Datei von dieser Domain ausgeliefert (kein Inline-Script, CSP „script-src \'self\'“); externe Hosts kommen erst nach Einwilligung in die CSP. Platzhalter: {{schlüssel}}, {{lang}}, {{domain}}.')) ?></p>
+    <?= $lockNote ?><?= $lockOpen ?>
     <div class="adm-fields ck-code">
       <?php foreach (['html_head' => __('HTML im <head> (einmal nach Einwilligung, inkl. <script>-Tags)'), 'html_body' => __('HTML am Ende des <body>'), 'js_accept' => __('JavaScript bei Einwilligung (auf jeder Seite, solange sie besteht)'), 'js_revoke' => __('JavaScript bei Widerruf'), 'js_default' => __('JavaScript vor jeder Entscheidung (z. B. „consent default denied“ – darf nichts laden)')] as $k => $label): ?>
       <div class="f"><label for="ck-<?= $k ?>"><?= e($label) ?></label><textarea id="ck-<?= $k ?>" name="s[<?= $k ?>]" rows="<?= str_starts_with($k, 'html') ? 6 : 3 ?>" spellcheck="false" autocomplete="off"><?= e((string) $s[$k]) ?></textarea></div>
       <?php endforeach; ?>
-    </div>
+    </div><?= $lockClose ?>
   </section>
 
   <section class="adm-card adm-panel" role="tabpanel" id="panel-events" aria-labelledby="tab-events" hidden>
     <p class="adm-muted"><?= e(__('Conversions ohne Code: „Wenn Klick auf … dann melde Anfrage“. Den Aufruf je Anbieter bringt die Vorlage mit (Matomo, Google Analytics/Ads, Meta, OpenAI); sonst „Eigener Code“. Läuft nur nach Einwilligung.')) ?></p>
     <?php if ($p && empty($p['events'])): ?><p class="adm-flash adm-flash--info"><?= e(__('Diese Vorlage kennt keine Ereignis-Aufrufe – nur „Eigener Code“ ist möglich.')) ?></p><?php endif; ?>
-    <?= Fields::renderForm([['name' => 'events', 'label' => __('Ereignisse'), 'type' => 'repeater', 'item_label' => __('Ereignis'), 'title_field' => 'target', 'fields' => AdminController::eventFields()]], ['events' => $s['events']], $errors, 's') ?>
+    <?= $lockNote ?><?= $lockOpen ?><?= Fields::renderForm([['name' => 'events', 'label' => __('Ereignisse'), 'type' => 'repeater', 'item_label' => __('Ereignis'), 'title_field' => 'target', 'fields' => AdminController::eventFields()]], ['events' => $s['events']], $errors, 's') ?><?= $lockClose ?>
   </section>
 
   <section class="adm-card adm-panel" role="tabpanel" id="panel-variants" aria-labelledby="tab-variants" hidden>
     <p class="adm-muted"><?= e(__('Gleicher Dienst, andere Angaben je Domain oder Sprache (z. B. andere Website-ID). Nur Abweichungen eintragen; die genaueste Variante gewinnt (Domain + Sprache vor Domain vor Sprache).')) ?></p>
     <?php $vals = array_map(fn($v) => ['domain' => $v['domain'], 'lang' => $v['lang'], 'params' => implode("\n", array_map(fn($k, $x) => "$k=$x", array_keys((array) $v['params']), (array) $v['params'])),
         'html_head' => $v['html_head'] ?? '', 'html_body' => $v['html_body'] ?? '', 'js_accept' => $v['js_accept'] ?? ''], $s['variants']); ?>
-    <?= Fields::renderForm([['name' => 'variants', 'label' => __('Varianten'), 'type' => 'repeater', 'item_label' => __('Variante'), 'title_field' => 'domain', 'fields' => AdminController::variantFields($domains)]], ['variants' => $vals], $errors, 's') ?>
+    <?= $lockNote ?><?= $lockOpen ?><?= Fields::renderForm([['name' => 'variants', 'label' => __('Varianten'), 'type' => 'repeater', 'item_label' => __('Variante'), 'title_field' => 'domain', 'fields' => AdminController::variantFields($domains)]], ['variants' => $vals], $errors, 's') ?><?= $lockClose ?>
   </section>
 
   <section class="adm-card adm-panel" role="tabpanel" id="panel-advanced" aria-labelledby="tab-advanced" hidden>
@@ -118,13 +124,14 @@ $p = $s['preset'] ? \Klxm\ConsentKitBase\Presets::get($s['preset']) : null;
       <fieldset class="f f--multi"><legend><?= e(__('Google Consent Mode v2: Signale dieses Dienstes')) ?></legend><input type="hidden" name="s[gcm][]" value=""><div class="f-multi">
         <?php foreach (Repository::GCM_SIGNALS as $sig): ?><label class="f-check"><input type="checkbox" name="s[gcm][]" value="<?= e($sig) ?>"<?= in_array($sig, $s['gcm'], true) ? ' checked' : '' ?>> <span><code><?= e($sig) ?></code></span></label><?php endforeach; ?>
       </div><p class="f-help"><?= e(__('Nur für Google-Tags. Sobald ein aktiver Dienst Signale nutzt, setzt der Hinweis „default: denied“ und nach der Entscheidung „update“ (Basic Mode).')) ?></p></fieldset>
+      <?= $lockNote ?><?= $lockOpen ?>
       <div class="f"><label for="ck-embed"><?= e(__('Domains eingebetteter Inhalte (eine je Zeile, Subdomains zählen mit)')) ?></label>
         <textarea id="ck-embed" name="s[embed_hosts]" rows="2" spellcheck="false" placeholder="youtube.com&#10;youtube-nocookie.com"><?= e(implode("\n", $s['embed_hosts'])) ?></textarea>
         <p class="f-help"><?= e(__('Für 2-Klick-Platzhalter (Block „Externer Inhalt“, Video-Block bei YouTube/Vimeo). Diese Hosts stehen in der CSP (frame-src), solange der Dienst aktiv ist – geladen wird erst nach Klick bzw. Einwilligung.')) ?></p></div>
       <?php foreach (['script' => 'script-src', 'connect' => 'connect-src', 'img' => 'img-src', 'frame' => 'frame-src'] as $k => $dir): ?>
       <div class="f f--half<?= isset($errors['csp_' . $k]) ? ' f--error' : '' ?>"><label for="ck-csp-<?= $k ?>"><?= e(__('Zusätzliche Hosts für {dir} (nach Einwilligung)', ['dir' => $dir])) ?></label>
         <textarea id="ck-csp-<?= $k ?>" name="s[csp][<?= $k ?>]" rows="2" spellcheck="false" placeholder="https://*.example.com"<?= $inv('csp_' . $k) ?>><?= e(implode("\n", (array) ($s['csp'][$k] ?? []))) ?></textarea><?= $err('csp_' . $k) ?></div>
-      <?php endforeach; ?>
+      <?php endforeach; ?><?= $lockClose ?>
       <p class="f-help"><?= e(__('Hosts aus dem Code (https://…) und aus URL-Angaben werden automatisch ergänzt. Nie „unsafe-inline“ – Anbieter, die Inline-Code nachladen, funktionieren unter dieser CSP nur eingeschränkt.')) ?></p>
     </div>
   </section>

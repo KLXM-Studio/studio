@@ -34,6 +34,8 @@ final class MemoryPorts implements Store, Texts, Links, Context, Theme
     public string $presets;
     /** Context::canManage() (tests of admin endpoints) */
     public bool $manage = false;
+    /** Context::canEditCode() (tests of the code permission) */
+    public bool $code = true;
 
     public function __construct()
     {
@@ -121,6 +123,7 @@ final class MemoryPorts implements Store, Texts, Links, Context, Theme
     public function presetsDir(): string { return $this->presets; }
     public function isAdmin(): bool { return false; }
     public function canManage(): bool { return $this->manage; }
+    public function canEditCode(): bool { return $this->code; }
 
     // Theme
     public function available(): bool { return [] !== $this->themeValues; }

@@ -34,6 +34,7 @@ final class SelfTest
             $t->thumbnails();
             $t->bareList();
             $t->tools(Ports::store());
+            $t->codeGuard(Ports::store());
         }
         echo "\nconsent:selftest: {$t->ok} ok, {$t->fail} Fehler\n";
         return $t->fail ? 1 : 0;
@@ -471,5 +472,34 @@ final class SelfTest
         $this->check([] !== ($byKey['vimeo']['items'] ?? []) && [] !== ($byKey['vimeo']['embed_hosts'] ?? []), 'Speicher-Einträge und Einbettungs-Hosts aus der Vorlage');
         $this->check('' === ($byKey['youtube']['third_country'] ?? null), 'ein im Export leeres Drittland bleibt leer');
         $this->check(str_starts_with($r['skipped'][0] ?? '', '#3:'), 'Meldung ohne Leerzeichen vor dem Doppelpunkt');
+    }
+
+    /** Code permission: guarded fields keep their values, safe placeholder values, imports and own presets */
+    private function codeGuard(Testing\MemoryPorts $p): void
+    {
+        echo "Recht für Code (CodeGuard)\n";
+        $old = Schema::decodeService(['skey' => 'x', 'html_head' => '<script src="https://a.example.net/a.js"></script>', 'js_accept' => 'a()',
+            'events' => [['trigger' => 'click', 'target' => 'a', 'event' => 'lead']], 'csp' => ['script' => ['https://a.example.net']], 'embed_hosts' => ['a.example.net'],
+            'param_defs' => [['key' => 'id']], 'variants' => [['lang' => 'en', 'js_accept' => 'b()']]]);
+        $sent = ['name' => 'X', 'html_head' => '<script>evil()</script>', 'js_accept' => 'evil()', 'events' => [], 'csp' => ['script' => ['https://evil.example.com']],
+            'embed_hosts' => ['evil.example.com'], 'param_defs' => [], 'variants' => [], 'params' => ['id' => '7']];
+        $p->code = false;
+        $l = CodeGuard::lock($sent, $old);
+        $this->check($l['html_head'] === $old['html_head'] && $l['js_accept'] === 'a()' && $l['csp']['script'] === ['https://a.example.net'] && $l['embed_hosts'] === ['a.example.net']
+            && count($l['events']) === 1 && count($l['variants']) === 1 && count($l['param_defs']) === 1 && $l['name'] === 'X' && $l['params'] === ['id' => '7'],
+            'ohne Recht: Code, CSP, Ereignisse, Varianten, Einbettungs-Hosts, Platzhalter-Definitionen bleiben; Name und Werte werden gespeichert');
+        $n = CodeGuard::lock($sent, null);
+        $this->check($n['html_head'] === '' && $n['js_accept'] === '' && $n['csp']['script'] === [] && $n['events'] === [], 'ohne Recht: neuer Dienst bekommt keinen Code');
+        $this->check(CodeGuard::unsafeParams(['id' => 'G-ABC123', 'url' => 'https://matomo.example.org/', 'x' => "a'b", 'y' => 'a"b', 'z' => '</script>', 'w' => 'a b']) === ['x', 'y', 'z', 'w'],
+            'ohne Recht: Platzhalter-Werte ohne Anführungszeichen, spitze Klammern, Leerzeichen');
+        $this->check(CodeGuard::hasCode(['js_accept' => 'a()']) && CodeGuard::hasCode(['variants' => [['html_body' => '<p>']]]) && CodeGuard::hasCode(['events' => [['event' => 'x']]])
+            && !CodeGuard::hasCode(['name' => 'X', 'items' => [['name' => 'a']]]), 'Code wird in Dienst, Variante und Ereignissen erkannt');
+        $r = Import\Services::save([['skey' => 'ck_guard_code', 'grp' => 'functional', 'name' => 'C', 'js_accept' => 'x()'], ['skey' => 'ck_guard_plain', 'grp' => 'functional', 'name' => 'P']]);
+        $this->check($r['saved'] === ['ck_guard_plain'] && count($r['skipped']) === 1 && $p->serviceByKey('ck_guard_code') === null, 'Import ohne Recht: Dienste mit Code werden übersprungen');
+        $denied = false;
+        try { Presets::import('{"services":[]}', 'x', false); } catch (\RuntimeException) { $denied = true; }
+        $this->check($denied && !Presets::deleteOwn('x.json'), 'eigene Vorlagen ohne Recht: weder Import noch Löschen');
+        $p->code = true;
+        $this->check(CodeGuard::lock($sent, $old) === $sent && CodeGuard::unsafeParams(['x' => "a'b"]) === [], 'mit Recht: alles wie gesendet');
     }
 }

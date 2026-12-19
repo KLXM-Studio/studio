@@ -68,3 +68,5 @@
 .ck-pager { display: flex; gap: 16px; justify-content: center; padding: 12px; }
 .ck-snap { padding: 10px 0; border-top: 1px solid var(--adm-line); }
 .ck-caption { text-align: left; padding: 12px 16px; font-weight: 700; }
+/* Ohne Recht consent.code: Code-Felder gesperrt, ohne eigenen Rahmen (Raster der Felder bleibt) */
+.ck-form .ck-locked { display: contents; }

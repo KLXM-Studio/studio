@@ -171,6 +171,9 @@ final class Presets
      */
     public static function import(string $json, string $name, bool $overwrite): array
     {
+        if (!CodeGuard::allowed()) {
+            throw new \RuntimeException(I18n::admin('Eigene Vorlagen enthalten Code – dafür fehlt das Recht.'));
+        }
         $data = json_decode($json, true);
         if (!is_array($data) || !is_array($data['services'] ?? null)) {
             throw new \InvalidArgumentException(I18n::admin('Die Datei ist keine Vorlagen-Datei (erwartet: JSON mit „services“).'));
@@ -236,6 +239,9 @@ final class Presets
 
     public static function deleteOwn(string $file): bool
     {
+        if (!CodeGuard::allowed()) {
+            return false;
+        }
         $p = self::ownPath($file);
         $ok = $p !== null && @unlink($p);
         self::$all = null;

@@ -10,6 +10,7 @@ use Core\Http\HttpException;
 use Core\Http\Request;
 use Core\Http\Response;
 use Core\Theme;
+use Klxm\ConsentKitBase\CodeGuard;
 use Klxm\ConsentKitBase\Compiler;
 use Klxm\ConsentKitBase\Consent;
 use Klxm\ConsentKitBase\Design;
@@ -278,6 +279,12 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
                 $data['preset'] = '';
             }
         }
+        // Ohne Recht consent.code: Code bleibt wie gespeichert (neuer Dienst: wie die Vorlage, sonst leer), Werte nur „harmlos“
+        $base = $old ?? (($data['preset'] ?? '') !== '' ? Presets::toService($data['preset']) : null);
+        $data = CodeGuard::lock($data, $base);
+        foreach (CodeGuard::unsafeParams($params) as $k) {
+            $errors['param_' . $k] = __('Dieser Wert enthält Zeichen, die nur mit dem Recht „Code der Dienste ändern“ erlaubt sind (Anführungszeichen, <, >, Leerzeichen).');
+        }
         $probe = $data + ($old ?? []) + ['preset' => ''];
         if ($data['active'] && !$errors && !Compiler::isComplete($probe)) {
             $errors['params'] = __('Es fehlen Angaben (offene Platzhalter im Code) – der Dienst kann erst aktiviert werden, wenn alles ausgefüllt ist.');
@@ -504,7 +511,7 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
         }
         try {
             $rep = Presets::import((string) file_get_contents((string) $f['tmp_name']), (string) ($f['name'] ?? 'vorlagen.json'), $r->str('overwrite') === '1');
-        } catch (\InvalidArgumentException $e) {
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
             return $this->back('/admin/consent/io', 'error', $e->getMessage());
         }
         app()->session->flash('success', __('{n} Vorlagen importiert.', ['n' => count($rep['imported'])]) . ($rep['skipped'] ? ' ' . __('{n} übersprungen.', ['n' => count($rep['skipped'])]) : ''));
@@ -543,6 +550,7 @@ final class AdminController extends \Core\Http\Controllers\Admin\AdminController
     public function deleteTemplate(Request $r, string $name): Response
     {
         $this->guard($r);
+        if (!CodeGuard::allowed()) return $this->back('/admin/consent/io', 'error', __('Eigene Vorlagen enthalten Code – dafür fehlt das Recht „Code der Dienste ändern“.'));
         Presets::deleteOwn($name);
         return $this->back('/admin/consent/io', 'success', __('Vorlagen-Datei gelöscht. Bereits angelegte Dienste bleiben bestehen.'));
     }

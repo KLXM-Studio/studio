@@ -45,4 +45,11 @@ interface Context
 
     /** Current user may manage consent (admin, permission consent.manage / consent_kit[]) */
     public function canManage(): bool;
+
+    /**
+     * Current user may change the code of services (HTML, JavaScript, CSP, events, variants, embed hosts, placeholder
+     * definitions) and own presets – admin or an own permission (consent_kit[code]); console and setup scripts: true.
+     * Without it, {@see \Klxm\ConsentKitBase\CodeGuard} keeps the stored code. Since 2.0.0-beta.8.
+     */
+    public function canEditCode(): bool;
 }

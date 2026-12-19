@@ -1,5 +1,15 @@
 # Changelog – Erweiterung „consent_kit“
 
+## 2.5.0 (2026-12-19)
+
+- **Eigenes Recht für den Code der Dienste** (`consent.code`, Kern 2.0.0-beta.8, Commit 7ddee89): HTML, JavaScript, CSP,
+  Ereignisse, Varianten, Einbettungs-Hosts und Platzhalter-Definitionen laufen auf jeder Seite – ändern darf sie nur, wer das
+  Recht hat (Administration immer, Konsole immer). Ohne es sind die Felder sichtbar, aber gesperrt; beim Speichern behält der
+  Kern (`CodeGuard::lock()`) den gespeicherten Code, ein neuer Dienst den der Vorlage – auch bei manipulierten Anfragen.
+  Platzhalter-Werte (z. B. Mess-ID) bleiben bearbeitbar, dürfen ohne das Recht aber keine Anführungszeichen, `<`, `>` oder
+  Leerzeichen enthalten. Eigene Vorlagen hochladen/löschen und Dienste mit Code übernehmen nur mit dem Recht.
+  Neue Port-Methode `Host\Context::canEditCode()`.
+
 ## 2.4.0 (2026-12-03)
 
 - **Kern 2.0.0-beta.7** (8494f37, mit beta.5 und beta.6): Platzhalter von YouTube und Vimeo zeigen ohne eigenes Vorschaubild das Standbild

@@ -56,7 +56,7 @@ if (!function_exists('consent_has')) {
 return [
     'name' => 'consent_kit',
     'label' => 'Consent-Kit (Cookie-Einwilligung)',
-    'version' => '2.4.0',
+    'version' => '2.5.0',
     'requires' => '>=1.0.0',
     'description' => 'Einwilligungsverwaltung: Dienste aus geprüften Vorlagen, barrierefreier Hinweis im Design der Website, 2-Klick-Platzhalter, Google Consent Mode v2, GPC, Protokoll ohne IP-Adresse. Port des REDAXO-AddOns consent_kit (MIT).',
     'author' => 'KLXM Crossmedia GmbH and contributors',
@@ -68,8 +68,11 @@ return [
         'purge' => ['label' => 'Protokoll nach Aufbewahrungsfrist bereinigen', 'command' => 'consent:purge', 'cron' => '50 3 * * *', 'timeout' => 600],
     ],
     'boot' => function (Core\Extension $x): void {
-        $x->feature('consent', 'Cookie-Einwilligung (Consent-Kit): Dienste, Hinweis, Protokoll', ['consent.manage']);
-        $x->permissions('Cookie-Einwilligung', ['consent.manage' => 'Dienste, Design, Einstellungen und Protokoll der Cookie-Einwilligung verwalten']);
+        $x->feature('consent', 'Cookie-Einwilligung (Consent-Kit): Dienste, Hinweis, Protokoll', ['consent.manage', 'consent.code']);
+        // consent.code: Code der Dienste (HTML, JavaScript, CSP, Ereignisse, Varianten) und eigene Vorlagen – läuft auf jeder Seite,
+        // daher eigenes Recht (Kern CodeGuard); ohne es bleiben Namen, Texte, Speicher, Gruppen und Platzhalter-Werte bearbeitbar
+        $x->permissions('Cookie-Einwilligung', ['consent.manage' => 'Dienste, Design, Einstellungen und Protokoll der Cookie-Einwilligung verwalten',
+            'consent.code' => 'Code der Dienste ändern (HTML, JavaScript, CSP, Ereignisse, Varianten) und eigene Vorlagen hochladen']);
         // Kern klxm/consent_kit_base an Studio anbinden (Speicher, Sprachen, Links, Anfrage, Design, Sanitizer, Einbettungen)
         Klxm\ConsentKitBase\Ports::register(new Klxm\Consent\Host\Store(), new Klxm\Consent\Host\Texts(), new Klxm\Consent\Host\Links(),
             new Klxm\Consent\Host\Context(), new Klxm\Consent\Host\Theme(), new Klxm\Consent\Host\Sanitizer(), new Klxm\Consent\Host\Embeds());

@@ -87,4 +87,10 @@ final class Context implements \Klxm\ConsentKitBase\Port\Context
     {
         return can('consent.manage');
     }
+
+    /** Code der Dienste ändern (HTML, JavaScript, CSP, Ereignisse, Varianten, eigene Vorlagen): Recht consent.code, Konsole immer */
+    public function canEditCode(): bool
+    {
+        return PHP_SAPI === 'cli' || can('consent.code');
+    }
 }
