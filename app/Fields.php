@@ -1006,6 +1006,8 @@ final class Fields
                 // Schmale Felder (Kürzel, Vorwahl, Zahlen): feste Breite statt ganzer Spalte (admin.css .f-in--short)
                 . ((!empty($f['max']) && (int) $f['max'] <= 12) || $type === 'number' ? ' class="f-in--short"' : '') . '>',
         };
+        // Zahl mit Einheit (Core\Data\Units): Einheit neben dem Eingabefeld, z. B. „€“, „kg“
+        if ($type === 'number' && ($unitLabel = \Core\Data\Units::label($f)) !== '') $control = '<span class="f-unit">' . $control . '<span class="f-unit__u">' . e($unitLabel) . '</span></span>';
 
         if ($type === 'text' && !empty($f['suggest'])) {
             $control .= '<datalist id="' . $id . '-dl">' . implode('', array_map(fn($o) => '<option value="' . e((string) $o) . '"></option>', array_slice((array) $f['suggest'], 0, 60))) . '</datalist>';

@@ -10875,4 +10875,11 @@ return [
     'Jetzt anfragen' => 'Enquire now',
     'Anfrage senden' => 'Send enquiry',
     'Knopf öffnet das Formular als Overlay' => 'Button opens the form as an overlay',
+    'Der Wert bleibt eine Zahl – Sortieren, Filtern „ab/bis“ und Preise für Suchmaschinen funktionieren weiter. Ausgabe z. B. „10,00 €“ oder „2,5 kg“; Währungen (€, $, £, CHF) setzt die Website nach Sprache, die Stellung gilt dann nicht.' => 'The value stays a number – sorting, “from/to” filters and prices for search engines keep working. Output e.g. “€10.00” or “2.5 kg”; currencies (€, $, £, CHF) are placed according to the language, the position does not apply then.',
+    'Einheit' => 'Unit',
+    'Nachkommastellen' => 'Decimal places',
+    'Stellung' => 'Position',
+    'hinter der Zahl' => 'after the number',
+    'vor der Zahl' => 'before the number',
+    'z. B. €, kg, m²' => 'e.g. €, kg, m²',
 ];

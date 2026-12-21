@@ -4372,3 +4372,10 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 .slug-suggest__path code{font:600 12px/1.4 var(--adm-mono,ui-monospace,monospace)}
 .slug-suggest .slug-suggest__note{margin-top:4px;font-size:12px;color:var(--adm-t3)}
 .slug-suggest .slug-suggest__act{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+/* Zahl mit Einheit (Core\Data\Units): Einheit neben dem Eingabefeld */
+.f-unit{display:inline-flex;align-items:center;gap:8px}
+.f-unit__u{color:var(--adm-t3);font-weight:600}
+.dt-unit{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}
+.dt-unit .dt-in input{width:10ch}
+.dt-unit .f-help{flex-basis:100%;margin:0}

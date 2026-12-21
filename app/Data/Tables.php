@@ -517,6 +517,8 @@ final class Tables
                 $def['accept'] = $acc ?: DataForms::FILE_KINDS_DEFAULT;
                 $def['max_mb'] = max(0, min(DataForms::MAX_MB, (int) ($f['max_mb'] ?? 0)));
             }
+            // Zahl: Einheit (z. B. €, kg, m²), Stellung und Nachkommastellen – der Wert bleibt eine Zahl (Core\Data\Units)
+            if ($type === 'number') $def += Units::validate($f);
             // Medien + Text: mehrere Abschnitte (je mit Zwischenüberschrift) statt einem
             if ($type === 'mediatext') $def['sections'] = !empty($f['sections']);
             // Inhaltsblöcke: erlaubte Blocktypen (leer = Inhalt und Medien des Kits)

@@ -353,7 +353,10 @@ final class StructuredData
             case 'Product':
                 if (($price = $find(['number'], ['preis', 'price', 'kosten'])) !== null && $price !== '') {
                     $avail = $find(['bool'], ['verfuegbar', 'lieferbar', 'available']);
-                    $n['offers'] = ['@type' => 'Offer', 'price' => number_format((float) $price, 2, '.', ''), 'priceCurrency' => (string) (app()->config->get('currency', 'EUR')),
+                    // Währung aus der Einheit des Preisfelds (Core\Data\Units: €, $, £, CHF), sonst config 'currency'
+                    $cur = null;
+                    foreach ($table['fields'] as $pf) if ($pf['type'] === 'number' && in_array($pf['name'], ['preis', 'price', 'kosten'], true)) { $cur = Data\Units::currency((string) ($pf['unit'] ?? '')); break; }
+                    $n['offers'] = ['@type' => 'Offer', 'price' => number_format((float) $price, 2, '.', ''), 'priceCurrency' => $cur ?? (string) (app()->config->get('currency', 'EUR')),
                         'availability' => 'https://schema.org/' . ($avail === false ? 'OutOfStock' : 'InStock'), 'url' => $url];
                 }
                 $n['brand'] = $org;

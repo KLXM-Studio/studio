@@ -444,7 +444,7 @@ final class Inbox
             'multiselect' => implode(', ', array_map(fn($k) => Tables::optionLabel($f, (string) $k, $lang), (array) $v)),
             'iban' => \Core\Iban::format((string) $v),
             'file', 'media' => is_array($v) ? self::fileLabel($v) : (string) $v,
-            'number' => \Core\Format::admin()->decimal($v),
+            'number' => Units::format($f, $v, \Core\Format::admin()),
             default => is_array($v) ? implode(', ', array_map('strval', $v)) : (string) $v,
         };
     }

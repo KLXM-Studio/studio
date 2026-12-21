@@ -478,6 +478,11 @@ final class Entries
             if ($f['type'] === 'group') {
                 $def = self::groupSchema($f) + $def;
             }
+            // Zahl mit Einheit (Core\Data\Units): Einheit neben dem Eingabefeld, Schrittweite nach Nachkommastellen
+            if ($f['type'] === 'number') {
+                foreach (['unit', 'unit_pos', 'decimals'] as $uk) if (isset($f[$uk])) $def[$uk] = $f[$uk];
+                if (isset($f['decimals'])) $def['step'] = (int) $f['decimals'] > 0 ? '0.' . str_repeat('0', (int) $f['decimals'] - 1) . '1' : '1';
+            }
             if ($f['type'] === 'media') $def['accept'] = 'visual';   // Medienfelder: Bild oder Video (Media::visual)
             if ($f['type'] === 'mediatext') $def['sections'] = !empty($f['sections']);   // „Mehrere Abschnitte“
             if ($f['type'] === 'richtext' && !empty($f['profile'])) $def['profile'] = (string) $f['profile'];   // Editor-Profil
@@ -1251,7 +1256,7 @@ final class Entries
             'richtext' => empty($o['plain']) ? \Core\RichText::enhance(emphasis_rich(Sanitizer::block((string) $v))) : Sanitizer::block((string) $v),   // *Wort* → <em class="hl"> (nur Besucher)
             'textarea' => nl2br(e((string) $v), false),
             'bool' => $v ? lt('Ja') : lt('Nein'),
-            'number' => e(fmt()->decimal($v)),
+            'number' => e(Units::format($f, $v)),   // mit Einheit (Core\Data\Units), sonst wie bisher
             'date' => ($ts = strtotime((string) $v)) ? e(isset($o['date_format']) ? date($o['date_format'], $ts) : date_local($ts, $o['date_style'] ?? 'short')) : e((string) $v),
             'time' => e(ltrim((string) $v, '0') ?: (string) $v),
             'datetime' => ($ts = strtotime((string) $v)) ? e((isset($o['date_format']) ? date($o['date_format'], $ts) : date_local($ts, $o['date_style'] ?? 'short')) . ', ' . lt('{time} Uhr', ['time' => date('H:i', $ts)])) : e((string) $v),

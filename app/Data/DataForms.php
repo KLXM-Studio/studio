@@ -440,7 +440,8 @@ final class DataForms
         $n = $f['name'];
         $id = $uid . '-' . $n;
         $type = $f['type'];
-        $label = e(Tables::label($f));
+        // Zahl mit Einheit (Core\Data\Units): Einheit im Feldnamen, z. B. „Anzahl (Stück)“, „Gewicht (kg)“ – unabhängig vom Kit
+        $label = e(Tables::label($f) . ($f['type'] === 'number' && ($u = Units::label($f)) !== '' ? ' (' . $u . ')' : ''));
         $req = !empty($f['required']);
         $mark = $req || !empty($f['required_if']) ? ' <span class="dff-req" aria-hidden="true">*</span>' : '';
         $help = trim((string) ($f['help'] ?? ''));

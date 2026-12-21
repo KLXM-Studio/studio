@@ -332,6 +332,8 @@
   </table>
   <p>Alle Angaben sind in der Website-Suche und in der Suche der Liste auffindbar; Suchmaschinen erhalten die passende Auszeichnung (schema.org). Auf der Website öffnet <b>Bearbeiten</b> am Feld die Seitenleiste genau dort – nach dem Speichern zeigt die Seite die Änderung sofort.</p>
 
+  <h3 id="einheiten">Zahlen mit Einheit: Preis, Gewicht, Fläche</h3>
+  <p>Ein Feld vom Typ <b>Zahl</b> bekommt im Tabellen-Designer eine <b>Einheit</b> (z. B. €, kg, m², Stück, %), ihre <b>Stellung</b> (vor oder hinter der Zahl) und die <b>Nachkommastellen</b> (automatisch oder fest, z. B. 2). Die Website zeigt dann „24,00 €“ oder „2,5 kg“, im Eingabeformular steht die Einheit neben dem Feld. Der Wert bleibt eine Zahl: Sortieren, Filter „ab/bis“ in der Datenliste und der Preis für Suchmaschinen funktionieren weiter. Währungen (€, $, £, CHF) setzt die Website nach Sprache – Deutsch „24,00 €“, Englisch „€24.00“.</p>
   <h3 id="feldtypen">Welche Felder für Formulare – welche nur für Inhalte?</h3>
   <p>Der Tabellen-Designer ordnet die Feldtypen in drei Gruppen: <b>Für Formulare und Ausgabe</b> (Text, Zahl, Auswahl, Datum, E-Mail, Bild, Datei … – Besucher können sie auch in einem öffentlichen Formular ausfüllen), <b>Nur Inhalte der Redaktion</b> (formatierter Text, Medien + Text, Inhaltsblöcke, Kombifelder, Verknüpfungen, Ort, Wiederholung – für die Ausgabe wie bei Beiträgen, News oder Infos; in öffentlichen Formularen nicht ausfüllbar) und <b>Gestaltung des Formulars</b> (Abschnitt, Freitext). Felder der zweiten Gruppe tragen im Designer den Hinweis „Nur Inhalte der Redaktion“.</p>
 

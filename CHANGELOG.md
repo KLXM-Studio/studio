@@ -6,6 +6,9 @@ und im Handbuch für die Redaktion (`/admin/hilfe`).
 
 ## Unveröffentlicht
 
+- **Zahlen mit Einheit:** Feldtyp „Zahl“ mit Einheit (€, kg, m², Stück …), Stellung und Nachkommastellen – Ausgabe „24,00 €“
+  bzw. „2,5 kg“ nach Sprache, Einheit neben dem Eingabefeld, in Formularen im Feldnamen. Der Wert bleibt numerisch (Sortieren,
+  Filter, schema.org-Preis; die Währung der Einheit wird `priceCurrency`). `Core\Data\Units`, Prüfungen in `data:selftest`.
 - **Anfragen zu Einträgen:** Jede Datentabelle (Produkte, Kurse, Räume …) kann Anfragen annehmen – Felder & Einstellungen ›
   Auf der Website › „Anfragen“ legt mit einem Klick den Eingang „Anfragen“ an (Name, E-Mail, Telefon, Anzahl, Nachricht und das
   Feld „Anfrage zu“) oder nutzt einen vorhandenen. Neuer Block „Anfrage zum Eintrag“ für Detailseiten-Vorlagen: Formular direkt

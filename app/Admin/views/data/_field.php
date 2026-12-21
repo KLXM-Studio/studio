@@ -196,6 +196,18 @@ $type = $f['type'] ?? 'text';
       </fieldset>
       <p class="f-help"><?= e(__('Die Redaktion stellt den Inhalt jedes Eintrags aus diesen Blöcken zusammen – wie auf einer Seite. Auf der Detailseite erscheinen sie über den Block „Inhaltsblöcke des Eintrags“ in der Vorlage.')) ?></p>
     </div>
+    <div class="dt-field__extra dt-unit" data-show-for="number">
+      <?php $uid = 'u' . preg_replace('~[^a-z0-9]~i', '', (string) $i); ?>
+      <label class="dt-in"><span><?= e(__('Einheit')) ?></span><input name="<?= $n ?>[unit]" value="<?= e((string) ($f['unit'] ?? '')) ?>" maxlength="12" list="<?= e($uid) ?>-units" placeholder="<?= e(__('z. B. €, kg, m²')) ?>" autocomplete="off"></label>
+      <datalist id="<?= e($uid) ?>-units"><?php foreach (\Core\Data\Units::SUGGEST as $su): ?><option value="<?= e($su) ?>"></option><?php endforeach; ?></datalist>
+      <label class="dt-in"><span><?= e(__('Stellung')) ?></span><select name="<?= $n ?>[unit_pos]">
+        <option value="after"<?= ($f['unit_pos'] ?? 'after') !== 'before' ? ' selected' : '' ?>><?= e(__('hinter der Zahl')) ?></option>
+        <option value="before"<?= ($f['unit_pos'] ?? '') === 'before' ? ' selected' : '' ?>><?= e(__('vor der Zahl')) ?></option></select></label>
+      <label class="dt-in"><span><?= e(__('Nachkommastellen')) ?></span><select name="<?= $n ?>[decimals]">
+        <option value=""<?= !isset($f['decimals']) ? ' selected' : '' ?>><?= e(__('automatisch')) ?></option>
+        <?php for ($dn = 0; $dn <= 4; $dn++): ?><option value="<?= $dn ?>"<?= isset($f['decimals']) && (int) $f['decimals'] === $dn ? ' selected' : '' ?>><?= $dn ?></option><?php endfor; ?></select></label>
+      <p class="f-help"><?= e(__('Der Wert bleibt eine Zahl – Sortieren, Filtern „ab/bis“ und Preise für Suchmaschinen funktionieren weiter. Ausgabe z. B. „10,00 €“ oder „2,5 kg“; Währungen (€, $, £, CHF) setzt die Website nach Sprache, die Stellung gilt dann nicht.')) ?></p>
+    </div>
     <div class="dt-field__extra" data-show-for="iban">
       <input type="hidden" name="<?= $n ?>[mask]" value="0">
       <label class="f-check"><input type="checkbox" name="<?= $n ?>[mask]" value="1"<?= ($f['mask'] ?? true) ? ' checked' : '' ?>> <span><?= e(__('In Listen maskieren')) ?></span></label>
