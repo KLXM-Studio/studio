@@ -4364,3 +4364,11 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 /* Bild füllt die Figur (wie auf der Website, css/rich-media.css): „Voll“ = volle Breite, Klein/Mittel/zentriert über die Figur */
 .ProseMirror figure.rt-media img{width:100%;max-width:none}
 .ProseMirror figure.rt-media.rt-center:not(.rt-size-s):not(.rt-size-m){margin-inline:0}
+
+/* „Adresse auch anpassen?“ am Titelfeld (resources/js/_slugsuggest.js) */
+.slug-suggest{margin:8px 0 0;padding:10px 12px;border:1px solid var(--adm-line);border-left:3px solid var(--adm-a);border-radius:8px;background:var(--adm-fill);font-size:13px}
+.slug-suggest p{margin:0}
+.slug-suggest__path{display:block;margin-top:2px;overflow-wrap:anywhere}
+.slug-suggest__path code{font:600 12px/1.4 var(--adm-mono,ui-monospace,monospace)}
+.slug-suggest .slug-suggest__note{margin-top:4px;font-size:12px;color:var(--adm-t3)}
+.slug-suggest .slug-suggest__act{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}

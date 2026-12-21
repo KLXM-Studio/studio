@@ -531,4 +531,5 @@ return [
     'Ihre Angaben enthalten einen Begriff, den wir nicht annehmen. Bitte formulieren Sie um.' => 'Your entry contains a term we cannot accept. Please rephrase it.',
     'Meinten Sie {v}?' => 'Did you mean {v}?',
     '„{label}“: Bitte eine Webadresse wie https://beispiel.de eingeben.' => '“{label}”: Please enter a web address such as https://example.com.',
+    'Jetzt anfragen' => 'Enquire now',
 ];

@@ -348,6 +348,35 @@ $fm = (array) ($s['form'] ?? []) + \Core\Data\DataForms::DEFAULTS;
       </div>
     </section>
     <?php endif; ?>
+    <?php if (!$inbox && ($s['schema_type'] ?? '') !== \Core\Data\Jobs::TYPE && \Core\Data\Inbox::available()): // Anfragen zu Einträgen (Core\Data\Inquiries)
+        $iq = (array) ($s['inquiry'] ?? []) + \Core\Data\Inquiries::DEFAULTS; $inboxesQ = \Core\Data\Inbox::tables();
+        $iqForm = $iq['form'] !== '' && $iq['form'] !== '_new' ? \Core\Data\Tables::find((string) $iq['form']) : null;
+        $iqShow = array_filter($defData, fn($f) => in_array($f['type'], \Core\Data\Inquiries::SHOW_TYPES, true) && $f['name'] !== ($s['title_field'] ?? '')); ?>
+    <section class="set-group" id="anfragen" aria-labelledby="t-g-inq">
+      <h3 class="set-group__title" id="t-g-inq"><?= e(__('Anfragen')) ?></h3>
+      <p class="set-group__note"><?= e(__('Besucher fragen einen Eintrag direkt auf seiner Seite an – etwa ein Produkt bestellen, einen Kurs oder Raum anfragen. Das Formular nennt den Eintrag schon (gesperrtes Feld „Anfrage zu“), der Betreff der E-Mail ebenfalls.')) ?></p>
+      <div class="set-list">
+        <div class="f f--inline"><label for="t-inq-form"><?= e(__('Anfrageformular')) ?></label>
+          <p class="f-help"><?= e(__('Eingang, der die Anfragen annimmt. Versand (E-Mail, Empfänger, Eingangsbestätigung) stellen Sie beim Eingang ein.')) ?></p>
+          <select id="t-inq-form" name="settings[inquiry][form]">
+            <option value=""><?= e(__('– keine Anfragen –')) ?></option>
+            <?php if (!$iqForm): ?><option value="_new"<?= $iq['form'] === '_new' ? ' selected' : '' ?>><?= e(\Core\Data\Tables::find('anfragen') ? __('Eingang „Anfragen“ nutzen (Feld „Anfrage zu“ wird ergänzt)') : __('Anfrageformular anlegen (neuer Eingang „Anfragen“)')) ?></option><?php endif; ?>
+            <?php foreach ($inboxesQ as $ib): ?><option value="<?= e($ib['handle']) ?>"<?= $iq['form'] === $ib['handle'] ? ' selected' : '' ?>><?= e($ib['name']) ?></option><?php endforeach; ?>
+          </select></div>
+        <?php if ($iqForm): ?><p class="f-help dt-inq-link"><a href="<?= e(url('/admin/data/' . $iqForm['handle'] . '/schema')) ?>"><?= icon('envelope-simple') ?> <?= e(__('Versand und Felder von „{name}“ einstellen', ['name' => $iqForm['name']])) ?></a>
+          · <?= e(\Core\Data\Delivery::modeLabel(\Core\Data\Delivery::mode($iqForm))) ?></p><?php endif; ?>
+        <?php if ($iqShow): ?>
+        <fieldset class="f"><legend><?= e(__('Mit übernehmen')) ?></legend>
+          <p class="f-help"><?= e(__('Diese Angaben stehen zusätzlich zum Titel im Feld „Anfrage zu“ (höchstens vier), z. B. Preis oder Artikelnummer.')) ?></p>
+          <input type="hidden" name="settings[inquiry][show][]" value="">
+          <?php foreach ($iqShow as $f): ?><label class="f-check"><input type="checkbox" name="settings[inquiry][show][]" value="<?= e($f['name']) ?>"<?= in_array($f['name'], (array) $iq['show'], true) ? ' checked' : '' ?>> <span><?= e($f['label']) ?></span></label><?php endforeach; ?>
+        </fieldset>
+        <?php endif; ?>
+        <p class="f-help"><?= e(__('Auf die Website: in der Detailseiten-Vorlage den Block „Anfrage zum Eintrag“ einfügen – als Formular oder als Knopf zur Formularseite.')) ?></p>
+      </div>
+      <input type="hidden" name="settings[inquiry][field]" value="<?= e((string) $iq['field']) ?>">
+    </section>
+    <?php endif; ?>
   </section>
 <?php endif; ?>
 

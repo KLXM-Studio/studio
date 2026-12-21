@@ -59,7 +59,7 @@
   <table class="doc-table">
     <tr><th>Einstellung</th><th>Bedeutung</th></tr>
     <tr><td>Übergeordnete Seite</td><td>Legt die Ebene fest (auch per Ziehen änderbar).</td></tr>
-    <tr><td>Adresse (URL)</td><td>Entsteht aus dem Titel; bei veröffentlichten Seiten nur mit Bedacht ändern – alte Links leiten dann weiter, externe Verweise sollten angepasst werden.</td></tr>
+    <tr><td>Adresse (URL)</td><td>Entsteht aus dem Titel. Ändern Sie später den Titel, fragt die Verwaltung <b>„Adresse auch anpassen?“</b> – mit „Anpassen“ oder „Beibehalten“ und den Folgen (Weiterleitung, Unterseiten). Seiten, die noch nie online waren, nehmen die neue Adresse ohne Rückfrage mit. Bei veröffentlichten Seiten nur mit Bedacht ändern – alte Links leiten dann weiter, externe Verweise sollten angepasst werden.</td></tr>
     <tr><td>Status</td><td><b>Entwurf</b> = nur für Angemeldete sichtbar, <b>Online</b> = öffentlich. Schneller geht’s mit dem Status-Knopf in der Seitenübersicht oder in der Leiste auf der Website.</td></tr>
     <tr><td>Im Hauptmenü zeigen, Beschriftung</td><td>Menüeintrag an/aus und ein kürzerer Menütext.</td></tr>
     <tr><td>Im Fußbereich zeigen</td><td>Die Seite steht zusätzlich im Fußbereich unter „Seiten“ – auch wenn sie nicht im Hauptmenü ist, z. B. „News abonnieren“, „Presse“ oder „Downloads“. Es gilt die Beschriftung im Menü bzw. der Titel; die Adresse wandert beim Verschieben mit. Eigene Beschriftungen oder Adressen außerhalb der Website: Liste „Weitere Links im Fußbereich“ unter <?= e($settingsTitle) ?> → Darstellung (sofern das Kit sie anbietet, z. B. fluid und NativeCSS). Standard: aus.</td></tr>

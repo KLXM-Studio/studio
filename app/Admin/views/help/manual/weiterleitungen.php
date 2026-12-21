@@ -1,7 +1,8 @@
 <?php /** Handbuch · Kapitel „Weiterleitungen“ (Core\Redirects; Variablen: siehe help/manual.php) */ ?>
   <p class="lead">Wenn sich Adressen ändern – nach einem Umzug der Website oder weil eine Seite umbenannt wurde – sorgen <b>Weiterleitungen</b> dafür, dass alte Links und Suchmaschinen-Treffer weiter funktionieren. Sie finden sie unter <b>Einrichtung › Website › Weiterleitungen</b> (Recht „Weiterleitungen verwalten“).</p>
   <ul>
-    <li><b>Automatisch:</b> Benennen Sie eine veröffentlichte Seite um oder verschieben Sie sie, führt die alte Adresse von selbst zur Seite. Nichts zu tun.</li>
+    <li><b>Automatisch:</b> Benennen Sie eine veröffentlichte Seite um oder verschieben Sie sie, führt die alte Adresse von selbst zur Seite. Dasselbe gilt für veröffentlichte Einträge mit Detailseite (z. B. ein Produkt). Nichts zu tun.</li>
+    <li><b>Erst ab dem Start:</b> Solange die Website im Aufbau ist – Wartungsmodus, „Suchmaschinen aussperren“ oder eine Test-Umgebung –, entstehen keine automatischen Weiterleitungen; es gibt ja noch keine Links auf alte Adressen. Unter Einstellungen steht dann „Ruht zurzeit“.</li>
     <li><b>Von Hand:</b> „Neue Weiterleitung“ – alte Adresse (z. B. <code>/team/</code>) und Ziel wählen. Am besten eine Seite auswählen: Die Weiterleitung bleibt richtig, auch wenn die Seite später umbenannt wird.</li>
     <li><b>Art:</b> 301 für dauerhafte Änderungen (Standard), 302 für Vorübergehendes, 410 für Inhalte, die es nicht mehr gibt.</li>
     <li><b>Viele auf einmal:</b> Liste als CSV oder JSON importieren (zuerst „Nur prüfen“), mit <code>/alt/*</code> alle Adressen weiterleiten, die so beginnen.</li>

@@ -9,6 +9,19 @@ namespace Core;
  */
 final class Pages
 {
+    /** Anzahl aller Unterseiten (alle Ebenen) – für die Rückfrage „Adresse auch anpassen?“ (ändert deren Adressen mit) */
+    public static function descendantCount(int $id): int
+    {
+        $n = 0;
+        $ids = [$id];
+        for ($guard = 0; $ids && $guard < 20; $guard++) {
+            $in = implode(',', array_map('intval', $ids));
+            $ids = array_map('intval', array_column(self::db()->fetchAll("SELECT id FROM pages WHERE parent_id IN ($in)"), 'id'));
+            $n += count($ids);
+        }
+        return $n;
+    }
+
     public static function db(): Database
     {
         return app()->db;

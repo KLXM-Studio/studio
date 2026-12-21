@@ -86,7 +86,7 @@ if ($e && ($values['status'] ?? $e['status']) === $e['status'] && \Core\Schedule
       <?= /* Netzwerk: Weitergabe-Stufe (Core\Data\Network) */ \Core\Theme::capture(__DIR__ . '/_network.php', ['t' => $t, 'e' => $e, 'values' => $values, 'part' => 'level', 'action' => null]) ?>
       <?php endif; ?>
       <div class="f"><label for="slug">Adresse</label>
-        <div class="adm-prefix"><span>/<?= e($t['settings']['route'] ?: '…') ?>/</span><input id="slug" name="slug" value="<?= e($values['slug'] ?? '') ?>" placeholder="aus dem Titel"></div>
+        <div class="adm-prefix"><span>/<?= e($t['settings']['route'] ?: '…') ?>/</span><input id="slug" name="slug" value="<?= e($values['slug'] ?? '') ?>" placeholder="aus dem Titel"<?php if ($e && ($tf = (string) ($t['settings']['title_field'] ?? '')) !== '' && $t['settings']['route'] !== ''): // Titel geändert → „Adresse auch anpassen?“ (resources/js/_slugsuggest.js) ?> data-slug-suggest="<?= e(json_encode(['title' => '[name="f[' . $tf . ']"]', 'kind' => 'entry', 'published' => !empty($e['published_at']), 'autoRedirect' => \Core\Redirects\Redirects::autoActive() && !empty($t['settings']['detail_page_id']), 'prefix' => '/' . $t['settings']['route'] . '/'])) ?>"<?php endif; ?>></div>
         <?php if ($t['settings']['route'] === ''): ?><p class="f-help">Diese Tabelle hat keine Detailseiten.</p><?php endif; ?></div>
       <?php if ($occ !== null): // Serie: Bereich der Änderung – mit JavaScript als Rückfrage beim Speichern (resources/js/_rrule.js) ?>
       <input type="hidden" name="vorkommen" value="<?= e($occKey) ?>">

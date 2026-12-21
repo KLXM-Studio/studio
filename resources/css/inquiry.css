@@ -1,0 +1,13 @@
+/* Anfrage zum Eintrag (Block entry_inquiry, Formularseite mit ?zu=…, Core\Data\Inquiries) – Kit kann css/inquiry.css mitbringen.
+   Gesperrtes Feld „Anfrage zu“: wie Text, nicht wie ein Eingabefeld zum Ändern (wie „Stelle“ in jobs.css). */
+.dff .dff-f--locked :is(input,textarea)[readonly],.dff-wrap .dff .dff-f--locked :is(input,textarea)[readonly]{resize:none;field-sizing:content;min-height:0;height:auto;background:transparent;border-style:dashed;font-weight:600;cursor:default}
+.inq-actions{margin:0}
+.dff-wrap--a-center .inq-actions{text-align:center}
+/* Overlay (Popover-API): über der Seite, Esc bzw. Klick daneben schließt; Farben aus dem Kit (fluid: --f-bg), sonst Systemfarben */
+.inq-pop{position:fixed;inset:0;margin:auto;width:min(40rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;padding:clamp(1.25rem,4vw,2rem);border:0;border-radius:var(--inq-radius,16px);background:var(--inq-bg,var(--f-bg,Canvas));color:var(--inq-ink,var(--f-ink,CanvasText));box-shadow:0 24px 64px rgb(0 0 0 / .28)}
+.inq-pop::backdrop{background:rgb(0 0 0 / .45)}
+.inq-pop__close{position:sticky;top:0;float:right;width:2.5rem;height:2.5rem;margin:-.5rem -.5rem 0 .5rem;border:0;border-radius:50%;background:transparent;color:inherit;font-size:1.75rem;line-height:1;cursor:pointer}
+.inq-pop__close:hover,.inq-pop__close:focus-visible{background:rgb(127 127 127 / .15)}
+.inq-pop__title{margin:0 0 1rem}
+@media (prefers-reduced-motion:no-preference){.inq-pop:popover-open{animation:inq-in .18s ease-out}@keyframes inq-in{from{opacity:0;transform:translateY(8px)}}}
+@media print{.inq{display:none}}

@@ -10,6 +10,7 @@
  * Endpunkte: data.endpoint (GET/POST, Recht pages.manage), data.ai (KI-Vorschlag, Recht ai.use).
  */
 import { esc } from './_html.js';
+import { attachSlugSuggest } from './_slugsuggest.js';
 const ico = n => window.CMSAdmin?.ico?.(n) || '';
 const slugify = s => String(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
   .normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -101,6 +102,13 @@ function render(ctx) {
     if (e.target === slug) { err('slug'); slugHint(); }
   });
   form.addEventListener('change', e => { if (e.target.name === 'menu') $('[data-ps-nav]').hidden = !e.target.checked; });
+
+  // Titel geändert: „Adresse auch anpassen?“ (still mitgeführt, solange die Seite nie online war und die Adresse aus dem Titel stammt)
+  if (slug) {
+    const key = { ask: 'sgAsk', apply: 'sgApply', keep: 'sgKeep', redirect: 'sgRedirect', break: 'sgBreak', breakEntry: 'sgBreak', children: 'sgChildren', child: 'sgChild', manual: 'sgManual', done: 'sgDone' };
+    attachSlugSuggest({ title, slug, published: pg.status === 'published' || pg.published, autoRedirect: !!S.autoRedirect, children: +S.children || 0,
+      prefix: S.prefix.replace(/^https?:\/\/[^/]+/, ''), tr: (k, p) => T(key[k], p) });
+  }
 
   // Adresse geändert: Hinweis auf Weiterleitung bzw. Warnung, wenn die Seite schon online war
   function slugHint() {

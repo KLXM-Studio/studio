@@ -188,8 +188,36 @@
       <code><![CDATA[$tmp]]></code>
     </TaintedFile>
   </file>
+  <file src="../../app/CustomFonts.php">
+    <TaintedFile>
+      <code><![CDATA["$tmp/LICENSE.txt"]]></code>
+      <code><![CDATA["$tmp/font.css"]]></code>
+      <code><![CDATA["$tmp/{$x['file']}"]]></code>
+      <code><![CDATA[$path]]></code>
+      <code><![CDATA[$tmp]]></code>
+    </TaintedFile>
+  </file>
+  <file src="../../app/FontsSelfTest.php">
+    <TaintedFile>
+      <code><![CDATA["$tmp/font.css"]]></code>
+      <code><![CDATA[$tmp]]></code>
+      <code><![CDATA[Fonts::dir('_preview')]]></code>
+      <code><![CDATA[Fonts::dir('_preview/inter.woff2')]]></code>
+      <code><![CDATA[Fonts::dir('corp-text/LICENSE.txt')]]></code>
+      <code><![CDATA[Fonts::dir('corp-text/font.css')]]></code>
+      <code><![CDATA[Fonts::dir('marke-sans/LICENSE.txt')]]></code>
+      <code><![CDATA[Fonts::dir('marke-sans/font.css')]]></code>
+      <code><![CDATA[Fonts::dir('marke-variabel/font.css')]]></code>
+    </TaintedFile>
+  </file>
   <file src="../../app/Fonts.php">
     <TaintedFile>
+      <code><![CDATA[$dst]]></code>
+      <code><![CDATA[$file]]></code>
+      <code><![CDATA[$file]]></code>
+      <code><![CDATA[$tmp]]></code>
+      <code><![CDATA[$tmp]]></code>
+      <code><![CDATA[$tmp]]></code>
       <code><![CDATA["$tmp/$name"]]></code>
       <code><![CDATA["$tmp/LICENSE.txt"]]></code>
       <code><![CDATA["$tmp/font.css"]]></code>

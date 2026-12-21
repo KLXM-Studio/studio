@@ -636,6 +636,10 @@ final class Tables
         if ($settings['schema_type'] === Jobs::TYPE) {
             $settings['jobs'] = Jobs::validateSettings((array) ($s['jobs'] ?? []), $fields, $existing['settings']['jobs'] ?? null);
         }
+        // Anfragen zu Einträgen (Core\Data\Inquiries): Eingang, Feld „Anfrage zu“, übernommene Angaben – ohne Formularabschnitt bleibt der Stand
+        if (!$inbox && (isset($s['inquiry']) || isset($existing['settings']['inquiry']))) {
+            $settings['inquiry'] = Inquiries::validateSettings((array) ($s['inquiry'] ?? []), $fields, $existing['settings']['inquiry'] ?? null);
+        }
         if ($inbox) {
             // Eingang: keine Detailseiten, keine strukturierten Daten, kein Kalender, keine Uploads; Einträge nur über das Formular
             $settings = array_merge($settings, ['route' => '', 'image_field' => '', 'description_field' => '', 'schema_type' => '', 'detail_page_id' => null,

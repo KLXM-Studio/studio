@@ -412,6 +412,8 @@ for (const f of selected) {
       const css = () => { const st = document.createElement('style'); st.textContent = 'consent-kit{display:none!important}'; (document.head || document.documentElement).append(st); };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', css); else css();
     });
+    // Einmalige Tipp-Hinweise der Oberfläche (localStorage cms-hint-*) als gesehen markieren – keine Toasts über dem Bild
+    await ctx.addInitScript((keys) => { try { for (const k of keys) localStorage.setItem(k, '1'); } catch {} }, ["cms-hint-spacing"]);
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: acc.url }).catch(() => {});
     const page = await ctx.newPage();
     page.setDefaultTimeout(20000);

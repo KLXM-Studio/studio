@@ -257,7 +257,8 @@ final class PageController extends AdminController
             'url' => $url, 'prefix' => substr($url, 0, (int) strrpos(rtrim($url, '/'), '/') + 1),
             'reserved' => !$page['is_home'] && !$nf && self::reservedSlug((string) $page['slug'], $parent, $page['lang'] ?: null),
             // Adresse ändern: alte Adresse leitet automatisch weiter (Core\Redirects), sofern eingeschaltet und die Seite schon online war
-            'autoRedirect' => \Core\Redirects\Redirects::enabled() && (bool) app()->settings->get(\Core\Redirects\Redirects::SET_AUTO, true),
+            'autoRedirect' => \Core\Redirects\Redirects::autoActive(),
+            'children' => Pages::descendantCount((int) $page['id']),
             'canPublish' => can('pages.publish'),
             'ai' => \Core\AI\Assist::available('text'),
             'titleMax' => \Core\AI\Assist::titleBudget(), 'descMax' => 160,

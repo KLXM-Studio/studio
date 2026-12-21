@@ -48,13 +48,15 @@ final class DataFormController
         $title = $inbox ? \Core\Data\Inbox::text($t, 'title') : $t['name'];
         $page['title'] = $title;
         app()->currentPage = $page;
-        $block = $theme->makeBlock(['id' => 'formular', 'type' => 'data_form', 'data' => ['table' => $t['handle'], 'title' => $title]
+        // Anfrage zu einem Eintrag (Core\Data\Inquiries): ?zu={tabelle}:{id} bzw. nach dem Absenden der versteckte Verweis
+        $ref = substr((string) ($r->post['_ref'] ?? $r->str('zu')), 0, 60);
+        $block = $theme->makeBlock(['id' => 'formular', 'type' => 'data_form', 'data' => ['table' => $t['handle'], 'title' => $title, '_ref' => $ref]
             + ($inbox ? ['intro' => \Core\Data\Inbox::text($t, 'intro')] : [])]);
         $content = $block ? $theme->renderBlock($block) : '';
         $seo = Seo::forError(200);
         $seo['title'] = $title;
         $html = $theme->render('layout', ['page' => $page, 'content' => $content, 'seo' => $seo, 'editor' => null, 'toolbar' => null,
-            'extraCss' => $theme->conditionalCss(['data_form'])]);
+            'extraCss' => $theme->conditionalCss($ref !== '' ? ['data_form', 'entry_inquiry'] : ['data_form'])]);
         return (new SiteController())->respond($html, false, $status)->header('Cache-Control', 'no-store');
     }
 
@@ -64,6 +66,8 @@ final class DataFormController
         (new FormController())->useLang($r);
         // Bewerbung auf einer Stellenseite: Feld „Stelle“ setzt der Server aus `_job` (Core\Data\Jobs)
         $post = \Core\Data\Jobs::applyPost($t, $r->post);
+        // Anfrage zu einem Eintrag: Feld „Anfrage zu“ setzt der Server aus `_ref` (Core\Data\Inquiries)
+        $post = \Core\Data\Inquiries::applyPost($t, $post);
         $result = DataForms::submit($t, $post, $r->files, $r->ip());
         if ($r->wantsJson()) {
             return Response::json(array_diff_key($result, ['id' => 1, 'stored' => 1]), $result['ok'] ? 200 : 422)->header('Cache-Control', 'no-store');

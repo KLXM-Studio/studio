@@ -2,9 +2,11 @@
 /**
  * Formular (Datentabelle): Besucher legen einen Eintrag an (Kern-Block, vom Theme überschreibbar).
  * Einstellungen je Tabelle unter Daten → Tabelle → Felder → „Öffentliches Formular“. Ausgabe: Core\Data\DataForms::render.
+ * Anfrage-Eingang (Core\Data\Inquiries): auf der Detailseite eines Eintrags bzw. mit ?zu=… ist „Anfrage zu“ vorbelegt und gesperrt, sonst ausgelassen.
  * @var \Core\Block $b  @var array $d
  */
 use Core\Data\DataForms;
+use Core\Data\Inquiries;
 use Core\Data\Tables;
 
 $t = Tables::find((string) ($d['table'] ?? ''));
@@ -31,5 +33,5 @@ $align = ($d['form_align'] ?? '') === 'center' ? 'center' : 'left';
       'uid' => $b->domId() . '-f', 'submit' => $d['submit_label'] ?? '', 'success' => $d['success_text'] ?? '',
       'values' => $state['values'] ?? [], 'errors' => $state['errors'] ?? [], 'message' => $state['message'] ?? null,
       'sent' => $state['sent'] ?? false, 'challenge' => $state['challenge'] ?? null,
-  ]) ?>
+  ] + Inquiries::blockOptions($t, (string) ($d['_ref'] ?? ''))) ?>
 </div>

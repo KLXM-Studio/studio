@@ -272,6 +272,8 @@
  *                                                     formular, Links page:ID → Stelle, Seite offline + 301 (wiederholbar)
  *   jobs:selftest                                     Selbsttest Stellenangebote: Vorlage, JSON-LD (Google-Pflichtangaben), Ablauf, Gehalt,
  *                                                     Remote, gesperrtes Feld „Stelle“; prüft alle laufenden Stellen der Website
+ *   inquiries:selftest                                Selbsttest Anfragen zu Einträgen: Einstellungen, Eingang „Anfragen“, gesperrtes Feld,
+ *                                                     Verweis nur auf veröffentlichte Einträge, manipulierte Werte
  *   shared:list                                       Geteilte Tabellen, Eigentümer, Mitglieder, Einträge je Website
  *   inbox:migrate [--all]                             Online-Anfragen → Eingangs-Tabellen (idempotent, sonst automatisch)
  *   inbox:purge [--all]                               Erledigte Anfragen nach Aufbewahrungsfrist löschen (z. B. täglich per Cron)
@@ -1989,6 +1991,13 @@ switch ($cmd) {
     case 'jobs:selftest':
         $res = Core\Data\Jobs::selftest();
         foreach ($res['fails'] as $f) echo "  FEHLER: $f\n";
+        echo "  {$res['ok']} Prüfungen bestanden, " . count($res['fails']) . " fehlgeschlagen\n";
+        exit($res['fails'] ? 1 : 0);
+
+    case 'inquiries:selftest':
+        $res = Core\Data\Inquiries::selftest();
+        foreach ($res['fails'] as $f) echo "  FEHLER: $f\n";
+        if (!empty($res['skipped'])) echo "  Hinweis: {$res['skipped']}\n";
         echo "  {$res['ok']} Prüfungen bestanden, " . count($res['fails']) . " fehlgeschlagen\n";
         exit($res['fails'] ? 1 : 0);
 

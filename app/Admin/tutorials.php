@@ -313,6 +313,27 @@ return [
             'manual' => [['Eigene Daten', '/admin/hilfe#daten'], ['Bedingungen', '/admin/hilfe#bedingungen'], ['Formular für Besucher', '/admin/hilfe#formular']],
         ],
 
+        'a-anfragen-eintrag' => [
+            'track' => 'admin', 'title' => 'Anfragen zu Einträgen: Bestellen ohne Shop', 'icon' => 'envelope-simple', 'level' => 'Grundlagen', 'feature' => 'requests',
+            'summary' => 'Produkte, Kurse oder Räume direkt auf ihrer Seite anfragen lassen – das Formular nennt den Eintrag schon, die E-Mail ebenfalls.',
+            'goal' => 'Sie richten für eine Datentabelle (hier „Produkte“) ein Anfrageformular ein und setzen es auf die Detailseite.',
+            'prerequisites' => ['Eine Datentabelle mit Detailseite (z. B. Produkte) und das Recht „Tabellen und Felder ändern“.', 'Für den Versand per E-Mail: Empfänger unter Grundeinstellungen › E-Mail-Versand.'],
+            'steps' => [
+                'Produkte, Kurse oder Räume anfragen lassen – ohne Shop: Daten › Tabelle › <b>Felder &amp; Einstellungen</b> › <b>Auf der Website</b>.',
+                'Bei <b>Anfrageformular</b> „Anfrageformular anlegen“ wählen – es entsteht der Eingang „Anfragen“ mit Name, E-Mail, Telefon, Anzahl und Nachricht.',
+                '<b>Mit übernehmen</b>: z. B. den Preis – er steht dann mit dem Titel im Feld „Anfrage zu“. <b>Speichern</b>.',
+                '<b>Detailseite gestalten</b>: Die Vorlage gilt für alle Einträge der Tabelle.',
+                '<b>Block einfügen</b> › „Anfrage zum Eintrag“ – als Formular auf der Seite oder als Knopf zur Formularseite.',
+                '<b>Veröffentlichen</b> – ab jetzt steht das Formular auf jeder Produktseite.',
+                'Auf der Website: „Anfrage zu“ ist ausgefüllt und gesperrt – den Text setzt immer der Server, auch wenn jemand ihn verändert.',
+                'Besucher ergänzen ihre Angaben und senden ab. Der Betreff der E-Mail nennt das Produkt, „Antworten“ geht direkt an die Person.',
+                'Versand und weitere Felder (z. B. Lieferadresse, Wunschtermin) stellen Sie im Eingang „Anfragen“ ein – sie gelten für jedes Anfrageformular.',
+            ],
+            'tips' => ['Übersicht nur einer Kategorie: im Block „Datenliste“ unter <b>Nur Einträge, bei denen …</b> Kategorie „ist gleich“ und den Kurznamen eintragen – keine eigene Tabelle nötig.', 'Ein Eingang kann für mehrere Tabellen gelten (z. B. Produkte und Gutscheine).'],
+            'pitfalls' => ['Ohne zentralen Schlüssel geht nur „Nur per E-Mail“ – das richtet „Anfrageformular anlegen“ dann von selbst ein.', 'Links im Feld „Anfrage zu“ sind nicht möglich (Spamschutz) – Titel und Angaben genügen.'],
+            'manual' => [['Anfragen zu einem Eintrag', '/admin/hilfe#anfragen-zu-eintraegen'], ['Eingang', '/admin/hilfe#anfragen']],
+        ],
+
         'a-quellen' => [
             'track' => 'admin', 'title' => 'Externe Quellen anbinden', 'icon' => 'plugs-connected', 'level' => 'Fortgeschritten', 'feature' => 'sources',
             'summary' => 'RSS, JSON, XML oder OpenImmo regelmäßig abrufen und als Einträge einer Datentabelle zeigen.',

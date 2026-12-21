@@ -1026,6 +1026,65 @@ add({
 });
 
 add({
+  // Voraussetzung in der Testkopie: Datentabelle „Produkte“ (Kurzname produkte) mit Adresse und Detailseiten-Vorlage, veröffentlichte Einträge,
+  // noch ohne Anfrageformular. Aufräumen: Eingang „Anfragen“ löschen, Verknüpfung lösen (Block bleibt in der Vorlage, zeigt ohne Formular nichts).
+  slug: 'a-anfragen-eintrag', title: 'Anfragen zu Einträgen: Bestellen ohne Shop', account: 'demo',
+  async run(t) {
+    await t.goto('/admin/data/produkte/schema');
+    await t.step('Produkte, Kurse oder Räume anfragen lassen – ohne Shop: Daten › Tabelle › Felder & Einstellungen › Auf der Website.', 'Let visitors enquire about products, courses or rooms – no shop needed: Data › table › “Felder & Einstellungen” (fields & settings) › “Auf der Website” (on the website).');
+    await t.click('main [role=tab]:has-text("Auf der Website")', { after: 900 });
+    await t.page.locator('#anfragen').scrollIntoViewIfNeeded();
+    await t.ring('#anfragen', 1400).catch(() => {});
+    await t.step('Bei Anfrageformular „Anfrageformular anlegen“ wählen – es entsteht der Eingang „Anfragen“ mit Name, E-Mail, Telefon, Anzahl und Nachricht.', 'Under “Anfrageformular” (enquiry form) choose “Anfrageformular anlegen” (create) – this creates the inbox “Anfragen” with name, e-mail, phone, quantity and message.');
+    await t.select('#t-inq-form', '_new');
+    await t.step('Mit übernehmen: z. B. den Preis – er steht dann mit dem Titel im Feld „Anfrage zu“. Speichern.', '“Mit übernehmen” (include): e.g. the price – it then appears with the title in the “Anfrage zu” (enquiry about) field. “Speichern” (save).');
+    const price = t.page.locator('input[name="settings[inquiry][show][]"][value="preis"]');
+    if (await price.isChecked()) await t.hover(price, 700); else await t.click(price, { after: 700 });
+    await t.click('main [role=tabpanel]:visible button[type=submit]:has-text("Speichern"), main button[type=submit]:visible:has-text("Speichern")', { after: 2000 });
+    await t.step('Detailseite gestalten: Die Vorlage gilt für alle Einträge der Tabelle.', '“Detailseite gestalten” (design detail page): the template applies to all entries of the table.');
+    await t.click('main button:has-text("Detailseite gestalten")', { after: 2500 });
+    await t.step('Block einfügen › „Anfrage zum Eintrag“ – als Formular auf der Seite oder als Knopf zur Formularseite.', '“Block einfügen” (insert block) › “Anfrage zum Eintrag” (enquiry about this entry) – as a form on the page or as a button to the form page.');
+    const add = t.page.locator('button.cms-addbtn').last();
+    await add.scrollIntoViewIfNeeded();
+    await t.moveTo(add);
+    const search = t.page.locator('input[type=search][aria-label="Blocktyp suchen"]');
+    await t.click(add, { after: 900 });
+    // Liegt der Knopf unter den Greifern eines Blocks (Abstand ziehen), per Tastatur auslösen
+    if (!(await search.isVisible())) { await add.focus(); await t.page.keyboard.press('Enter'); }
+    await search.waitFor({ timeout: 8000 });
+    await t.wait(500);
+    await t.type(search, 'Anfrage', { delay: 90 });
+    await t.click(t.page.locator('[role=option]', { hasText: 'Anfrage zum Eintrag' }).first(), { after: 2200 });
+    t.poster();
+    await t.keys('Escape', 'Esc');
+    await t.step('Veröffentlichen – ab jetzt steht das Formular auf jeder Produktseite.', '“Veröffentlichen” (publish) – from now on the form appears on every product page.');
+    await t.click(`${BAR} button[data-editor-publish]:visible`, { after: 1200 });
+    await confirmOk(t);
+    await t.goto(new URL(t.page.url()).pathname);   // Detailseite des Vorschau-Eintrags, ohne Vorlagen-Modus
+    await t.step('Auf der Website: „Anfrage zu“ ist ausgefüllt und gesperrt – den Text setzt immer der Server, auch wenn jemand ihn verändert.', 'On the website: “Anfrage zu” is filled in and locked – the server always sets the text, even if someone changes it.');
+    const form = t.page.locator('.inq form.dff');
+    await form.scrollIntoViewIfNeeded();
+    await t.ring('.inq [name="anfrage_zu"]', 1800).catch(() => {});
+    await t.step('Besucher ergänzen ihre Angaben und senden ab. Der Betreff der E-Mail nennt das Produkt, „Antworten“ geht direkt an die Person.', 'Visitors add their details and send. The e-mail subject names the product, “reply” goes straight to the person.');
+    await t.type(form.locator('[name="name"]'), 'Erika Musterfrau', { delay: 60 });
+    await t.type(form.locator('[name="e_mail"]'), 'erika@example.org', { delay: 50 });
+    await t.type(form.locator('[name="anzahl"]'), '2', { delay: 80 });
+    await t.type(form.locator('[name="nachricht"]'), 'Gern als Geschenk verpackt.', { delay: 50 });
+    await t.click(form.locator('input[type=checkbox]').last(), { after: 2500 });
+    await t.click(form.locator('button[type=submit]'), { after: 2500 });
+    await t.step('Versand und weitere Felder (z. B. Lieferadresse, Wunschtermin) stellen Sie im Eingang „Anfragen“ ein – sie gelten für jedes Anfrageformular.', 'Delivery and further fields (e.g. delivery address, preferred date) are set up in the “Anfragen” inbox – they apply to every enquiry form.');
+    await t.goto('/admin/data/anfragen/schema');
+    await t.click('main [role=tab]:has-text("Formular")', { after: 1200 }).catch(() => {});
+    await t.ring('main [role=tabpanel]:visible', 1800).catch(() => {});
+    await t.click('main [role=tab]:has-text("Felder")', { after: 2400 }).catch(() => {});
+  },
+  async cleanup(t) {
+    await t.goto('/admin/data/anfragen/schema');
+    if (t.page.url().includes('/anfragen/')) await t.post('/admin/data/anfragen/destroy', { confirm: 'anfragen' });
+  },
+});
+
+add({
   slug: 'a-quellen', title: 'Externe Quellen anbinden', account: 'demo',
   async run(t) {
     await dryRun(t, /^\/admin\/quellen\/\d+(\/.*)?$/, (req) => /(^|&|\b)do=(preview|dryrun)\b|name="do"\r?\n\r?\n(preview|dryrun)/.test(req.postData() || ''));   // Speichern/Abrufen nur zeigen – Vorschau und Probeabruf speichern nichts

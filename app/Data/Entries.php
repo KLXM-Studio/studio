@@ -817,6 +817,14 @@ final class Entries
             if (($current['slug'] ?? '') !== '' && $current['slug'] !== ($row['slug'] ?? $current['slug']) && \Core\Lang::norm($current['lang'] ?? null) === \Core\Lang::default()) {
                 OptionSource::renamed($table, (string) $current['slug'], (string) $row['slug']);
             }
+            // Detailseite: alte Adresse leitet weiter (Core\Redirects\Redirects::entryMoved – nur veröffentlichte Einträge, Website live)
+            if (isset($row['slug']) && ($current['slug'] ?? '') !== $row['slug']) {
+                try {
+                    \Core\Redirects\Redirects::entryMoved($table, $current, (string) $row['slug']);
+                } catch (\Throwable $ex) {
+                    error_log('[redirects] ' . $ex->getMessage());   // Speichern des Eintrags geht vor
+                }
+            }
         } else {
             $row['created_at'] = now();
             $row['sort'] = (int) $db->fetchValue("SELECT COALESCE(MAX(sort), 0) + 10 FROM {$table['table']}");

@@ -160,6 +160,15 @@
 
   <p><b>Nur bestimmte Einträge:</b> Unter „Filter &amp; Sortierung“ einer Datenliste gibt es neben „ist gleich“, „enthält“ usw. auch <b>„ist leer“</b> und <b>„ist nicht leer“</b> – zum Beispiel nur Einträge mit Bild oder nur Kapitel ohne Oberkapitel. Ein Wert ist dafür nicht nötig.</p>
 
+  <h3 id="anfragen-zu-eintraegen">Anfragen zu einem Eintrag: Produkt bestellen, Kurs oder Raum anfragen</h3>
+  <p>Besucher fragen direkt auf der Seite eines Eintrags an – etwa ein Produkt bestellen (ohne Shop), einen Kurs buchen oder einen Raum anfragen. Das Formular nennt den Eintrag schon, Sie sehen in der E-Mail sofort, worum es geht.</p>
+  <ol class="doc-steps">
+    <li><b>Daten → Tabelle → Felder &amp; Einstellungen → Auf der Website → „Anfragen“:</b> bei „Anfrageformular“ <b>„Anfrageformular anlegen“</b> wählen (oder einen vorhandenen Eingang) und unter <b>„Mit übernehmen“</b> bis zu vier Angaben ankreuzen, z. B. Preis oder Artikelnummer. Speichern – der Eingang „Anfragen“ entsteht mit Name, E-Mail, Telefon, Anzahl, Nachricht und dem Feld <b>„Anfrage zu“</b>.</li>
+    <li><b>Detailseite gestalten</b> (bzw. die Vorlage „… – Detailseite“ unter Seiten): den Block <b>„Anfrage zum Eintrag“</b> einfügen. Darstellung „Formular hier zeigen“ oder „Knopf zur Formularseite“ – der Knopf führt zu einer eigenen Formularseite, die den Eintrag ebenfalls kennt.</li>
+    <li><b>Versand:</b> Link „Versand und Felder von ‚Anfragen‘ einstellen“ – Empfänger, „Nur per E-Mail“ oder „Im System und per E-Mail“, Eingangsbestätigung für die Besucher, Testmail. Dort ergänzen Sie auch <b>weitere Felder</b> (z. B. Lieferadresse, Wunschtermin, Größe) – sie erscheinen in jedem Anfrageformular.</li>
+  </ol>
+  <p>Das Feld „Anfrage zu“ ist gesperrt und wird immer vom Server ausgefüllt, etwa „Keramikbecher · Preis: 24“ – auch wenn jemand es im Browser verändert. Der Betreff der E-Mail nennt den Eintrag, „Antworten“ geht direkt an die anfragende Person. Ein Eingang kann für mehrere Tabellen gelten (z. B. Produkte und Gutscheine).</p>
+  <div class="doc-note doc-note--tip"><strong>Nur eine Produktgruppe zeigen</strong><p>Für Übersichten je Kategorie brauchen Sie keine eigene Tabelle: Im Block „Datenliste“ unter <b>„Nur Einträge, bei denen …“</b> das Feld Kategorie, „ist gleich“ und den Kurznamen der Kategorie eintragen.</p></div>
   <h3 id="startseite-hervorheben">Einträge auf der Startseite hervorheben</h3>
   <p>Neuigkeiten, Termine, Projekte usw. lassen sich gezielt nach vorn holen – im Block <b>Highlights</b> und als Folien eines <b>Einstiegs mit Slider</b>, auch aus mehreren Tabellen gemischt.</p>
   <ol class="doc-steps">

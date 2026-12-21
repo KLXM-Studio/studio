@@ -45,6 +45,25 @@ final class Redirects
         return Features::on('redirects', false);
     }
 
+    /**
+     * Warum automatische Weiterleitungen gerade ruhen – oder null, wenn die Website live ist. Im Aufbau (Wartungsmodus,
+     * Suchmaschinen ausgesperrt, Umgebung staging/development) hat noch niemand Links auf alte Adressen gesetzt:
+     * dort entstehen keine Regeln, die später als Ballast in der Liste stehen.
+     */
+    public static function autoPausedReason(): ?string
+    {
+        if ((bool) app()->settings->get('sys.maintenance')) return __('Wartungsmodus ist an');
+        if (environment() !== 'production') return __('Umgebung „{env}“', ['env' => environment()]);
+        if ((bool) app()->settings->get('sys.noindex')) return __('Suchmaschinen sind ausgesperrt');
+        return null;
+    }
+
+    /** Entstehen beim Umbenennen gerade automatisch Weiterleitungen? (Funktion an, Schalter an, Website live) */
+    public static function autoActive(): bool
+    {
+        return self::enabled() && (bool) app()->settings->get(self::SET_AUTO, true) && self::autoPausedReason() === null;
+    }
+
     public static function ensureTable(Database $db): void
     {
         $my = $db->driver === 'mysql';
@@ -577,7 +596,7 @@ final class Redirects
     {
         if (!$changes || !self::enabled()) return;
         $db = self::db();
-        $auto = (bool) app()->settings->get(self::SET_AUTO, true);
+        $auto = (bool) app()->settings->get(self::SET_AUTO, true) && self::autoPausedReason() === null;
         foreach ($changes as $c) {
             if (($c['type'] ?? 'page') !== 'page') continue;
             $prefix = Lang::prefix($c['lang'] ?? null);
@@ -601,6 +620,32 @@ final class Redirects
                 'code' => 301, 'note' => mb_substr(__('Automatisch: Adresse geändert zu {path}', ['path' => $prefix . '/' . $c['new']]), 0, 190),
                 'origin' => 'auto', 'hits' => 0, 'active' => 1, 'created_at' => now(), 'updated_at' => now()]);
         }
+    }
+
+    /**
+     * Adresse eines veröffentlichten Eintrags mit Detailseite geändert (Core\Data\Entries::save): alte Adresse → neue (301,
+     * Herkunft „auto“) – wie bei Seiten, nur solange die Website live ist (autoPausedReason). Regeln, die auf die alte Adresse
+     * zeigten, bekommen das neue Ziel (keine Ketten); eine Regel genau auf der neuen Adresse entfällt.
+     */
+    public static function entryMoved(array $table, array $old, string $newSlug): void
+    {
+        $route = trim((string) ($table['settings']['route'] ?? ''), '/');
+        if ($route === '' || empty($table['settings']['detail_page_id']) || empty($old['published_at'])) return;
+        if ((string) ($old['slug'] ?? '') === '' || $newSlug === '' || $old['slug'] === $newSlug) return;
+        if (!self::enabled() || !(bool) app()->settings->get(self::SET_AUTO, true) || self::autoPausedReason() !== null) return;
+        $prefix = Lang::prefix($old['lang'] ?? null) . '/' . $route . '/';
+        $src = self::normalize($prefix . $old['slug']);
+        $dst = self::normalize($prefix . $newSlug);
+        $db = self::db();
+        $db->query('DELETE FROM redirects WHERE source_hash = ? AND wildcard = 0', [self::hash(self::key($dst))]);
+        $db->query('UPDATE redirects SET target = ?, updated_at = ? WHERE target = ?', [$dst, now(), $src]);
+        if (($row = self::bySource($src)) !== null) {
+            $db->update('redirects', ['target' => $dst, 'code' => 301, 'active' => 1, 'updated_at' => now()], 'id = :id', ['id' => (int) $row['id']]);
+            return;
+        }
+        $db->insert('redirects', ['source' => $src, 'source_hash' => self::hash(self::key($src)), 'wildcard' => 0, 'target' => $dst,
+            'code' => 301, 'note' => mb_substr(__('Automatisch: Adresse geändert zu {path}', ['path' => $dst]), 0, 190),
+            'origin' => 'auto', 'hits' => 0, 'active' => 1, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     // ================================================================== Import & Export

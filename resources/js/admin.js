@@ -62,6 +62,7 @@ import { Rich } from './_rte.js';   // Formatierungsleiste: Stile, Farben, Marke
 import * as Markdown from './_markdown.js';   // Markdown einfügen/importieren (Rich-Text-Felder, Seiten-Editor)
 import { pickLink, openLinkPicker, initLinkFields } from './_links.js';   // Linkauswahl (Rich-Text und Feldtyp „link“)
 import { initPagesFields, openPagesPicker } from './_pages.js';
+import { initSlugSuggest } from './_slugsuggest.js';
 import { openEntryPicker, entryInfo, initEntryPickFields } from './_picker.js';   // Auswahlfenster für Einträge (Core\Data\Picker)
 import { askDelete } from './_reassign.js';   // Löschen mit Neuzuordnung (Core\Data\Reassign)
 import { initTags } from './_tags.js';   // Schlagworte: Chips, Vorschläge, „Meinten Sie …?“ (Core\Data\Tags)
@@ -1576,7 +1577,7 @@ function initDt(scope) {
 }
 if (IN_ADMIN) watchDatetime(d, dtOpts());
 onRoot(r => watchDatetime(r, dtOpts()));
-function init(scope = d) { initDt(scope); initBlockFields(scope); initIban(scope); initGeo(scope); initHotspots(scope); initRRule(scope); initBinding(scope); initRelations(scope); initRepeaters(scope); initRepeaterCollapse(scope); initRte(scope); initLinkFields(scope); initPagesFields(scope); initEntryPickFields(scope); initMedia(scope); initMediaText(scope); initCollectionFields(scope); initShowIf(scope); initSecCount(scope); initLinkRows(scope); initHelpToggles(scope); initExposure(scope); initQuickConfig(scope); initRowMenus(); initDateOnly(scope); initCounters(scope); initDataFields(scope); initListTemplates(scope); initIconPickers(scope); initIconGallery(scope); initTiles(scope); initAi(scope); /* KI-Assistent */ }
+function init(scope = d) { initDt(scope); initBlockFields(scope); initIban(scope); initGeo(scope); initHotspots(scope); initRRule(scope); initBinding(scope); initRelations(scope); initRepeaters(scope); initRepeaterCollapse(scope); initRte(scope); initLinkFields(scope); initPagesFields(scope); initEntryPickFields(scope); initMedia(scope); initMediaText(scope); initCollectionFields(scope); initShowIf(scope); initSecCount(scope); initLinkRows(scope); initHelpToggles(scope); initExposure(scope); initQuickConfig(scope); initRowMenus(); initDateOnly(scope); initCounters(scope); initDataFields(scope); initListTemplates(scope); initIconPickers(scope); initIconGallery(scope); initTiles(scope); initAi(scope); /* KI-Assistent */ initSlugSuggest(scope); }
 init();
 flushToast();   // Meldung von der vorherigen Seite (toastNext), z. B. nach dem Wiederherstellen
 

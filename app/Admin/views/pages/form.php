@@ -61,7 +61,7 @@ $inv = fn($k) => isset($errors[$k]) ? ' aria-invalid="true" aria-describedby="' 
     </fieldset>
     <?php endif; ?>
     <div class="f<?= isset($errors['slug']) ? ' f--error' : '' ?>"><label for="slug">Adresse (URL)</label>
-      <div class="adm-prefix"><span><?= e(site_url()) ?>/<?= e($parentPath) ?></span><input id="slug" name="slug" value="<?= e($old['slug'] ?? '') ?>" placeholder="wird aus dem Titel erzeugt"<?= $inv('slug') ?>></div><?= $err('slug') ?>
+      <div class="adm-prefix"><span><?= e(site_url()) ?>/<?= e($parentPath) ?></span><input id="slug" name="slug" value="<?= e($old['slug'] ?? '') ?>" placeholder="wird aus dem Titel erzeugt"<?= $inv('slug') ?><?php if (!empty($page)): // Titel geändert → „Adresse auch anpassen?“ (resources/js/_slugsuggest.js) ?> data-slug-suggest="<?= e(json_encode(['title' => '#title', 'published' => $page['status'] === 'published' || $page['content_published'] !== null, 'autoRedirect' => \Core\Redirects\Redirects::autoActive(), 'children' => \Core\Pages::descendantCount((int) $page['id']), 'prefix' => '/' . $parentPath])) ?>"<?php endif; ?>></div><?= $err('slug') ?>
       <?php if (!isset($errors['slug']) && !empty($page) && \Core\Http\Controllers\Admin\PageController::reservedSlug((string) $page['slug'], $page['parent_id'] ? (int) $page['parent_id'] : null, $page['lang'] ?: null)): ?>
       <p class="f-warn" role="status"><?= e(__('Achtung: Unter /{slug} liegen Dateien des Systems – diese Seite ist dort für Besucher nicht erreichbar. Bitte eine andere Adresse wählen.', ['slug' => $page['slug']])) ?></p>
       <?php endif; ?></div>

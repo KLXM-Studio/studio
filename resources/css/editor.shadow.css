@@ -1063,3 +1063,11 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .rte-area > .tt-area { min-height: inherit; outline: none; }
 /* Seitenleiste: Formatierungsleiste klebt oben im Bereich der Leiste */
 .rte > .rte-bar { position: sticky; top: 0; z-index: 5; }
+
+/* „Adresse auch anpassen?“ (resources/js/_slugsuggest.js) – Seiteneinstellungen auf der Website */
+.ps .slug-suggest{margin:8px 0 0;padding:10px 12px;border:1px solid var(--adm-line2,#C9CDD3);border-left:3px solid var(--adm-accent,#4338CA);border-radius:8px;background:var(--adm-fill,#EEF0F4);font-size:13px}
+.ps .slug-suggest p{margin:0}
+.ps .slug-suggest__path{display:block;margin-top:2px;overflow-wrap:anywhere}
+.ps .slug-suggest__path code{font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+.ps .slug-suggest .slug-suggest__note{margin-top:4px;font-size:12px;color:var(--adm-t3,#5A6461)}
+.ps .slug-suggest .slug-suggest__act{display:flex;gap:6px;margin-top:8px}

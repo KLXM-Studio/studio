@@ -317,7 +317,8 @@ final class DataForms
      * holt das Token unter {action}/challenge), prepend (fertiges HTML vor den Feldern, z. B. Terminauswahl; Fehler unter data-cf),
      * hidden ([name => wert]), server_message (true: nach dem Absenden die Meldung des Servers zeigen statt des festen Textes),
      * fields_legend (Felder als <fieldset class="dff-set"> mit dieser Überschrift, z. B. „Ihre Angaben“ neben einer eigenen Auswahl),
-     * locked ([feld => wert]: Textfeld vorbelegt und schreibgeschützt, z. B. „Stelle“ im Bewerbungsformular einer Stellenseite –
+     * omit ([feld, …]: Felder auslassen, z. B. „Anfrage zu“ ohne Bezug),
+ * locked ([feld => wert]: Textfeld vorbelegt und schreibgeschützt, z. B. „Stelle“ im Bewerbungsformular einer Stellenseite –
      * den endgültigen Wert setzt der Server, siehe Core\Data\Jobs::applyPost).
      */
     public static function render(array $t, array $o = []): string
@@ -375,7 +376,9 @@ final class DataForms
         $h .= $legend !== '' ? '<fieldset class="dff-set"><legend class="dff-set__legend">' . e($legend) . '</legend>' : '';
         // Abschnitte (Tables::LAYOUT): je Abschnitt ein <fieldset> mit <legend> (Zwischenüberschrift ohne Rahmen oder Gruppe mit Rahmen),
         // Beschreibung darunter; Freitext an seiner Stelle im Raster. Felder vor dem ersten Abschnitt ohne Fieldset.
-        foreach (self::sections(self::items($t)) as [$sec, $items]) {
+        // omit: Felder, die hier nicht erscheinen (z. B. „Anfrage zu“ ohne Bezug auf einen Eintrag, Core\Data\Inquiries)
+        $omit = array_map('strval', (array) ($o['omit'] ?? []));
+        foreach (self::sections(array_values(array_filter(self::items($t), fn($f) => !in_array((string) ($f['name'] ?? ''), $omit, true)))) as [$sec, $items]) {
             if ($sec) {
                 $sid = $uid . '-' . $sec['name'];
                 $desc = trim((string) ($sec['help'] ?? ''));

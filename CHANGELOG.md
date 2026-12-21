@@ -6,6 +6,24 @@ und im Handbuch für die Redaktion (`/admin/hilfe`).
 
 ## Unveröffentlicht
 
+- **Anfragen zu Einträgen:** Jede Datentabelle (Produkte, Kurse, Räume …) kann Anfragen annehmen – Felder & Einstellungen ›
+  Auf der Website › „Anfragen“ legt mit einem Klick den Eingang „Anfragen“ an (Name, E-Mail, Telefon, Anzahl, Nachricht und das
+  Feld „Anfrage zu“) oder nutzt einen vorhandenen. Neuer Block „Anfrage zum Eintrag“ für Detailseiten-Vorlagen: Formular direkt
+  auf der Seite oder Knopf zur Formularseite `/formular/{eingang}?zu={tabelle}:{id}`. Das Feld „Anfrage zu“ nennt den Eintrag
+  mit bis zu vier gewählten Angaben (z. B. Preis), ist gesperrt und wird immer vom Server gesetzt – nur für veröffentlichte
+  Einträge der verknüpften Tabelle. Der Betreff der E-Mail nennt den Eintrag; Versand, Empfänger, Antwort-an und
+  Eingangsbestätigung wie bei jedem Eingang. Weitere Felder ergänzt man im Eingang. `Core\Data\Inquiries`, Selbsttest
+  `inquiries:selftest`.
+- **Adresse auch anpassen?** Ändert sich der Titel einer Seite oder eines Eintrags, fragt die Verwaltung am Titelfeld, ob die
+  Adresse mitgehen soll – mit den Folgen (Weiterleitung, alte Links, Anzahl der Unterseiten). Nie veröffentlichte Seiten und
+  Einträge führen die Adresse still mit, solange sie aus dem Titel stammt. Gilt im Seitenformular, in den Seiteneinstellungen
+  auf der Website und bei Einträgen mit Detailseite.
+- **Weiterleitungen:** Automatische Weiterleitungen entstehen erst, wenn die Website live ist – im Wartungsmodus, mit
+  ausgesperrten Suchmaschinen oder in den Umgebungen staging/development ruhen sie (Hinweis unter Weiterleitungen ›
+  Einstellungen). Neu auch für Einträge: ändert sich die Adresse eines veröffentlichten Eintrags mit Detailseite, leitet die
+  alte Adresse weiter (ohne Ketten).
+- **Kit fluid:** Design-Option „Abschluss der Seitentitel“ – Punkt in Akzentfarbe (wie bisher), ohne, kleines Quadrat,
+  Balken darunter oder Unterstrich. Gilt für Detailseiten, Listen- und Schlagwortseiten; Kind-Kits erben sie.
 - **Adressen:** Akzente und andere Schriften werden in Adressen und Ankern lesbar umgeschrieben (Café → `cafe`, Łódź → `lodz`,
   Привет → `privet`) statt verschluckt (vorher `caf`, `d`). Bestehende Adressen bleiben unverändert.
 - **Cookie-Einwilligung 2.5.0:** eigenes Recht „Code der Dienste ändern“ (`consent.code`) – HTML, JavaScript, CSP, Ereignisse

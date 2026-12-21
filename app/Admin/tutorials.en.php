@@ -267,6 +267,27 @@ return [
             'pitfalls' => ['The <b>short name</b> cannot be changed later (database, API).', 'Calendar fields can only be chosen after creating the table – new fields are not selectable there before saving.', 'For confidential details (health data), create an encrypted <b>inbox</b> instead of a content table (type of table).'],
             'manual' => ['Your own data', 'Conditions', 'Form for visitors'],
         ],
+        'a-anfragen-eintrag' => [
+            'title' => 'Enquiries about entries: ordering without a shop',
+            'summary' => 'Let visitors enquire about products, courses or rooms right on their page – the form already names the entry, and so does the e-mail.',
+            'goal' => 'You set up an enquiry form for a data table (here “products”) and place it on the detail page.',
+            'prerequisites' => ['A data table with a detail page (e.g. products) and the permission “change tables and fields”.', 'For delivery by e-mail: a recipient under basic settings › e-mail delivery.'],
+            'steps' => [
+                'Let visitors enquire about products, courses or rooms – no shop needed: Data › table › “Felder & Einstellungen” (fields & settings) › “Auf der Website” (on the website).',
+                'Under “Anfrageformular” (enquiry form) choose “Anfrageformular anlegen” (create) – this creates the inbox “Anfragen” with name, e-mail, phone, quantity and message.',
+                '“Mit übernehmen” (include): e.g. the price – it then appears with the title in the “Anfrage zu” (enquiry about) field. “Speichern” (save).',
+                '“Detailseite gestalten” (design detail page): the template applies to all entries of the table.',
+                '“Block einfügen” (insert block) › “Anfrage zum Eintrag” (enquiry about this entry) – as a form on the page or as a button to the form page.',
+                '“Veröffentlichen” (publish) – from now on the form appears on every product page.',
+                'On the website: “Anfrage zu” is filled in and locked – the server always sets the text, even if someone changes it.',
+                'Visitors add their details and send. The e-mail subject names the product, “reply” goes straight to the person.',
+                'Delivery and further fields (e.g. delivery address, preferred date) are set up in the “Anfragen” inbox – they apply to every enquiry form.',
+            ],
+            'tips' => ['Overview of one category only: in the “Datenliste” (data list) block under <b>Nur Einträge, bei denen …</b> choose the category, “ist gleich” (equals) and its short name – no separate table needed.', 'One inbox can serve several tables (e.g. products and vouchers).'],
+            'pitfalls' => ['Without the central key only “e-mail only” works – “create enquiry form” sets that up automatically.', 'Links are not possible in the “Anfrage zu” field (spam protection) – title and details are enough.'],
+            'manual' => ['Enquiries about an entry', 'Inbox'],
+        ],
+
         'a-quellen' => [
             'title' => 'Connecting external sources',
             'summary' => 'Fetch RSS, JSON, XML or OpenImmo regularly and show it as entries of a data table.',

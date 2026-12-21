@@ -141,6 +141,7 @@ final class DataController extends AdminController
                 'title' => 'name', 'image' => 'foto', 'desc' => 'position'];
         }
         $all['applications'] = \Core\Data\Jobs::applicationsPreset() + ['purpose' => 'registration'];
+        $all['inquiries'] = \Core\Data\Inquiries::preset() + ['purpose' => 'inbox'];   // Anfragen zu Einträgen (Core\Data\Inquiries)
         // Eingänge nur mit Funktion „requests“, „nur per E-Mail“ zusätzlich mit „requests.mail“, Anmeldung mit Formularen für Datentabellen
         return array_filter($all, fn($p) => match (true) {
             ($p['kind'] ?? 'content') === 'inbox' && ($p['delivery']['mode'] ?? '') === 'mail' && ($p['purpose'] ?? '') === 'mail' => \Core\Data\Delivery::available(),
@@ -413,6 +414,11 @@ final class DataController extends AdminController
             \Core\Data\Jobs::linkForm($t, $form['handle'] ?? '');
             $t = Tables::find($def['handle']);
         }
+        // Anfragen zu Einträgen: Eingang „Anfragen“ anlegen bzw. vorhandenen nutzen (Auswahl „neu anlegen“, Core\Data\Inquiries)
+        if ($t && \Core\Data\Inquiries::config($t)['form'] === '_new') {
+            \Core\Data\Inquiries::settle($t);
+            $t = Tables::find($def['handle']);
+        }
         if (Tables::isInbox($t)) {
             return $this->back('/admin/data/' . $def['handle'] . '/schema', 'success', __('Eingang „{name}“ angelegt. Formular mit dem Block „Formular (Datentabelle)“ auf einer Seite einfügen – eingegangene Anfragen lesen Sie im „Eingang“.', ['name' => $def['name']]));
         }
@@ -471,6 +477,7 @@ final class DataController extends AdminController
         if (\Core\Data\Jobs::is($t) && \Core\Data\Jobs::config($t)['form'] === '_new') {
             \Core\Data\Jobs::linkForm($t, \Core\Data\Jobs::ensureForm('bewerbungen')['handle'] ?? '');
         }
+        \Core\Data\Inquiries::settle($t);   // „Anfrageformular neu anlegen“ gewählt
         $this->changed();
         // Zurück in den zuletzt offenen Bereich (Seitenleiste „Felder & Einstellungen“)
         $tab = preg_match('~^[a-z]{3,20}$~', $r->str('_tab')) ? '#' . $r->str('_tab') : '';

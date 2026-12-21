@@ -238,6 +238,27 @@ return [
                 'options' => ['left' => 'Linksbündig', 'center' => 'Mittig']],
         ],
     ],
+    'entry_inquiry' => [
+        'label' => 'Anfrage zum Eintrag', 'icon' => 'envelope-simple', 'group' => 'Daten',
+        'context' => 'detail',   // Blockauswahl: nur in Detailseiten-Vorlagen (Core\Blocks\Picker::fits)
+        'description' => 'Anfrage- oder Bestellformular auf der Detailseite – der Eintrag ist schon eingetragen.',
+        'nestable' => true,
+        'help' => 'Für Detailseiten-Vorlagen (Produkte, Kurse, Räume …): das Anfrageformular der Tabelle (Felder & Einstellungen → „Anfragen“). Das Feld „Anfrage zu“ nennt den Eintrag mit den gewählten Angaben und ist gesperrt; der Betreff der E-Mail nennt ihn ebenfalls. Wahlweise steht hier nur ein Knopf – er öffnet das Formular als Overlay über der Seite oder führt zur Formularseite.',
+        'fields' => [
+            ['name' => 'mode', 'label' => 'Darstellung', 'type' => 'select', 'required' => true, 'default' => 'form', 'width' => 'half',
+                'options' => ['form' => 'Formular hier zeigen', 'overlay' => 'Knopf öffnet das Formular als Overlay', 'button' => 'Knopf zur Formularseite']],
+            ['name' => 'button_label', 'label' => 'Beschriftung des Knopfs', 'type' => 'text', 'width' => 'half', 'placeholder' => 'Jetzt anfragen', 'show_if' => ['mode' => ['overlay', 'button']]],
+            ['name' => 'eyebrow', 'label' => 'Dachzeile (optional)', 'type' => 'text', 'width' => 'half'],
+            ['name' => 'title', 'label' => 'Überschrift', 'type' => 'text', 'width' => 'half', 'default' => 'Anfragen'],
+            ['name' => 'intro', 'label' => 'Einleitung (optional)', 'type' => 'textarea', 'rows' => 2, 'max' => 400],
+            ['name' => 'submit_label', 'label' => 'Beschriftung des Buttons (optional)', 'type' => 'text', 'width' => 'half', 'placeholder' => 'Anfrage senden', 'show_if' => ['mode' => ['form', 'overlay']]],
+            ['name' => 'success_text', 'label' => 'Text nach dem Absenden (optional)', 'type' => 'text', 'width' => 'half', 'help' => 'Leer = Text des Eingangs.', 'show_if' => ['mode' => ['form', 'overlay']]],
+            ['name' => 'form_width', 'label' => 'Breite', 'type' => 'select', 'required' => true, 'default' => 'text', 'width' => 'half',
+                'options' => ['text' => 'Textbreite (wie Fließtext)', 'normal' => 'Normal', 'full' => 'Volle Breite']],
+            ['name' => 'form_align', 'label' => 'Ausrichtung', 'type' => 'select', 'required' => true, 'default' => 'left', 'width' => 'half',
+                'options' => ['left' => 'Linksbündig', 'center' => 'Mittig']],
+        ],
+    ],
     'calendar' => [
         'label' => 'Kalender', 'icon' => 'calendar', 'group' => 'Daten',
         'description' => 'Termine als Monatsübersicht oder Terminliste – mit Blättern und Abo-Link.',

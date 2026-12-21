@@ -45,6 +45,13 @@ final class PageSettingsTool
                 'slugFixed' => __('Die Adresse dieser Seite ist fest.'),
                 'slugRedirect' => __('Neue Adresse: Die alte leitet automatisch weiter (Weiterleitungen).'),
                 'slugBreak' => __('Achtung: Die Seite ist online – unter der alten Adresse ist sie danach nicht mehr erreichbar, alte Links funktionieren nicht mehr.'),
+                // Rückfrage „Adresse auch anpassen?“ beim Ändern des Titels (resources/js/_slugsuggest.js)
+                'sgAsk' => __('Adresse auch anpassen?'), 'sgApply' => __('Anpassen'), 'sgKeep' => __('Beibehalten'),
+                'sgRedirect' => __('Die alte Adresse leitet automatisch weiter.'),
+                'sgBreak' => __('Achtung: Unter der alten Adresse ist die Seite danach nicht mehr erreichbar – alte Links funktionieren nicht mehr.'),
+                'sgChildren' => __('Ändert auch die Adressen von {n} Unterseiten.'), 'sgChild' => __('Ändert auch die Adresse der Unterseite.'),
+                'sgManual' => __('Die jetzige Adresse wurde von Hand gewählt.'),
+                'sgDone' => __('Adresse angepasst – wirksam mit „Speichern“.'),
                 'reserved' => __('Achtung: Unter /{slug} liegen Dateien des Systems – diese Seite ist dort für Besucher nicht erreichbar. Bitte eine andere Adresse wählen.'),
                 'metaTitle' => __('Titel für Suchmaschinen (optional)'),
                 'metaTitleHelp' => __('Leer = Seitentitel. Suchmaschinen zeigen etwa 60 Zeichen; angehängt wird „{suffix}“.'),
