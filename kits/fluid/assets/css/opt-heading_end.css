@@ -1,0 +1,9 @@
+/* Design-Option „Abschluss der Seitentitel“ – lädt nur, wenn gewählt: heading_end = none, square, bar, cursor (theme.php → design → option_css).
+   Betrifft den Punkt <span class="dot">.</span> hinter den Titeln der Kern-Blöcke (Detailseite, Listen- und Schlagwortseiten).
+   Standard „dot“ braucht keine Regel (data.css färbt den Punkt). Teil von _options.css. */
+.hend-none .df-title .dot{display:none}
+/* Formen statt des Zeichens: Maße in em der Überschrift, das Zeichen selbst wird ausgeblendet (bleibt für Vorlesehilfen stumm) */
+:is(.hend-square,.hend-cursor,.hend-bar) .df-title .dot{display:inline-block;overflow:hidden;color:transparent;text-indent:200%;white-space:nowrap;line-height:0;background:var(--f-link)}
+.hend-square .df-title .dot{width:.22em;height:.22em;margin-left:.1em;border-radius:2px}
+.hend-cursor .df-title .dot{width:.42em;height:.07em;margin-left:.1em}
+.hend-bar .df-title .dot{display:block;width:2.5rem;height:.25rem;margin-top:.35em;border-radius:999px}

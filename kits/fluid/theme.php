@@ -160,6 +160,7 @@ return [
         'css/opt-dark_toggle.css' => ['dark_toggle' => true],
         'css/opt-secondary_role.css' => ['secondary_role' => ['details', 'buttons', 'all']],
         'css/opt-heading_case.css' => ['heading_case' => ['upper', 'smallcaps']],
+        'css/opt-heading_end.css' => ['heading_end' => ['none', 'square', 'bar', 'cursor']],
         'css/opt-emphasis.css' => ['emphasis' => ['italic', 'bold', 'marker', 'underline', 'outline', 'gradient']],
         'css/opt-links.css' => ['links' => ['accent', 'marker']],
         'css/opt-image_fx.css' => ['image_fx' => ['mono', 'tint', 'frame']],

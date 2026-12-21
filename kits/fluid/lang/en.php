@@ -653,4 +653,10 @@ return [
     'Auffälliger Knopf in Akzentfarbe' => 'Prominent button in the accent colour',
     'Knopf mit Rahmen' => 'Outlined button',
     'Hochformat 9:16 (Story)' => 'Portrait 9:16 (story)',
+    'Abschluss der Seitentitel (Detailseiten, Listen, Schlagworte)' => 'End of page titles (detail pages, lists, tags)',
+    'Punkt in Akzentfarbe' => 'Dot in accent colour',
+    'Ohne' => 'None',
+    'Kleines Quadrat' => 'Small square',
+    'Balken darunter' => 'Bar below',
+    'Unterstrich (wie eine Eingabemarke)' => 'Underscore (like a cursor)',
 ];
