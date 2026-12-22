@@ -267,8 +267,13 @@ final class Inquiries
             $eq('Formular: gesperrtes Feld + Verweis', array_keys(self::formOptions($ib, $t, (array) $e)), ['locked', 'hidden']);
             $eq('Formularseite mit Verweis', str_ends_with(self::formUrl($ib, $t, (array) $e), '?zu=' . rawurlencode($t['handle'] . ':' . $id)), true);
             $html = DataForms::render($ib, ['uid' => 'st'] + self::formOptions($ib, $t, (array) $e));
-            $eq('Formular: Feld gesperrt und vorbelegt', (bool) preg_match('~name="' . self::FIELD . '"[^>]*value="Keramikbecher[^"]*"[^>]*readonly|readonly[^>]*name="' . self::FIELD . '"~', $html), true);
-            $eq('Formular: versteckter Verweis', str_contains($html, 'name="_ref" value="' . e($t['handle'] . ':' . $id) . '"'), true);
+            if (Inbox::needsKey($ib) && !\Core\FormCrypto::ready()) {
+                // Website ohne Schlüssel für verschlüsselte Anfragen: das Formular zeigt nur den Hinweis – kein Fehler der Anfragen
+                $eq('Formular ohne Schlüssel: Hinweis statt Formular', str_contains($html, 'dff-off'), true);
+            } else {
+                $eq('Formular: Feld gesperrt und vorbelegt', (bool) preg_match('~name="' . self::FIELD . '"[^>]*value="Keramikbecher[^"]*"[^>]*readonly|readonly[^>]*name="' . self::FIELD . '"~', $html), true);
+                $eq('Formular: versteckter Verweis', str_contains($html, 'name="_ref" value="' . e($t['handle'] . ':' . $id) . '"'), true);
+            }
         } finally {
             foreach (array_reverse($made) as $x) if ($x) Tables::delete($x);
         }
