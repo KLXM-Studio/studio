@@ -10882,4 +10882,7 @@ return [
     'hinter der Zahl' => 'after the number',
     'vor der Zahl' => 'before the number',
     'z. B. €, kg, m²' => 'e.g. €, kg, m²',
+    'Textauszeichnung (Schrift u. a. des Kits)' => 'Text style (fonts etc. of the kit)',
+    'Textauszeichnung' => 'Text style',
+    'Keine Auszeichnung' => 'No text style',
 ];

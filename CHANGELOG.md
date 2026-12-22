@@ -6,6 +6,12 @@ und im Handbuch für die Redaktion (`/admin/hilfe`).
 
 ## Unveröffentlicht
 
+- **Textauszeichnungen und Schriften des Designs im Editor:** neues Menü „Textauszeichnung“ (Werkzeug `inline` der Editor-Profile,
+  im Profil „Standard“ enthalten) für Formate des Kits an einzelnen Wörtern (`'text' => ['inline' => …]`). Formate einer Gruppe
+  ersetzen sich (eine Schrift je Text), Gruppen und Textfarben lassen sich kombinieren, Farbkreise im Menü (`swatch`).
+  `'design' => ['font_head' => 'Wie Überschriften']` macht Schriften des Style-Editors zu Auszeichnungen (Klasse `ff-head` auf die
+  Variable – ändert sich das Design, ändert sich der Text mit). `'css'` nennt das CSS der Formate; die Verwaltung zeigt Formate damit wie
+  auf der Website. fluid bietet „Wie Überschriften“ und „Festbreite (wie Code)“ (auch für Kind-Kits).
 - **Editor: nur noch Tiptap.** Alle Rich-Text-Felder (Formulare, Seiten-Editor, Einträge auf der Detailseite) arbeiten mit Tiptap;
   Tabellen, Bilder/Videos, Ausrichtung und HTML-Quelltext stehen damit überall zur Verfügung, sobald ein Editor-Profil sie erlaubt.
   Das gespeicherte HTML bleibt gleich – keine Umstellung vorhandener Inhalte. Die Einstellung `'editor' => 'tiptap'` entfällt;

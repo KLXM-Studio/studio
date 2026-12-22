@@ -154,6 +154,11 @@ final class Theme
             foreach (TextFormats::GROUPS as $g) {
                 if (isset($parent['text'][$g]) || isset($child['text'][$g])) $out['text'][$g] = array_replace((array) ($parent['text'][$g] ?? []), (array) ($child['text'][$g] ?? []));
             }
+            // Design-Schriften (Liste oder Name => Bezeichnung) und Format-CSS: das Kind ersetzt die Angabe des Eltern-Kits
+            foreach (['design', 'css'] as $k) {
+                if (array_key_exists($k, (array) ($child['text'] ?? []))) $out['text'][$k] = $child['text'][$k];
+                elseif (isset($parent['text'][$k])) $out['text'][$k] = $parent['text'][$k];
+            }
         }
         return self::applyDesignDefaults(self::extendBlocks($out, (array) ($child['block_extend'] ?? [])));
     }

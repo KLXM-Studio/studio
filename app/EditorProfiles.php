@@ -45,6 +45,7 @@ final class EditorProfiles
         'italic'      => ['Kursiv', 'Zeichen', 'button', false, 'italic'],
         'mark'        => ['Markieren', 'Zeichen', 'button', false, 'mark'],
         'color'       => ['Textfarbe', 'Zeichen', 'menu', false, 'color'],
+        'inline'      => ['Textauszeichnung (Schrift u. a. des Kits)', 'Zeichen', 'menu', false, 'type'],
         'superscript' => ['Hochgestellt', 'Zeichen', 'button', false, 'superscript'],
         'subscript'   => ['Tiefgestellt', 'Zeichen', 'button', false, 'subscript'],
         'clear'       => ['Formatierung entfernen', 'Zeichen', 'button', false, 'clear'],
@@ -70,7 +71,7 @@ final class EditorProfiles
      * Fähigkeiten (was gespeichert werden darf) – abgeleitet aus Leiste und Einstellungen; Grundlage für Sanitizer und Tiptap.
      * Ältere Namen für 'tools'.
      */
-    public const CAPS = ['heading', 'styles', 'quote', 'align', 'bold', 'italic', 'mark', 'color', 'superscript', 'subscript', 'clear', 'bullet',
+    public const CAPS = ['heading', 'styles', 'quote', 'align', 'bold', 'italic', 'mark', 'color', 'inline', 'superscript', 'subscript', 'clear', 'bullet',
         'ordered', 'checklist', 'listformats', 'link', 'linkformats', 'table', 'image', 'video', 'markdown', 'source', 'ai'];
 
     /** @var array<string, array> von Erweiterungen */
@@ -89,9 +90,9 @@ final class EditorProfiles
     {
         return [
             'minimal' => ['toolbar' => [['bold', 'italic', 'clear'], ['link']], 'more' => []],
-            'standard' => ['toolbar' => [['style', 'align'], ['bold', 'italic', 'mark', 'color', 'clear'], ['link'], ['bullet', 'ordered', 'checklist', 'listmenu'], ['superscript', 'subscript'], ['ai']],
+            'standard' => ['toolbar' => [['style', 'align'], ['bold', 'italic', 'mark', 'color', 'inline', 'clear'], ['link'], ['bullet', 'ordered', 'checklist', 'listmenu'], ['superscript', 'subscript'], ['ai']],
                 'more' => ['quote', 'markdown', 'note', 'source'], 'styles' => true, 'listformats' => true, 'linkformats' => true],
-            'alles' => ['toolbar' => [['undo', 'redo'], ['style', 'quote', 'align'], ['bold', 'italic', 'mark', 'color', 'clear'], ['link', 'unlink'],
+            'alles' => ['toolbar' => [['undo', 'redo'], ['style', 'quote', 'align'], ['bold', 'italic', 'mark', 'color', 'inline', 'clear'], ['link', 'unlink'],
                 ['bullet', 'ordered', 'checklist', 'listmenu'], ['table', 'media'], ['ai']],
                 'more' => ['superscript', 'subscript', 'markdown', 'note', 'source'], 'styles' => true, 'listformats' => true, 'linkformats' => true, 'media' => ['image', 'video']],
         ];
@@ -200,7 +201,7 @@ final class EditorProfiles
         $has = fn(string $t) => in_array($t, $tools, true);
         $groups = [
             array_values(array_filter([($has('heading') || $has('styles')) ? 'style' : null, $has('align') ? 'align' : null])),
-            array_values(array_filter(['bold', 'italic', 'mark', 'color', 'clear'], $has)),
+            array_values(array_filter(['bold', 'italic', 'mark', 'color', 'inline', 'clear'], $has)),
             $has('link') ? ['link'] : [],
             array_values(array_filter(['bullet', 'ordered', 'checklist'], $has)),
             array_values(array_filter([$has('table') ? 'table' : null, $has('image') || $has('video') ? 'media' : null])),
@@ -270,7 +271,7 @@ final class EditorProfiles
             if ($p['headings']) $c[] = 'heading';
             if ($p['styles']) $c[] = 'styles';
         }
-        foreach (['quote', 'bold', 'italic', 'mark', 'color', 'superscript', 'subscript', 'clear', 'bullet', 'ordered', 'checklist', 'link', 'table', 'markdown', 'source', 'ai'] as $k) {
+        foreach (['quote', 'bold', 'italic', 'mark', 'color', 'inline', 'superscript', 'subscript', 'clear', 'bullet', 'ordered', 'checklist', 'link', 'table', 'markdown', 'source', 'ai'] as $k) {
             if (isset($it[$k])) $c[] = $k;
         }
         // Listen-Menü allein: Aufzählung und nummerierte Liste über das Menü
@@ -323,7 +324,7 @@ final class EditorProfiles
         if ($h('mark')) $tags[] = 'mark';
         if ($h('superscript')) $tags[] = 'sup';
         if ($h('subscript')) $tags[] = 'sub';
-        if ($h('color')) $tags[] = 'span';
+        if ($h('color') || $h('inline')) $tags[] = 'span';
         if ($h('link')) $tags[] = 'a';
         if ($h('heading')) foreach ($p['headings'] as $l) $tags[] = 'h' . $l;
         if ($h('quote')) $tags[] = 'blockquote';
@@ -338,7 +339,8 @@ final class EditorProfiles
         $classes = function (string $tag) use ($h): ?array {
             return match (true) {
                 $tag === 'p' || in_array($tag, ['h2', 'h3', 'h4'], true) => $h('styles') ? null : [],
-                $tag === 'span' => null,
+                // Textfarben (c-…) mit „Textfarbe“, Textauszeichnungen des Kits mit „Textauszeichnung“
+                $tag === 'span' => [...($h('color') ? array_keys(TextFormats::active()['colors']) : []), ...($h('inline') ? array_keys(TextFormats::active()['inline']) : [])],
                 $tag === 'table' => $h('table') ? null : [],
                 $tag === 'a' => $h('linkformats') ? null : [],
                 $tag === 'ul' || $tag === 'ol' => array_values(array_filter(TextFormats::allowed($tag),

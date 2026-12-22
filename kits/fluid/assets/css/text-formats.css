@@ -1,0 +1,4 @@
+/* Textauszeichnungen (Core\TextFormats, theme.php → 'text' → 'design'): Schriften des Style-Editors im Fließtext.
+   Nur Klassen auf Variablen – ändert sich das Design, ändert sich der Text mit. Die Verwaltung lädt diese Datei als Vorschau. */
+.ff-head{font-family:var(--f-font-head);font-weight:var(--f-hw,inherit)}
+.ff-mono{font-family:var(--f-font-mono);font-size:.94em}

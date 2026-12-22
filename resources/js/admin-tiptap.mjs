@@ -68,6 +68,23 @@ const TextColor = Mark.create({
   },
 });
 
+// Textauszeichnung des Kits (Core\TextFormats 'inline', z. B. Schrift „Überschriften“): <span class="ff-head">. Mehrere Marken
+// nebeneinander (excludes ''), damit Gruppen kombinierbar sind – derselben Gruppe ersetzt setInline() (Befehl inline:…).
+const InlineStyle = Mark.create({
+  name: 'inlineStyle',
+  excludes: '',
+  addOptions() { return { classes: [] }; },
+  addAttributes() {
+    return { cls: { default: null, parseHTML: el => [...el.classList].find(c => this.options.classes.includes(c)) || null, renderHTML: () => ({}) } };
+  },
+  parseHTML() {
+    return [{ tag: 'span', consuming: false, getAttrs: el => ([...el.classList].some(c => this.options.classes.includes(c)) ? null : false) }];
+  },
+  renderHTML({ mark }) {
+    return ['span', { class: mark.attrs.cls }, 0];
+  },
+});
+
 // Link mit stabilem Verweis (data-link = page:12 …), Titel, neuer Tab, Video-Lightbox aus, Link-Format (Klasse)
 const CmsLink = Link.extend({
   addAttributes() {
@@ -289,7 +306,7 @@ const CmsMedia = Node.create({
   },
 });
 
-function extensions(mode, mount = false, tools = null, headings = [2, 3, 4]) {
+function extensions(mode, mount = false, tools = null, headings = [2, 3, 4], inlineCls = []) {
   const inline = mode === 'inline';
   const has = k => !tools || tools.includes(k);
   const ul = has('bullet') || has('checklist'), ol = has('ordered');
@@ -313,6 +330,7 @@ function extensions(mode, mount = false, tools = null, headings = [2, 3, 4]) {
     Focus.configure({ className: 'has-focus', mode: 'shallowest' }),
     Notes,
     ...(has('color') ? [TextColor] : []),
+    ...(has('inline') && inlineCls.length ? [InlineStyle.configure({ classes: inlineCls })] : []),
     ...(has('link') ? [CmsLink] : []),
     ...(has('mark') ? [Highlight.configure({ multicolor: false })] : []),
     ...(has('subscript') ? [Subscript] : []),
@@ -374,7 +392,7 @@ export function create(el, opts = {}) {
   const editor = new Editor({
     element: opts.mount ? { mount: el } : el,
     injectCSS: false,   // CSP der Website: keine <style>-Elemente – Regeln in admin.css / editor.css
-    extensions: extensions(mode, !!opts.mount, opts.tools || null, opts.headings || [2, 3, 4]),
+    extensions: extensions(mode, !!opts.mount, opts.tools || null, opts.headings || [2, 3, 4], (opts.inline || []).map(r => r[0])),
     content: start,
     editorProps: {
       attributes: { class: 'tt-area' + (mode === 'inline' ? ' tt-inline' : ''), role: 'textbox', 'aria-multiline': mode === 'inline' ? 'false' : 'true', ...(opts.label ? { 'aria-label': opts.label } : {}) },
@@ -415,6 +433,39 @@ export function create(el, opts = {}) {
   });
   if (opts.autofocus) editor.commands.focus('end');
   const ch = () => editor.chain().focus();
+  // Textauszeichnungen: aktive Klassen an der Schreibmarke; setInline(cls) ersetzt Klassen derselben Gruppe (opts.inline: [[klasse, gruppe], …]),
+  // erneut gewählt = entfernen, 'none' = alle Auszeichnungen weg. Bei leerer Auswahl über die gespeicherten Marken (gilt fürs Weitertippen).
+  const groupOf = Object.fromEntries((opts.inline || []).map(([c, g]) => [c, g || c]));
+  const activeInline = () => {
+    const type = editor.schema.marks.inlineStyle;
+    if (!type) return [];
+    const { state } = editor, { from, to, empty, $from } = state.selection;
+    let marks = state.storedMarks || $from.marks();
+    // Auswahl: Marken des ersten Textes darin (am Absatzanfang kennt $from.marks() sie nicht)
+    if (!empty && !state.storedMarks) {
+      let found = null;
+      state.doc.nodesBetween(from, to, n => { if (found) return false; if (n.isText) { found = n.marks; return false; } return true; });
+      if (found) marks = found;
+    }
+    return marks.filter(m => m.type === type).map(m => m.attrs.cls);
+  };
+  const setInline = cls => {
+    const type = editor.schema.marks.inlineStyle;
+    if (!type) return false;
+    const off = cls !== 'none' && activeInline().includes(cls);
+    const same = c => cls === 'none' || (groupOf[c] ?? c) === (groupOf[cls] ?? cls);
+    return ch().command(({ tr, state }) => {
+      const { from, to, empty, $from } = tr.selection;
+      if (empty) {
+        const marks = (state.storedMarks || $from.marks()).filter(m => !(m.type === type && same(m.attrs.cls)));
+        tr.setStoredMarks(off || cls === 'none' ? marks : [...marks, type.create({ cls })]);
+        return true;
+      }
+      state.doc.nodesBetween(from, to, node => { node.marks.forEach(m => { if (m.type === type && same(m.attrs.cls)) tr.removeMark(from, to, m); }); });
+      if (!off && cls !== 'none') tr.addMark(from, to, type.create({ cls }));
+      return true;
+    }).run();
+  };
   const listNode = () => (editor.isActive('bulletList') ? 'bulletList' : editor.isActive('orderedList') ? 'orderedList' : null);
   const listClass = () => { const n = listNode(); return n ? editor.getAttributes(n).class || '' : ''; };
   const hasClass = (cls, name) => String(editor.getAttributes(name).class || '').split(/\s+/).includes(cls);
@@ -500,6 +551,7 @@ export function create(el, opts = {}) {
         olType: editor.isActive('orderedList') ? attr('orderedList', 'type') || '1' : '', olStart: editor.isActive('orderedList') ? +(editor.getAttributes('orderedList').start || 1) : 0,
         headerRow: !!editor.schema.nodes.table && editor.isActive('table') && rowIsHeader(),
         color: attr('textColor', 'color'),
+        inline: activeInline(),
       };
     },
     /** Befehle der Leiste (data-cmd aus _rte.js) */
@@ -518,6 +570,7 @@ export function create(el, opts = {}) {
       if (cmd === 'superscript') return ch().unsetSubscript().toggleSuperscript().run();
       if (cmd === 'subscript') return ch().unsetSuperscript().toggleSubscript().run();
       if (cmd === 'unlink') return ch().extendMarkRange('link').unsetLink().run();
+      if (cmd.startsWith('inline:')) return setInline(cmd.slice(7));
       if (cmd.startsWith('color:')) {
         const c = cmd.slice(6);
         return c === 'none' ? ch().unsetMark('textColor').run() : ch().setMark('textColor', { color: c }).run();

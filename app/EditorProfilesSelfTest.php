@@ -23,7 +23,19 @@ final class EditorProfilesSelfTest
             $eq("$name: keine Tabellen/Bilder/Videos ab Werk", array_values(array_intersect($n['tools'], ['table', 'image', 'video'])), []);
         }
         $eq('Standard wie bisher: Fähigkeiten', EditorProfiles::get('standard')['tools'],
-            ['heading', 'styles', 'quote', 'align', 'bold', 'italic', 'mark', 'color', 'superscript', 'subscript', 'clear', 'bullet', 'ordered', 'checklist', 'listformats', 'link', 'linkformats', 'markdown', 'source', 'ai']);
+            ['heading', 'styles', 'quote', 'align', 'bold', 'italic', 'mark', 'color', 'inline', 'superscript', 'subscript', 'clear', 'bullet', 'ordered', 'checklist', 'listformats', 'link', 'linkformats', 'markdown', 'source', 'ai']);
+        // Textauszeichnungen des Kits (TextFormats 'inline'): Gruppe, Farbkreis geprüft, nur mit Werkzeug „Textauszeichnung“ gespeichert
+        \Core\TextFormats::useDefinition(['inline' => ['ff-head' => ['label' => 'Wie Überschriften', 'group' => 'Schrift'], 'tx-brand' => ['label' => 'Marke', 'group' => 'Auszeichnung', 'swatch' => 'url(x)'], 'tx-ok' => ['label' => 'Ok', 'swatch' => 'var(--b-a)']]]);
+        try {
+            $in = \Core\TextFormats::active()['inline'];
+            $eq('Auszeichnung: Gruppe, Farbkreis nur geprüft', [$in['ff-head']['group'] ?? null, $in['tx-brand']['swatch'] ?? null, $in['tx-ok']['swatch'] ?? null], ['Schrift', '', 'var(--b-a)']);
+            $src = '<p>a <span class="ff-head">Kopf</span> <span class="tx-brand c-accent">M</span> <span class="tx-boese">x</span></p>';
+            $eq('Auszeichnung gespeichert (Standard)', Sanitizer::block($src, 'standard'), '<p>a <span class="ff-head">Kopf</span> <span class="tx-brand">M</span> x</p>');
+            $eq('ohne Werkzeug „Textauszeichnung“ nur Text', Sanitizer::block($src, 'minimal'), '<p>a Kopf M x</p>');
+            $eq('Design-Schrift: Klasse', \Core\TextFormats::designClass('font_head'), 'ff-head');
+        } finally {
+            \Core\TextFormats::useDefinition(null);
+        }
         $n = EditorProfiles::normalize(['toolbar' => [['bold', 'quatsch', 'bold'], [], ['link', 'table']], 'more' => ['style', 'clear', 'link'], 'headings' => [1, 3, 9]], 'x');
         $eq('normalize: Leiste ohne Unbekanntes/Doppeltes, „⋯“ nur Knöpfe', [$n['toolbar'], $n['more'], $n['headings']], [[['bold'], ['link', 'table']], ['clear'], [3]]);
         $eq('normalize: Fähigkeiten aus der Leiste', $n['tools'], ['bold', 'clear', 'link', 'linkformats', 'table']);

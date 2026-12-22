@@ -74,6 +74,10 @@ const colorNames = () => palette().colors.map(c => c.name);
 const headStyles = () => textCfg()?.headings || [];
 const listFormats = () => textCfg()?.lists || [['check', 'Häkchen-Liste', 'Häkchen-Liste', '', 'ul']];
 const linkFormats = () => textCfg()?.links || [];
+// Textauszeichnungen des Kits: [klasse, Name, Kurzname, Erläuterung, Gruppe, Farbkreis, Variable, Schriftstapel]
+const inlineFormats = () => textCfg()?.inline || [];
+/** Schrift einer Auszeichnung für Vorschau und Formularfelder: Variable des Kits mit Schriftstapel als Rückfall */
+const inlineFont = r => (r[6] ? `var(${r[6]}${r[7] ? ', ' + r[7] : ''})` : r[7] || '');
 const HEADINGS = ['h2', 'h3', 'h4'];
 const MARK = '#010203';   // Hilfsfarbe: execCommand('foreColor') markiert die Auswahl, danach Klasse statt <font>
 // E-Mail-, Web-Adressen und Telefonnummern erkennen: markiert + „Link“ → sofort Link; beim Tippen nach Leerzeichen/Satzzeichen/Enter automatisch
@@ -251,10 +255,10 @@ const menuBtn = (name, label, title, extra = '', aria = '') => `<button type="bu
  * Editor-Profile (Core\EditorProfiles, JSON cms-rich → profiles): welche Werkzeuge die Leiste zeigt. Ohne Angabe „standard“;
  * ohne Profil-Daten (ältere Seiten) alle Werkzeuge.
  */
-const ALL_TOOLS = ['heading', 'styles', 'quote', 'bold', 'italic', 'mark', 'color', 'superscript', 'subscript', 'clear', 'bullet', 'ordered',
+const ALL_TOOLS = ['heading', 'styles', 'quote', 'bold', 'italic', 'mark', 'color', 'inline', 'superscript', 'subscript', 'clear', 'bullet', 'ordered',
   'checklist', 'listformats', 'link', 'linkformats', 'markdown', 'source', 'ai'];
 // Leiste ohne Profil-Daten (ältere Seiten): wie das Kern-Profil „standard“
-const STD_BAR = { toolbar: [['style'], ['bold', 'italic', 'mark', 'color', 'clear'], ['link'], ['bullet', 'ordered', 'checklist', 'listmenu'], ['superscript', 'subscript'], ['ai']],
+const STD_BAR = { toolbar: [['style'], ['bold', 'italic', 'mark', 'color', 'inline', 'clear'], ['link'], ['bullet', 'ordered', 'checklist', 'listmenu'], ['superscript', 'subscript'], ['ai']],
   more: ['quote', 'markdown', 'note', 'source'] };
 function profile(name) {
   const all = palette().profiles;
@@ -298,7 +302,7 @@ const BUTTONS = {
 const ALIGNS = [['left', 'align-left', 'Linksbündig'], ['center', 'align-center', 'Zentriert'], ['right', 'align-right', 'Rechtsbündig'], ['justify', 'align-justify', 'Blocksatz']];
 /** Nur mehrzeilig bzw. nur mit Tiptap */
 const RICH_ONLY = new Set(['style', 'quote', 'listmenu', 'bullet', 'ordered', 'checklist', 'indent', 'outdent', 'table', 'media', 'source', 'align', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify']);
-const TIPTAP_ONLY = new Set(['table', 'media', 'source', 'align', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify']);
+const TIPTAP_ONLY = new Set(['inline', 'table', 'media', 'source', 'align', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify']);
 
 let uid = 0;
 function barHtml(mode, profName) {
@@ -325,6 +329,17 @@ function barHtml(mode, profName) {
     color: () => !colorNames().length ? '' : wrapMenu('color', `<span class="rte-ico-a" aria-hidden="true">${icon('color')}<span class="rte-cbar"></span></span>`, 'Textfarbe',
       colorNames().map(c => item('color:' + c, colorLabel(c), { radio: 1, pre: `<span class="rte-sw" data-sw="${c}" aria-hidden="true"></span>`, post: '<small class="rte-mi__warn" hidden></small>', cls: 'rte-mi rte-mi--c-' + c })).join('')
       + sep + item('color:none', 'Keine Farbe', { pre: '<span class="rte-sw rte-sw--none" aria-hidden="true"></span>' }) + `<p class="rte-menu__note" data-contrast-note hidden></p>`),
+    // Textauszeichnung: Gruppen als Überschrift (Formate einer Gruppe ersetzen sich), Farbkreis bzw. Name in der Schrift
+    inline: () => {
+      const rows = inlineFormats();
+      if (!rows.length) return '';
+      const groups = new Map();
+      rows.forEach(r => { const g = r[4] || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(r); });
+      const body = [...groups].map(([g, rs]) => (g && groups.size > 1 ? `<p class="rte-menu__h" role="presentation">${esc(g)}</p>` : '')
+        + rs.map(r => item('inline:' + r[0], r[1], { radio: 1, hint: r[3], pre: r[5] ? `<span class="rte-sw" data-isw="${esc(r[0])}" aria-hidden="true"></span>` : '' })).join('')).join(sep);
+      const title = groups.size === 1 && [...groups.keys()][0] ? [...groups.keys()][0] : 'Textauszeichnung';
+      return wrapMenu('inline', `<span aria-hidden="true">${icon('type')}</span>`, title, body + sep + item('inline:none', 'Keine Auszeichnung', { pre: '<span class="rte-sw rte-sw--none" aria-hidden="true"></span>' }));
+    },
     align: () => wrapMenu('align', `<span class="rte-ico-al" aria-hidden="true">${icon('align-left')}</span>`, 'Ausrichtung',
       ALIGNS.map(([v, ic, l]) => item('align:' + v, l, { radio: 1, pre: `<span class="rte-mi__i">${icon(ic)}</span>` })).join('')),
     table: () => {
@@ -421,6 +436,7 @@ function openMenu(bar, b, area, focus) {
   b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-controls', m.id);
   m.hidden = false;
   if (b.dataset.menu === 'color' && area) paintColors(bar, area);
+  if (b.dataset.menu === 'inline') paintInline(bar);
   if (area) Rich.state(area, bar);
   // Menü im Fenster halten (CSSOM, CSP-konform)
   m.style.left = ''; m.style.right = ''; m.style.maxHeight = ''; m.classList.remove('rte-menu--up');
@@ -458,6 +474,15 @@ function closeMenus(bar, focusBtn) {
   });
 }
 const items = m => [...m.querySelectorAll('[role^=menuitem]')].filter(i => i.offsetParent !== null && i.getAttribute('aria-disabled') !== 'true');
+/** Menü „Textauszeichnung“: Farbkreise und Namen in ihrer Schrift (CSSOM, CSP-konform) */
+function paintInline(bar) {
+  for (const r of inlineFormats()) {
+    const sel = `[data-cmd="inline:${CSS.escape(r[0])}"]`;
+    if (r[5]) bar.querySelectorAll(`${sel} .rte-sw`).forEach(s => { s.style.background = r[5]; });
+    const f = inlineFont(r);
+    if (f) bar.querySelectorAll(`${sel} .rte-mi__t`).forEach(s => { s.style.fontFamily = f; });
+  }
+}
 function paintColors(bar, area) {
   const list = colorsFor(area);
   const bad = list.filter(c => !c.ok);
@@ -1265,6 +1290,7 @@ function ttState(area, bar) {
     : c === 'blockquote' ? st.quote
     : c.startsWith('style:') ? c.slice(6) === style
     : c.startsWith('color:') ? c.slice(6) === st.color
+    : c.startsWith('inline:') ? (st.inline || []).includes(c.slice(7))
     : c.startsWith('hstyle:') ? !!st.heading && has(st.headingClass, c.slice(7))
     : c.startsWith('listfmt:') ? inList && has(st.listClass, c.slice(8))
     : c.startsWith('linkfmt:') ? st.link && st.linkClass === c.slice(8)
@@ -1317,13 +1343,39 @@ function ttState(area, bar) {
     cb.setAttribute('aria-label', t('Textfarbe') + (st.color ? ': ' + colorLabel(st.color) : ''));
   }
 }
+/*
+ * Formate wie auf der Website (Core\TextFormats 'css' und 'inline'):
+ *  - Formularfelder der Verwaltung: Kit-CSS der Formate in @scope (.rte-area) samt Design-Variablen des Kits, Schriften der
+ *    Textauszeichnungen mit Schriftstapel als Rückfall – als eigenes Stylesheet (CSSOM), einmal je Dokument
+ *  - Website (Bearbeiten an Ort und Stelle): Kit-CSS der Formate nachladen, falls die Seite es noch nicht hat (z. B. erste Auszeichnung)
+ */
+let formatsReady = false;
+function prepareFormats(area) {
+  if (formatsReady) return;
+  formatsReady = true;
+  const pal = palette(), url = pal.css || '';
+  if (!inForm(area)) {
+    const path = url.split('?')[0];
+    if (url && ![...d.querySelectorAll('link[rel=stylesheet]')].some(l => (l.getAttribute('href') || '').split('?')[0] === path)) {
+      const l = d.createElement('link'); l.rel = 'stylesheet'; l.href = url; d.head.append(l);
+    }
+    return;
+  }
+  const vars = Object.entries(pal.vars || {}).filter(([k]) => /^--[\w-]+$/.test(k)).map(([k, v]) => `${k}:${String(v).replace(/[;{}]/g, '')}`).join(';');
+  const fonts = inlineFormats().filter(r => inlineFont(r)).map(r => `.rte-area .${CSS.escape(r[0])}{font-family:${inlineFont(r)}}`).join('\n');
+  const add = css => { try { const sh = new CSSStyleSheet(); sh.replaceSync(css); d.adoptedStyleSheets = [...d.adoptedStyleSheets, sh]; } catch {} };
+  if (vars || fonts) add((vars ? `.rte{${vars}}\n` : '') + fonts);
+  if (url) fetch(url).then(r => (r.ok ? r.text() : '')).then(css => { if (css) add(`@scope (.rte-area) {\n${css.replace(/@import[^;]*;/g, '')}\n}`); }).catch(() => {});
+}
 /** Tiptap an ein Feld hängen (Formularfelder: admin.js initRte). onChange(html) bei jeder Änderung. */
 Rich.attach = async (area, mode, onChange, o = {}) => {
   const m = await lazy('admin-tiptap');
   if (!m.create) return null;
   // Editor-Profil: am Formularfeld (.rte data-profile), Seitenfeld (data-edit-profile) bzw. Eintragsfeld (data-entry-profile)
   const prof = profile(o.profile ?? area.closest('.rte')?.dataset.profile ?? area.dataset.editProfile ?? area.dataset.entryProfile);
+  prepareFormats(area);
   const tt = m.create(area, { mode, onChange, markdown: markdownPaste, mount: !!o.mount, html: o.html, label: o.label, tools: [...prof.tools], headings: prof.headings,
+    inline: inlineFormats().map(r => [r[0], r[4]]),
     autoHref: text => hrefFor(text),
     // Wie bisher: nach umgewandeltem Markdown bietet ein Hinweis „Als Text einfügen“
     onMarkdownPaste: text => pasteTip(layerBox(), () => { tt.editor.commands.undo(); tt.editor.chain().focus().insertContent(text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\r?\n/g, '<br>')).run(); }),

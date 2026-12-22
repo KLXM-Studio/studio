@@ -12,7 +12,7 @@ namespace Core;
  * Rich-Text-Stile (Klassenvertrag für Themes, Handbuch → Technik → „Rich-Text-Stile“) – nur genau diese Werte:
  *  - <p class="t-lead|t-small|t-note|t-tip|t-warn|t-kicker|t-center">   Hervorgehoben (größer, keine Überschrift), Klein,
  *                                        Hinweis-Box, Tipp-Box, Achtung-Box, Dachzeile, Zentriert
- *  - <span class="c-accent|c-muted|c-success|c-warning|c-danger">   begrenzte Textfarben (Farben liefert das Theme)
+ *  - <span class="c-accent|c-muted|c-success|c-warning|c-danger">   begrenzte Textfarben (Farben liefert das Theme); dazu Textauszeichnungen des Kits (TextFormats inline, z. B. ff-head)
  *  - <ul class="check">                   Häkchen-Liste
  * Links: href (s. o.), optional title, target="_blank" nur zusammen mit rel="noopener" (Option „In neuem Tab öffnen“),
  * data-link="page:12" | "page:12#anker" | "entry:{tabelle}:{id}" | "media:{id}" | "media:{id}:viewer" = stabiler Verweis

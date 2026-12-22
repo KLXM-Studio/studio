@@ -47,6 +47,9 @@ return [
     // Textformate (Core\TextFormats): zusätzlich zu den Formaten des Kerns Links als Button im Fließtext (.btn aus _base.css)
     'text' => [
         'links' => ['btn btn--primary' => ['label' => 'Button', 'hint' => 'Auffälliger Knopf in Akzentfarbe'], 'btn btn--secondary' => ['label' => 'Button (dezent)', 'hint' => 'Knopf mit Rahmen']],
+        // Schriften des Style-Editors als Textauszeichnung (Menü „Schrift“): Klassen ff-head / ff-mono zeigen auf die Variablen
+        'design' => ['font_head' => 'Wie Überschriften', 'font_mono' => 'Festbreite (wie Code)'],
+        'css' => 'css/text-formats.css',
     ],
     'description' => 'Breakpointlos: Schrift, Abstände und Raster wachsen stufenlos mit der Bildschirmbreite – sehr viel über den Style-Editor einstellbar.',
     'description_en' => 'Breakpoint-free: type, spacing and grid scale fluidly with the screen width – a lot can be set in the style editor.',
@@ -120,6 +123,7 @@ return [
         'css/hero-x.css' => ['hero:fullbleed', 'hero:cards', 'hero:type'],
         'css/hx-scale.css' => ['hero:scale'], 'css/hx-collage.css' => ['hero:collage'], 'css/hx-compare.css' => ['hero:compare', 'compare'],   // neue Einstiege; Block „Vorher/Nachher“
         'css/prose.css' => ['richtext', 'tabs', 'faq', 'media_text', '@rich'],   // @rich: Rich-Text-Stile in anderen Blöcken (Core\Sanitizer::styled)
+        'css/text-formats.css' => ['@rich'],   // Textauszeichnungen (Schriften des Designs) – auch Vorschau im Editor der Verwaltung
         'css/b-article.css' => ['richtext:article', 'richtext:columns'],
         'css/b-features.css' => ['features'],
         'css/b-media-text.css' => ['media_text'],

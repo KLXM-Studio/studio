@@ -659,4 +659,5 @@ return [
     'Kleines Quadrat' => 'Small square',
     'Balken darunter' => 'Bar below',
     'Unterstrich (wie eine Eingabemarke)' => 'Underscore (like a cursor)',
+    'Festbreite (wie Code)' => 'Monospace (like code)',
 ];
