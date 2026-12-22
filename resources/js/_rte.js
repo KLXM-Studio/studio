@@ -1357,7 +1357,7 @@ Rich.attach = async (area, mode, onChange, o = {}) => {
   });
   return tt;
 };
-/** Welcher Editor? 'tiptap' laut <script data-editor> von admin.js bzw. <html data-editor> (Konfiguration 'editor') */
-Rich.kind = () => (d.querySelector('script[data-editor]')?.dataset.editor || d.documentElement.dataset.editor || '');
+/** Welcher Editor? Immer Tiptap – nur data-editor="classic" (Konfiguration 'editor' => 'classic', Notschalter für den Übergang) nimmt den bisherigen */
+Rich.kind = () => ((d.querySelector('script[data-editor]')?.dataset.editor || d.documentElement.dataset.editor) === 'classic' ? '' : 'tiptap');
 
 export { Rich };

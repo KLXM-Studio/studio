@@ -6,6 +6,10 @@ und im Handbuch für die Redaktion (`/admin/hilfe`).
 
 ## Unveröffentlicht
 
+- **Editor: nur noch Tiptap.** Alle Rich-Text-Felder (Formulare, Seiten-Editor, Einträge auf der Detailseite) arbeiten mit Tiptap;
+  Tabellen, Bilder/Videos, Ausrichtung und HTML-Quelltext stehen damit überall zur Verfügung, sobald ein Editor-Profil sie erlaubt.
+  Das gespeicherte HTML bleibt gleich – keine Umstellung vorhandener Inhalte. Die Einstellung `'editor' => 'tiptap'` entfällt;
+  `'editor' => 'classic'` bleibt nur als Notschalter für den Übergang und fällt mit dem nächsten Hauptrelease weg.
 - **Zahlen mit Einheit:** Feldtyp „Zahl“ mit Einheit (€, kg, m², Stück …), Stellung und Nachkommastellen – Ausgabe „24,00 €“
   bzw. „2,5 kg“ nach Sprache, Einheit neben dem Eingabefeld, in Formularen im Feldnamen. Der Wert bleibt numerisch (Sortieren,
   Filter, schema.org-Preis; die Währung der Einheit wird `priceCurrency`). `Core\Data\Units`, Prüfungen in `data:selftest`.
