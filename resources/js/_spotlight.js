@@ -91,7 +91,7 @@ export function openSpotlight() {
 }
 
 d.addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); dlg?.open ? dlg.close() : openSpotlight(); }
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && !e.target.closest?.('[contenteditable="true"], .ProseMirror')) { e.preventDefault(); dlg?.open ? dlg.close() : openSpotlight(); }
 });
 d.addEventListener('click', e => { if (pathClosest(e, '[data-spotlight]')) { e.preventDefault(); openSpotlight(); } });
 

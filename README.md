@@ -106,6 +106,27 @@ httpdocs/
 └── bin/console        Kommandozeile (Websites, Netzwerk, Migration, Sicherung, Suche, KI …)
 ```
 
+## Tastenkürzel im Texteditor
+
+Alle formatierten Textfelder (Tiptap) – in der Verwaltung und beim Bearbeiten auf der Website. Mac ⌘ = Windows/Linux Strg, ⌥ = Alt, ⇧ = Umschalt.
+
+| Was | Mac | Windows / Linux |
+|---|---|---|
+| Fett / Kursiv | ⌘B / ⌘I | Strg+B / Strg+I |
+| Textmarker | ⌘⇧H | Strg+Umschalt+H |
+| Hochgestellt / Tiefgestellt | ⌘. / ⌘, | Strg+. / Strg+, |
+| Link setzen oder bearbeiten | ⌘K | Strg+K |
+| Normaler Absatz | ⌘⌥0 | Strg+Alt+0 |
+| Überschrift Ebene 2–4 | ⌘⌥2 … ⌘⌥4 | Strg+Alt+2 … 4 |
+| Aufzählung / nummerierte Liste | ⌘⇧8 / ⌘⇧7 | Strg+Umschalt+8 / 7 |
+| Zitat | ⌘⇧B | Strg+Umschalt+B |
+| Liste ein- / ausrücken, Tabelle: nächste / vorige Zelle | Tab / ⇧Tab | Tab / Umschalt+Tab |
+| Zeilenumbruch im Absatz | ⇧Enter | Umschalt+Enter |
+| Rückgängig / Wiederholen | ⌘Z / ⌘⇧Z | Strg+Z / Strg+Y |
+| In die Werkzeugleiste / zurück in den Text | Alt+F10 / Esc | Alt+F10 / Esc |
+
+Kürzel wirken nur für Formate, die das Editor-Profil des Feldes erlaubt. Ausführlich: Handbuch → Inhalte bearbeiten → Tastenkürzel im Texteditor.
+
 ## Dokumentation
 
 | Wo | Inhalt |
@@ -152,6 +173,10 @@ Requirements: PHP ≥ 8.4.1 with `pdo_sqlite` (SQLite ≥ 3.35), `sodium`, `gd`,
 `zlib`; Composer 2; a web server with the document root set to `public/` (production). Optional: ffmpeg, poppler-utils,
 whisper.cpp, Ollama. A ready-made ZIP including `vendor/` is attached to each [release](https://github.com/KLXM-Studio/studio/releases).
 Developer documentation ships with the product (`/admin/hilfe/technik`). License: MIT.
+
+Rich-text keyboard shortcuts (Tiptap, ⌘ on Mac = Ctrl on Windows/Linux): ⌘B bold, ⌘I italic, ⌘⇧H highlight, ⌘. / ⌘, superscript / subscript,
+⌘K link, ⌘⌥0 paragraph, ⌘⌥2–4 heading, ⌘⇧8 / ⌘⇧7 bulleted / numbered list, ⌘⇧B quote, Tab / ⇧Tab indent (tables: next / previous cell),
+⇧Enter line break, ⌘Z / ⌘⇧Z (Ctrl+Y) undo / redo, Alt+F10 toolbar, Esc back to the text.
 
 ## Lizenz
 

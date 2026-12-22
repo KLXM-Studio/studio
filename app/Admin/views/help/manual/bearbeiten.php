@@ -58,8 +58,34 @@ $__sample = $vars['blocks_page'] ?? null;
     <li><b>A ▾ – Textfarbe</b>: fünf Farben aus dem Design der Website (<b>Akzent</b>, <b>Gedämpft</b>, <b>Grün</b>, <b>Orange</b>, <b>Rot</b>) und <b>Keine Farbe</b>. Eigene Farben gibt es bewusst nicht: So bleiben Texte lesbar und passen zum Design – auch im dunklen Farbschema und auf farbigen Abschnitten, wo die Farben automatisch hellere Varianten bekommen. Erscheint im Menü <b>⚠ Kontrast</b>, ist die Farbe auf diesem Hintergrund zu schwach: bitte eine andere wählen. Farbe nie allein als Information verwenden („rot markierte Termine entfallen“) – Blinde und Farbenblinde sehen sie nicht.</li>
     <li id="textauszeichnung"><b>Textauszeichnung</b> (Symbol <b>T ▾</b>, nur wenn das Kit welche anbietet): Formate des Designs für einzelne Wörter, z. B. unter <b>Schrift</b> „Wie Überschriften“ oder „Festbreite (wie Code)“. Formate derselben Gruppe ersetzen sich – ein Wort hat immer nur eine Schrift; mit einer Textfarbe lassen sie sich kombinieren. Erneut wählen oder <b>Keine Auszeichnung</b> nimmt sie wieder weg. Ändert jemand später die Schriften im Style-Editor, ändern sich die ausgezeichneten Wörter mit.</li>
     <li><b>⋯</b> enthält <b>Hochgestellt</b> (m², 1. Fußnote), <b>Tiefgestellt</b> (H₂O), <b>Link entfernen</b>, <b>Formatierung entfernen</b> (zurück zu normalem Text ohne Farbe, Marker, Liste oder Überschrift) und <b>Markdown einfügen …</b> (siehe <a href="#markdown">Markdown</a>). Auf schmalen Bildschirmen stehen hier auch die Listen und Ein-/Ausrücken.</li>
-    <li><b>Tastatur:</b> <kbd>⌘</kbd>/<kbd>Strg</kbd>+<kbd>B</kbd> fett, +<kbd>I</kbd> kursiv, +<kbd>K</kbd> Link, +<kbd>Umschalt</kbd>+<kbd>H</kbd> Marker. <kbd>Alt</kbd>+<kbd>F10</kbd> springt vom Text in die Leiste, <kbd>←</kbd>/<kbd>→</kbd> wandern dort, <kbd>↓</kbd> oder <kbd>Enter</kbd> öffnet ein Menü, <kbd>Esc</kbd> führt zurück in den Text.</li>
+    <li><b>Tastatur:</b> Alle Formate gehen auch per Tastenkürzel – siehe <a href="#tastenkuerzel">Tastenkürzel im Texteditor</a>.</li>
   </ul>
+
+  <h3 id="tastenkuerzel">Tastenkürzel im Texteditor</h3>
+  <p>Gelten in allen formatierten Textfeldern – in Formularen der Verwaltung und beim Bearbeiten auf der Website. Ob ein Kürzel wirkt, hängt vom Feld ab: Was die Leiste eines Feldes nicht anbietet (z. B. Überschriften in einem kurzen Text), bewirkt auch das Kürzel nicht.</p>
+  <table class="doc-table">
+    <tr><th>Was</th><th>Mac</th><th>Windows / Linux</th></tr>
+    <tr><td>Fett</td><td><kbd>⌘</kbd>+<kbd>B</kbd></td><td><kbd>Strg</kbd>+<kbd>B</kbd></td></tr>
+    <tr><td>Kursiv</td><td><kbd>⌘</kbd>+<kbd>I</kbd></td><td><kbd>Strg</kbd>+<kbd>I</kbd></td></tr>
+    <tr><td>Textmarker</td><td><kbd>⌘</kbd>+<kbd>⇧</kbd>+<kbd>H</kbd></td><td><kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>H</kbd></td></tr>
+    <tr><td>Hochgestellt (m²)</td><td><kbd>⌘</kbd>+<kbd>.</kbd></td><td><kbd>Strg</kbd>+<kbd>.</kbd></td></tr>
+    <tr><td>Tiefgestellt (H₂O)</td><td><kbd>⌘</kbd>+<kbd>,</kbd></td><td><kbd>Strg</kbd>+<kbd>,</kbd></td></tr>
+    <tr><td>Link setzen oder bearbeiten</td><td><kbd>⌘</kbd>+<kbd>K</kbd></td><td><kbd>Strg</kbd>+<kbd>K</kbd></td></tr>
+    <tr><td>Normaler Absatz</td><td><kbd>⌘</kbd>+<kbd>⌥</kbd>+<kbd>0</kbd></td><td><kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>0</kbd></td></tr>
+    <tr><td>Überschrift (Ebene 2, 3, 4)</td><td><kbd>⌘</kbd>+<kbd>⌥</kbd>+<kbd>2</kbd> … <kbd>4</kbd></td><td><kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>2</kbd> … <kbd>4</kbd></td></tr>
+    <tr><td>Aufzählung</td><td><kbd>⌘</kbd>+<kbd>⇧</kbd>+<kbd>8</kbd></td><td><kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>8</kbd></td></tr>
+    <tr><td>Nummerierte Liste</td><td><kbd>⌘</kbd>+<kbd>⇧</kbd>+<kbd>7</kbd></td><td><kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>7</kbd></td></tr>
+    <tr><td>Zitat</td><td><kbd>⌘</kbd>+<kbd>⇧</kbd>+<kbd>B</kbd></td><td><kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>B</kbd></td></tr>
+    <tr><td>In der Liste einrücken / ausrücken</td><td><kbd>Tab</kbd> / <kbd>⇧</kbd>+<kbd>Tab</kbd></td><td><kbd>Tab</kbd> / <kbd>Umschalt</kbd>+<kbd>Tab</kbd></td></tr>
+    <tr><td>In der Tabelle: nächste / vorige Zelle</td><td><kbd>Tab</kbd> / <kbd>⇧</kbd>+<kbd>Tab</kbd></td><td><kbd>Tab</kbd> / <kbd>Umschalt</kbd>+<kbd>Tab</kbd></td></tr>
+    <tr><td>Zeilenumbruch im selben Absatz</td><td><kbd>⇧</kbd>+<kbd>Enter</kbd></td><td><kbd>Umschalt</kbd>+<kbd>Enter</kbd></td></tr>
+    <tr><td>Rückgängig</td><td><kbd>⌘</kbd>+<kbd>Z</kbd></td><td><kbd>Strg</kbd>+<kbd>Z</kbd></td></tr>
+    <tr><td>Wiederholen</td><td><kbd>⌘</kbd>+<kbd>⇧</kbd>+<kbd>Z</kbd></td><td><kbd>Strg</kbd>+<kbd>Y</kbd> oder <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Z</kbd></td></tr>
+    <tr><td>Vom Text in die Werkzeugleiste</td><td><kbd>Alt</kbd>+<kbd>F10</kbd></td><td><kbd>Alt</kbd>+<kbd>F10</kbd></td></tr>
+    <tr><td>In der Leiste wandern / Menü öffnen</td><td><kbd>←</kbd> <kbd>→</kbd> / <kbd>↓</kbd> oder <kbd>Enter</kbd></td><td><kbd>←</kbd> <kbd>→</kbd> / <kbd>↓</kbd> oder <kbd>Enter</kbd></td></tr>
+    <tr><td>Zurück in den Text, Menü schließen</td><td><kbd>Esc</kbd></td><td><kbd>Esc</kbd></td></tr>
+  </table>
+  <p><kbd>⌘</kbd>/<kbd>Strg</kbd>+<kbd>U</kbd> (Unterstreichen) gibt es bewusst nicht: Unterstrichener Text sieht wie ein Link aus.</p>
 
   <h3 id="text-formatieren">Mehr Werkzeuge: Links, Listen, Tabellen, Bilder</h3>
   <p>In Feldern mit formatiertem Text erscheint eine Leiste – im Formular oben am Feld, auf der Website schwebend über dem Text. Welche Werkzeuge sie zeigt, bestimmt das <b>Editor-Profil</b> des Felds: ein Kurztext bekommt vielleicht nur Fett, Kursiv und Link, ein langer Artikel auch Überschriften, Listen und Kästen.</p>

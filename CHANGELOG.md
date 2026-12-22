@@ -6,6 +6,8 @@ und im Handbuch für die Redaktion (`/admin/hilfe`).
 
 ## Unveröffentlicht
 
+- **Tastenkürzel im Texteditor:** Tabelle im Handbuch (Inhalte bearbeiten → Tastenkürzel) und im README, Mac und Windows – jedes
+  Kürzel im Browser geprüft. Behoben: ⌘/Strg+K in einem Textfeld öffnete die Befehlspalette der Verwaltung statt der Link-Auswahl.
 - **Textauszeichnungen und Schriften des Designs im Editor:** neues Menü „Textauszeichnung“ (Werkzeug `inline` der Editor-Profile,
   im Profil „Standard“ enthalten) für Formate des Kits an einzelnen Wörtern (`'text' => ['inline' => …]`). Formate einer Gruppe
   ersetzen sich (eine Schrift je Text), Gruppen und Textfarben lassen sich kombinieren, Farbkreise im Menü (`swatch`).

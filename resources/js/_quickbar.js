@@ -187,7 +187,8 @@ export function initQuickbar() {
 
   // ⌘K / Strg+K: Feld in der Leiste statt der modalen Palette (schmal ist das Feld ausgeblendet → Palette)
   d.addEventListener('keydown', e => {
-    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && input.offsetParent !== null) {
+    // Im Texteditor gehört ⌘K dem Link (Rich-Text, _rte.js) – dort nicht abfangen
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && input.offsetParent !== null && !e.target.closest?.('[contenteditable="true"], .ProseMirror')) {
       e.preventDefault(); e.stopImmediatePropagation();
       bar.classList.remove('is-hidden'); input.focus(); input.select();
     }
