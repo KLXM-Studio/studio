@@ -4,7 +4,7 @@
 `app/bootstrap.php` (`CMS_VERSION`); Einzelheiten zu jedem Bereich im Entwicklerhandbuch (`/admin/hilfe/technik`)
 und im Handbuch für die Redaktion (`/admin/hilfe`).
 
-## Unveröffentlicht
+## 1.2.0 – 2027-01-01
 
 - **Kind-Kits:** Einstellungsgruppen werden je `id` zusammengeführt (ein Kind-Kit bringt nur seine Gruppen mit), eigene
   Design-Vorlagen über `'design_presets'` (vor denen der Eltern), fluid hängt weitere Rechtslinks aus `'legal_pages'` an.
@@ -70,7 +70,9 @@ und im Handbuch für die Redaktion (`/admin/hilfe`).
   `public/assets/fonts/installed/_preview/` – der Webserver liefert sie ohne PHP aus, die Seite „Schriften“ lädt deutlich schneller.
 
 - **Sicherheit:** Symfony-Komponenten (serializer, mailer, mime, http-client u. a.) auf 8.2.x aktualisiert – behebt die am
-  2026-12-16 veröffentlichten Sicherheitshinweise. Update: `composer install` (macht `deploy/deploy.sh` automatisch).
+  2026-12-16 veröffentlichten Sicherheitshinweise; egulias/email-validator 4.0.7 (SMTP-Befehlseinschleusung über CRLF in
+  Adressen, hohe CPU-Last bei langen Unicode-Domains). Außerdem aktualisiert: Tiptap 3.35.4, MapLibre 6.23.1, loupe 1.1.10,
+  Symbolsätze Lucide und Tabler. Update: `composer install` (macht `deploy/deploy.sh` automatisch).
 
 ## 1.1.0 – 2026-12-15
 
