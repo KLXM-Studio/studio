@@ -6,6 +6,9 @@ und im Handbuch für die Redaktion (`/admin/hilfe`).
 
 ## Unveröffentlicht
 
+- **Kind-Kits:** Einstellungsgruppen werden je `id` zusammengeführt (ein Kind-Kit bringt nur seine Gruppen mit), eigene
+  Design-Vorlagen über `'design_presets'` (vor denen der Eltern), fluid hängt weitere Rechtslinks aus `'legal_pages'` an.
+  Das Kit „Immobilien“ (eigenes Paket) ist jetzt ein Kind-Kit von fluid und erhält damit alle Verbesserungen von fluid.
 - **Barrierefreie Texte:** Links in neuem Tab bekommen für Screenreader „(öffnet in neuem Tab)“ und `rel="noopener"`, Links auf Dateien
   Typ und Größe („(PDF, 1,2 MB)“) – unsichtbar, in der Sprache der Seite, nie gespeichert (`Core\RichText::a11y()`). Alt-Text gleich der
   Bildunterschrift → `alt=""`. Unter Textfeldern der Verwaltung erscheinen Schreibhinweise (vage Linktexte wie „hier“, übersprungene

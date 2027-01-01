@@ -148,6 +148,19 @@ final class Theme
                 $out[$k] = array_filter(array_replace((array) ($parent[$k] ?? []), (array) ($child[$k] ?? [])), fn($v) => $v !== null);
             }
         }
+        // Design-Vorlagen des Kind-Kits (theme.php → 'design_presets' => ['name' => ['label', 'description', 'values']]) stehen vor denen
+        // der Eltern; gleicher Name ersetzt die Vorlage der Eltern
+        if (isset($child['design_presets']) && is_array($child['design_presets'])) {
+            $out['design']['presets'] = array_replace($child['design_presets'], array_diff_key((array) ($out['design']['presets'] ?? []), $child['design_presets']));
+            unset($out['design_presets']);
+        }
+        // Einstellungsformular „Website“: Gruppen je id ergänzen bzw. ersetzen (Kind-Kit bringt nur seine eigenen Gruppen mit)
+        if (isset($parent['settings'], $child['settings'])) {
+            $groups = [];
+            foreach ((array) ($parent['settings']['groups'] ?? []) as $g) $groups[(string) ($g['id'] ?? count($groups))] = $g;
+            foreach ((array) ($child['settings']['groups'] ?? []) as $g) $groups[(string) ($g['id'] ?? 'g' . count($groups))] = $g;
+            $out['settings'] = array_replace((array) $parent['settings'], (array) $child['settings'], ['groups' => array_values($groups)]);
+        }
         // Textformate (Core\TextFormats): je Gruppe ergänzen statt ersetzen – false im Kind-Kit entfernt ein geerbtes Format
         if (isset($parent['text']) || isset($child['text'])) {
             $out['text'] = [];

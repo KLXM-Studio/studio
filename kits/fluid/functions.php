@@ -187,11 +187,18 @@ function fluid_hours(): array
 
 // ------------------------------------------------------------------ Navigation, Recht, Social
 
-/** Links Impressum / Datenschutz / Barrierefreiheit (in der Sprache der Seite, falls übersetzt) */
+/**
+ * Links Impressum / Datenschutz / Barrierefreiheit (in der Sprache der Seite, falls übersetzt). Kind-Kits ergänzen weitere
+ * Seiten-Einstellungen über theme.php → 'legal_pages' => ['einstellung' => 'Bezeichnung'] (z. B. Widerrufsbelehrung).
+ */
 function fluid_legal_links(): array
 {
     $out = [];
-    foreach (['imprint_page' => lt('Impressum'), 'privacy_page' => lt('Datenschutz'), 'accessibility_page' => lt('Barrierefreiheit')] as $k => $label) {
+    $pages = ['imprint_page' => lt('Impressum'), 'privacy_page' => lt('Datenschutz'), 'accessibility_page' => lt('Barrierefreiheit')];
+    foreach ((array) (app()->theme->def['legal_pages'] ?? []) as $k => $label) {
+        if (is_string($k) && preg_match('~^[a-z0-9_]+$~', $k) && is_string($label)) $pages[$k] = lt($label);
+    }
+    foreach ($pages as $k => $label) {
         $id = (int) setting($k);
         $p = $id ? Pages::find($id) : null;
         if ($p && \Core\Lang::multi()) $p = Pages::translations($p)[\Core\Lang::current()] ?? $p;

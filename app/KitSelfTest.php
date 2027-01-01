@@ -38,6 +38,11 @@ final class KitSelfTest
         $eq('design_defaults: Design-Datei immer ausgeben, Schlüssel entfernt', [!empty($m['design']['emit_defaults']), isset($m['design_defaults'])], [true, false]);
         $s = Theme::mergeDefinition($parent, ['design_defaults' => ['accent' => '#222222']]);
         $eq('design_defaults als einfacher Wert', $s['design']['groups'][0]['tokens'][0]['default'], '#222222');
+        $st = Theme::mergeDefinition(['settings' => ['title' => 'Website', 'groups' => [['id' => 'a', 'label' => 'A'], ['id' => 'b', 'label' => 'B']]]],
+            ['settings' => ['groups' => [['id' => 'b', 'label' => 'B2'], ['id' => 'c', 'label' => 'C']]]]);
+        $eq('Einstellungsgruppen je id ergänzt/ersetzt, Titel geerbt', [$st['settings']['title'], array_column($st['settings']['groups'], 'label')], ['Website', ['A', 'B2', 'C']]);
+        $dp = Theme::mergeDefinition(['design' => ['presets' => ['standard' => ['label' => 'S'], 'b' => ['label' => 'B']]]], ['design_presets' => ['standard' => ['label' => 'Kind'], 'k' => ['label' => 'K']]]);
+        $eq('Design-Vorlagen des Kinds zuerst, gleicher Name ersetzt', array_column($dp['design']['presets'], 'label'), ['Kind', 'K', 'B']);
         $eq('Kit ohne Eltern: unverändert', Theme::mergeDefinition([], $parent), $parent);
         // block_extend: geerbte Blöcke ergänzen statt ersetzen (zusätzliche Varianten, Felder)
         $base = ['blocks' => ['media_text' => ['label' => 'Text + Bild', 'variants' => ['right' => 'Rechts'], 'fields' => [['name' => 'text', 'type' => 'richtext'], ['name' => 'image', 'type' => 'media']]]]];
