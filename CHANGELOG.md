@@ -6,6 +6,16 @@ und im Handbuch für die Redaktion (`/admin/hilfe`).
 
 ## Unveröffentlicht
 
+- **Barrierefreie Texte:** Links in neuem Tab bekommen für Screenreader „(öffnet in neuem Tab)“ und `rel="noopener"`, Links auf Dateien
+  Typ und Größe („(PDF, 1,2 MB)“) – unsichtbar, in der Sprache der Seite, nie gespeichert (`Core\RichText::a11y()`). Alt-Text gleich der
+  Bildunterschrift → `alt=""`. Unter Textfeldern der Verwaltung erscheinen Schreibhinweise (vage Linktexte wie „hier“, übersprungene
+  Überschriften, leere Überschriften, Tabellen ohne Kopfzeile), je Editor-Profil abschaltbar (`'hints' => false`); der Linkdialog erklärt
+  die Zusätze.
+- **Begriffsliste im Editor:** neues Werkzeug `dl` (im Profil „Standard“ unter „⋯“) für Begriff und Erklärung (`<dl>/<dt>/<dd>`) – Enter
+  wechselt Begriff/Erklärung, Tab tauscht, Enter in leerer Zeile beendet die Liste; Einfügen aus Word behält sie. Neutrale Stile in
+  `css/rich-extra.css`.
+- **NativeCSS 1.8.2** im Kit native: Untermenü mit der aktuellen Seite öffnet sich im Off-Canvas-Menü und ist in der Markenfarbe
+  markiert; Layer-Reihenfolge in jeder Komponente (unabhängig von der Ladereihenfolge).
 - **Tastenkürzel im Texteditor:** Tabelle im Handbuch (Inhalte bearbeiten → Tastenkürzel) und im README, Mac und Windows – jedes
   Kürzel im Browser geprüft. Behoben: ⌘/Strg+K in einem Textfeld öffnete die Befehlspalette der Verwaltung statt der Link-Auswahl.
 - **Textauszeichnungen und Schriften des Designs im Editor:** neues Menü „Textauszeichnung“ (Werkzeug `inline` der Editor-Profile,

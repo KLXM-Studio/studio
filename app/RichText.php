@@ -87,7 +87,54 @@ final class RichText
     /** Ausgabe für Besucher: Tabellen (tables) und Bilder/Videos der Mediathek (media) aufbereiten */
     public static function enhance(string $html): string
     {
-        return self::media(self::tables($html));
+        return self::a11y(self::media(self::tables($html)));
+    }
+
+    /** Klasse der versteckten Zusätze aus a11y() – Core\Sanitizer entfernt solche Elemente samt Inhalt beim Speichern */
+    public const A11Y_CLASS = 'rt-a11y';
+
+    /**
+     * Barrierefreie Links für Besucher (nach Core\Sanitizer, bei jeder Ausgabe; nicht beim Bearbeiten, weil der Website-Editor
+     * die Ausgabe als Inhalt übernimmt):
+     *  - target="_blank": rel="noopener" und versteckt „(öffnet in neuem Tab)“ im Linknamen
+     *  - Datei der Mediathek (data-link="media:ID"): versteckt Dateityp und Größe im Linknamen, z. B. „(PDF, 1,2 MB)“ –
+     *    entfällt, wenn der Linktext den Typ schon nennt
+     * Die Texte kommen aus den Website-Texten (lt(), Sprache der Seite), Zahlen aus fmt() (Dezimaltrennzeichen der Sprache).
+     */
+    public static function a11y(string $html, ?bool $editing = null): string
+    {
+        if (!str_contains($html, '<a ')) return $html;
+        try {
+            if ($editing ?? (is_editing() || app()->entryEdit)) return $html;
+        } catch (\Throwable) {
+        }
+        return preg_replace_callback('~<a\s([^>]*)>(.*?)</a>~s', function (array $m): string {
+            [$all, $attrs, $inner] = $m;
+            if (str_contains($inner, self::A11Y_CLASS)) return $all;
+            $add = [];
+            $text = html_entity_decode(strip_tags($inner), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if (preg_match('~\bdata-link="media:(\d+)(?::viewer)?"~', $attrs, $mm)) {
+                try {
+                    $media = Media::find((int) $mm[1]);
+                } catch (\Throwable) {
+                    $media = null;
+                }
+                if ($media) {
+                    $type = Media::typeLabel((string) $media['mime']);
+                    $size = (int) ($media['size'] ?? 0) > 0 ? fmt()->bytes((int) $media['size']) : '';
+                    if (!preg_match('~\b' . preg_quote($type, '~') . '\b~iu', $text)) $add[] = $size !== '' ? $type . ', ' . $size : $type;
+                    elseif ($size !== '' && !preg_match('~\d\s*(KB|MB|GB)\b~i', $text)) $add[] = $size;
+                }
+            }
+            if (preg_match('~\btarget="_blank"~', $attrs)) {
+                if (!preg_match('~\brel="[^"]*\bnoopener\b~', $attrs)) {
+                    $attrs = preg_match('~\brel="~', $attrs) ? (string) preg_replace('~\brel="~', 'rel="noopener ', $attrs, 1) : $attrs . ' rel="noopener"';
+                }
+                $add[] = trim(lt('(öffnet in neuem Tab)'), '() ');
+            }
+            if (!$add) return $all;
+            return '<a ' . $attrs . '>' . $inner . '<span class="sr-only ' . self::A11Y_CLASS . '"> (' . htmlspecialchars(implode('; ', $add), ENT_QUOTES) . ')</span></a>';
+        }, $html) ?? $html;
     }
 
     /**
@@ -114,6 +161,11 @@ final class RichText
             $inner = $m[3] === 'video' && str_starts_with((string) $media['mime'], 'video/') ? MediaTracks::player($media, ['class' => 'rt-media__video'])
                 : Media::pictureOf($media, $sizes);
             if ($inner === '') return '';
+            // Alt-Text wiederholt nur die Bildunterschrift → alt="" (Screenreader lesen sonst zweimal dasselbe)
+            $capText = trim((string) preg_replace('~\s+~u', ' ', html_entity_decode(strip_tags($cap), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+            if ($capText !== '' && $m[3] === 'image') {
+                $inner = (string) preg_replace_callback('~\salt="([^"]*)"~', fn($a) => mb_strtolower(trim(html_entity_decode($a[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'))) === mb_strtolower($capText) ? ' alt=""' : $a[0], $inner);
+            }
             $used = true;
             return '<figure class="rt-media' . ($align !== '' ? ' ' . $align : '') . ($size !== '' ? ' ' . $size : '') . '">' . $inner
                 . ($cap !== '' ? '<figcaption>' . $cap . '</figcaption>' : '') . '</figure>';

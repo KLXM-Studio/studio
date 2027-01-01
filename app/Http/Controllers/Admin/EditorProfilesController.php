@@ -63,6 +63,7 @@ final class EditorProfilesController extends AdminController
             'styles' => $r->str('styles') === '1',
             'listformats' => $r->str('listformats') === '1',
             'linkformats' => $r->str('linkformats') === '1',
+            'hints' => $r->str('hints') === '1',
             'media' => array_map('strval', (array) ($r->post['media'] ?? [])),
         ]);
         return $this->back(self::BASE . '/' . rawurlencode($key), 'success', __('Profil gespeichert.'));

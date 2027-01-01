@@ -121,6 +121,7 @@ Alle formatierten Textfelder (Tiptap) – in der Verwaltung und beim Bearbeiten 
 | Aufzählung / nummerierte Liste | ⌘⇧8 / ⌘⇧7 | Strg+Umschalt+8 / 7 |
 | Zitat | ⌘⇧B | Strg+Umschalt+B |
 | Liste ein- / ausrücken, Tabelle: nächste / vorige Zelle | Tab / ⇧Tab | Tab / Umschalt+Tab |
+| Begriffsliste: nächste Zeile / Begriff ↔ Erklärung | Enter / Tab | Enter / Tab |
 | Zeilenumbruch im Absatz | ⇧Enter | Umschalt+Enter |
 | Rückgängig / Wiederholen | ⌘Z / ⌘⇧Z | Strg+Z / Strg+Y |
 | In die Werkzeugleiste / zurück in den Text | Alt+F10 / Esc | Alt+F10 / Esc |

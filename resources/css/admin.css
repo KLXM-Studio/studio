@@ -250,6 +250,10 @@ a.adm-stat:hover{box-shadow:0 0 0 2px var(--adm-a);color:inherit}
 .rte-area h4{font-size:15px;margin:.8em 0 .3em}
 .rte-area blockquote{margin:.6em 0 .8em;padding:.1em 0 .1em 14px;border-left:3px solid var(--adm-a);color:var(--adm-t2);font-style:italic}
 .rte-area blockquote>:last-child{margin-bottom:0}
+.rte-area dl{margin:.6em 0 .8em}
+.rte-area dt{font-weight:700}
+.rte-area dt:not(:first-child){margin-top:.6em}
+.rte-area dd{margin:.1em 0 0;padding-left:12px;border-left:2px solid var(--adm-line)}
 .rte-bar{align-items:center}
 .rte-group{display:inline-flex;gap:2px;padding-right:4px;margin-right:2px;border-right:1px solid var(--adm-line)}
 .rte-group:last-child{border-right:0}
@@ -4181,6 +4185,11 @@ html:has(.adm-tb.is-hidden) .rte > .rte-bar { top: var(--rte-sticky-top, 0px); }
 /* Link-Blase (Tiptap, _rte.js linkBubble): Ziel, Bearbeiten, Entfernen – liegt in der Ebene (Verwaltung body, Website Shadow DOM) */
 .rte-bubble{position:absolute;z-index:2147483100;display:flex;align-items:center;gap:4px;max-width:min(440px,calc(100vw - 16px));padding:4px 4px 4px 10px;border:1px solid var(--adm-line,#D5D8E2);border-radius:10px;background:var(--adm-card,#fff);box-shadow:0 6px 24px rgb(0 0 0/.14);font:500 13px/1.2 Lato,"Segoe UI",system-ui,sans-serif;color:var(--adm-t1,#1F2430)}
 .rte-bubble[hidden]{display:none}
+/* Schreibhinweise zur Barrierefreiheit unter einem Textfeld (_rte.js a11yHints) */
+.rte-hints{margin-top:6px;padding:8px 12px;border-left:3px solid var(--adm-warn,#A15C00);border-radius:6px;background:color-mix(in srgb,var(--adm-warn,#A15C00) 8%,transparent);font-size:13px;line-height:1.45;color:var(--adm-t2,#3A4152)}
+.rte-hints[hidden]{display:none}
+.rte-hints__t{display:block;font-weight:700;color:var(--adm-ink,#1F2430)}
+.rte-hints ul{margin:2px 0 0;padding-left:1.1em}
 .rte-bubble__url{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--adm-accent,#0F6E68);text-decoration:underline;padding-right:6px}
 .rte-bubble button{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .rte-bubble button:hover,.rte-bubble button:focus-visible{background:var(--adm-surface,#EEF0F4)}

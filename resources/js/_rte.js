@@ -256,17 +256,17 @@ const menuBtn = (name, label, title, extra = '', aria = '') => `<button type="bu
  * ohne Profil-Daten (ältere Seiten) alle Werkzeuge.
  */
 const ALL_TOOLS = ['heading', 'styles', 'quote', 'bold', 'italic', 'mark', 'color', 'inline', 'superscript', 'subscript', 'clear', 'bullet', 'ordered',
-  'checklist', 'listformats', 'link', 'linkformats', 'markdown', 'source', 'ai'];
+  'checklist', 'dl', 'listformats', 'link', 'linkformats', 'markdown', 'source', 'ai'];
 // Leiste ohne Profil-Daten (ältere Seiten): wie das Kern-Profil „standard“
 const STD_BAR = { toolbar: [['style'], ['bold', 'italic', 'mark', 'color', 'inline', 'clear'], ['link'], ['bullet', 'ordered', 'checklist', 'listmenu'], ['superscript', 'subscript'], ['ai']],
-  more: ['quote', 'markdown', 'note', 'source'] };
+  more: ['quote', 'dl', 'markdown', 'note', 'source'] };
 function profile(name) {
   const all = palette().profiles;
   const p = all ? (all[name || 'standard'] || all.standard) : null;
   const tools = new Set(p ? p.tools : ALL_TOOLS);
   const toolbar = p?.toolbar || STD_BAR.toolbar, more = p?.more || STD_BAR.more;
   const bar = new Set(toolbar.flat());
-  return { name: p ? (all[name] ? name : 'standard') : 'standard', tools, toolbar, more, headings: p?.headings || [2, 3, 4],
+  return { name: p ? (all[name] ? name : 'standard') : 'standard', tools, toolbar, more, headings: p?.headings || [2, 3, 4], hints: p ? p.hints !== false : true,
     has: k => tools.has(k), inBar: k => bar.has(k), placed: k => bar.has(k) || more.includes(k) };
 }
 
@@ -287,6 +287,7 @@ const BUTTONS = {
   bullet: ['insertUnorderedList', 'bullet', 'Aufzählung', { pressed: 1, radio: 1 }],
   ordered: ['insertOrderedList', 'ordered', 'Nummerierte Liste', { pressed: 1, radio: 1 }],
   checklist: ['checklist', 'check', 'Häkchen-Liste', { pressed: 1, radio: 1 }],
+  dl: ['dl', 'dl', 'Begriffsliste (Begriff und Erklärung)', { pressed: 1 }],
   indent: ['indent', 'indent', 'Einrücken (Tab)', {}],
   outdent: ['outdent', 'outdent', 'Ausrücken (Umschalt+Tab)', {}],
   link: ['link', 'link', 'Link einfügen oder bearbeiten', { pressed: 1, keys: 'K' }],
@@ -301,8 +302,8 @@ const BUTTONS = {
 };
 const ALIGNS = [['left', 'align-left', 'Linksbündig'], ['center', 'align-center', 'Zentriert'], ['right', 'align-right', 'Rechtsbündig'], ['justify', 'align-justify', 'Blocksatz']];
 /** Nur mehrzeilig bzw. nur mit Tiptap */
-const RICH_ONLY = new Set(['style', 'quote', 'listmenu', 'bullet', 'ordered', 'checklist', 'indent', 'outdent', 'table', 'media', 'source', 'align', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify']);
-const TIPTAP_ONLY = new Set(['inline', 'table', 'media', 'source', 'align', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify']);
+const RICH_ONLY = new Set(['style', 'quote', 'dl', 'listmenu', 'bullet', 'ordered', 'checklist', 'indent', 'outdent', 'table', 'media', 'source', 'align', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify']);
+const TIPTAP_ONLY = new Set(['inline', 'dl', 'table', 'media', 'source', 'align', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify']);
 
 let uid = 0;
 function barHtml(mode, profName) {
@@ -385,7 +386,7 @@ function barHtml(mode, profName) {
   // gehört (Einrücken, Zählweise, Listen-/Linkformate, Link entfernen). Bei Platzmangel oben die Knöpfe der Leiste.
   const SECTION = { quote: 'Absatz', alignLeft: 'Absatz', alignCenter: 'Absatz', alignRight: 'Absatz', alignJustify: 'Absatz',
     bold: 'Zeichen', italic: 'Zeichen', mark: 'Zeichen', superscript: 'Zeichen', subscript: 'Zeichen', clear: 'Zeichen',
-    bullet: 'Liste', ordered: 'Liste', checklist: 'Liste', indent: 'Liste', outdent: 'Liste', link: 'Link', unlink: 'Link',
+    bullet: 'Liste', ordered: 'Liste', checklist: 'Liste', dl: 'Liste', indent: 'Liste', outdent: 'Liste', link: 'Link', unlink: 'Link',
     undo: 'Extras', redo: 'Extras', markdown: 'Extras', source: 'Extras', note: 'Extras' };
   const secs = { Absatz: [], Zeichen: [], Liste: [], Link: [], Extras: [] };
   const moreKeys = prof.more.filter(k => ok(k) && BUTTONS[k] && !(k === 'quote' && prof.inBar('style') && mode !== 'inline'));
@@ -1284,6 +1285,7 @@ function ttState(area, bar) {
   const on = c => c === 'insertUnorderedList' ? st.list === 'UL' && !st.check
     : c === 'insertOrderedList' ? st.list === 'OL'
     : c === 'checklist' ? st.check
+    : c === 'dl' ? !!st.dl
     : c === 'mark' ? st.mark
     : c === 'link' ? st.link
     : HEADINGS.includes(c) ? st.heading === c
@@ -1367,6 +1369,45 @@ function prepareFormats(area) {
   if (vars || fonts) add((vars ? `.rte{${vars}}\n` : '') + fonts);
   if (url) fetch(url).then(r => (r.ok ? r.text() : '')).then(css => { if (css) add(`@scope (.rte-area) {\n${css.replace(/@import[^;]*;/g, '')}\n}`); }).catch(() => {});
 }
+/*
+ * Schreibhinweise (Barrierefreiheit) unter einem Textfeld: vage Linktexte („hier“, „mehr“), übersprungene Überschriften-Ebenen,
+ * leere Überschriften, Tabellen ohne Kopfzeile. Nur Hinweise – nichts wird verhindert. Das Feld beginnt bei H2 (H1 ist der Seitentitel).
+ */
+const VAGUE_LINKS = /^(hier|hier klicken|klicken sie hier|klick hier|mehr|mehr erfahren|mehr lesen|mehr infos|weiter|weiterlesen|link|details|here|click here|more|read more|learn more|this link)$/i;
+function a11yFindings(root) {
+  const out = [];
+  const vague = [...new Set([...root.querySelectorAll('a')].map(a => a.textContent.replace(/\s+/g, ' ').trim().replace(/[.:!…»>→]+$/u, '')).filter(x => VAGUE_LINKS.test(x)))];
+  if (vague.length) out.push(t('Linktext sagt nicht, wohin er führt: „{t}“ – besser das Ziel nennen (z. B. „Preisliste als PDF“).').replace('{t}', vague.join('“, „')));
+  let last = 1;
+  const skipped = [], empty = [];
+  root.querySelectorAll('h2, h3, h4').forEach(h => {
+    const l = +h.tagName[1];
+    if (!h.textContent.trim()) empty.push('H' + l);
+    if (l > last + 1) skipped.push(`H${last} → H${l}`);
+    last = l;
+  });
+  if (skipped.length) out.push(t('Überschriften-Ebene übersprungen ({t}) – Ebenen der Reihe nach verwenden.').replace('{t}', skipped.join(', ')));
+  if (empty.length) out.push(t('Leere Überschrift ({t}) – Text ergänzen oder als normalen Absatz setzen.').replace('{t}', empty.join(', ')));
+  const noHead = [...root.querySelectorAll('table')].filter(tb => !tb.querySelector('tr')?.querySelector('th')).length;
+  if (noHead) out.push(t('Tabelle ohne Kopfzeile – im Tabellen-Menü „Erste Zeile als Kopf“ wählen, damit Screenreader die Spalten benennen.'));
+  return out;
+}
+function a11yHints(area, tt) {
+  const box = d.createElement('div');
+  box.className = 'rte-hints';
+  box.hidden = true;
+  (area.closest('.rte') || area).after(box);
+  let timer = 0;
+  const paint = () => {
+    const list = a11yFindings(tt.editor.view.dom);
+    box.hidden = !list.length;
+    box.innerHTML = list.length ? `<span class="rte-hints__t">${esc(t('Hinweise zur Barrierefreiheit'))}</span><ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  };
+  tt.editor.on('update', () => { clearTimeout(timer); timer = setTimeout(paint, 600); });
+  tt.editor.on('destroy', () => { clearTimeout(timer); box.remove(); });
+  paint();
+}
+Rich.a11yFindings = a11yFindings;
 /** Tiptap an ein Feld hängen (Formularfelder: admin.js initRte). onChange(html) bei jeder Änderung. */
 Rich.attach = async (area, mode, onChange, o = {}) => {
   const m = await lazy('admin-tiptap');
@@ -1380,6 +1421,8 @@ Rich.attach = async (area, mode, onChange, o = {}) => {
     // Wie bisher: nach umgewandeltem Markdown bietet ein Hinweis „Als Text einfügen“
     onMarkdownPaste: text => pasteTip(layerBox(), () => { tt.editor.commands.undo(); tt.editor.chain().focus().insertContent(text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\r?\n/g, '<br>')).run(); }),
     onSelection: () => { if (area._rteBar) Rich.state(area, area._rteBar); } });
+  // Schreibhinweise zur Barrierefreiheit unter dem Feld (nur Formularfelder; Profil-Schalter „hints“)
+  if (!o.mount && mode !== 'inline' && prof.hints) a11yHints(area, tt);
   if (o.onFocus) tt.editor.on('focus', o.onFocus);
   if (o.onBlur) tt.editor.on('blur', o.onBlur);
   tt.editor.on('blur', () => setTimeout(() => { if (!tt.editor.isDestroyed && !tt.editor.isFocused) { hideBubble(area); hideMediaBubble(area); } }, 150));

@@ -52,6 +52,7 @@ final class EditorProfiles
         'bullet'      => ['Aufzählung', 'Listen', 'button', true, 'bullet'],
         'ordered'     => ['Nummerierte Liste', 'Listen', 'button', true, 'ordered'],
         'checklist'   => ['Häkchen-Liste', 'Listen', 'button', true, 'check'],
+        'dl'          => ['Begriffsliste (Begriff und Erklärung)', 'Listen', 'button', true, 'dl'],
         'listmenu'    => ['Listen-Menü (Art, Einrücken, Zählweise, Formate)', 'Listen', 'menu', true, 'list-menu'],
         'indent'      => ['Einrücken', 'Listen', 'button', true, 'indent'],
         'outdent'     => ['Ausrücken', 'Listen', 'button', true, 'outdent'],
@@ -72,7 +73,7 @@ final class EditorProfiles
      * Ältere Namen für 'tools'.
      */
     public const CAPS = ['heading', 'styles', 'quote', 'align', 'bold', 'italic', 'mark', 'color', 'inline', 'superscript', 'subscript', 'clear', 'bullet',
-        'ordered', 'checklist', 'listformats', 'link', 'linkformats', 'table', 'image', 'video', 'markdown', 'source', 'ai'];
+        'ordered', 'checklist', 'dl', 'listformats', 'link', 'linkformats', 'table', 'image', 'video', 'markdown', 'source', 'ai'];
 
     /** @var array<string, array> von Erweiterungen */
     private static array $registered = [];
@@ -91,10 +92,10 @@ final class EditorProfiles
         return [
             'minimal' => ['toolbar' => [['bold', 'italic', 'clear'], ['link']], 'more' => []],
             'standard' => ['toolbar' => [['style', 'align'], ['bold', 'italic', 'mark', 'color', 'inline', 'clear'], ['link'], ['bullet', 'ordered', 'checklist', 'listmenu'], ['superscript', 'subscript'], ['ai']],
-                'more' => ['quote', 'markdown', 'note', 'source'], 'styles' => true, 'listformats' => true, 'linkformats' => true],
+                'more' => ['quote', 'dl', 'markdown', 'note', 'source'], 'styles' => true, 'listformats' => true, 'linkformats' => true],
             'alles' => ['toolbar' => [['undo', 'redo'], ['style', 'quote', 'align'], ['bold', 'italic', 'mark', 'color', 'inline', 'clear'], ['link', 'unlink'],
                 ['bullet', 'ordered', 'checklist', 'listmenu'], ['table', 'media'], ['ai']],
-                'more' => ['superscript', 'subscript', 'markdown', 'note', 'source'], 'styles' => true, 'listformats' => true, 'linkformats' => true, 'media' => ['image', 'video']],
+                'more' => ['dl', 'superscript', 'subscript', 'markdown', 'note', 'source'], 'styles' => true, 'listformats' => true, 'linkformats' => true, 'media' => ['image', 'video']],
         ];
     }
 
@@ -172,7 +173,7 @@ final class EditorProfiles
     public static function export(array $p): array
     {
         return ['label' => $p['label'], 'description' => $p['description'], 'toolbar' => $p['toolbar'], 'more' => $p['more'], 'headings' => $p['headings'],
-            'styles' => $p['styles'], 'listformats' => $p['listformats'], 'linkformats' => $p['linkformats'], 'media' => $p['media']];
+            'styles' => $p['styles'], 'listformats' => $p['listformats'], 'linkformats' => $p['linkformats'], 'media' => $p['media'], 'hints' => $p['hints']];
     }
 
     /** Eigenes Profil löschen bzw. angepasstes Kern-/Kit-Profil zurücksetzen */
@@ -209,7 +210,7 @@ final class EditorProfiles
         ];
         return [
             'toolbar' => array_values(array_filter($groups)),
-            'more' => array_values(array_filter(['quote', 'superscript', 'subscript', 'markdown', 'source'], $has)),
+            'more' => array_values(array_filter(['quote', 'dl', 'superscript', 'subscript', 'markdown', 'source'], $has)),
             'styles' => $has('styles'), 'listformats' => $has('listformats'), 'linkformats' => $has('linkformats'),
             'media' => array_values(array_filter(['image', 'video'], $has)),
         ];
@@ -250,6 +251,8 @@ final class EditorProfiles
             'styles' => (bool) ($def['styles'] ?? true),
             'listformats' => (bool) ($def['listformats'] ?? true),
             'linkformats' => (bool) ($def['linkformats'] ?? true),
+            // Schreibhinweise zur Barrierefreiheit unter dem Editor (vage Linktexte, übersprungene Überschriften …)
+            'hints' => (bool) ($def['hints'] ?? true),
             'media' => $media ?: ['image'],
         ];
         $p['tools'] = self::caps($p);
@@ -271,7 +274,7 @@ final class EditorProfiles
             if ($p['headings']) $c[] = 'heading';
             if ($p['styles']) $c[] = 'styles';
         }
-        foreach (['quote', 'bold', 'italic', 'mark', 'color', 'inline', 'superscript', 'subscript', 'clear', 'bullet', 'ordered', 'checklist', 'link', 'table', 'markdown', 'source', 'ai'] as $k) {
+        foreach (['quote', 'bold', 'italic', 'mark', 'color', 'inline', 'superscript', 'subscript', 'clear', 'bullet', 'ordered', 'checklist', 'dl', 'link', 'table', 'markdown', 'source', 'ai'] as $k) {
             if (isset($it[$k])) $c[] = $k;
         }
         // Listen-Menü allein: Aufzählung und nummerierte Liste über das Menü
@@ -295,7 +298,7 @@ final class EditorProfiles
     {
         $out = [];
         foreach (self::all() as $name => $p) {
-            $out[$name] = ['label' => $p['label'], 'tools' => $p['tools'], 'toolbar' => $p['toolbar'], 'more' => $p['more'], 'headings' => $p['headings']];
+            $out[$name] = ['label' => $p['label'], 'tools' => $p['tools'], 'toolbar' => $p['toolbar'], 'more' => $p['more'], 'headings' => $p['headings'], 'hints' => $p['hints']];
         }
         return $out;
     }
@@ -332,6 +335,7 @@ final class EditorProfiles
         if ($ul) $tags[] = 'ul';
         if ($h('ordered')) $tags[] = 'ol';
         if ($ul || $h('ordered')) $tags[] = 'li';
+        if ($h('dl')) array_push($tags, 'dl', 'dt', 'dd');
         if ($h('table')) array_push($tags, ...Sanitizer::TABLE);
         $media = array_values(array_filter(['image', 'video'], $h));
         if ($media) array_push($tags, ...Sanitizer::MEDIA);

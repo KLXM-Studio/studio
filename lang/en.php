@@ -10885,4 +10885,13 @@ return [
     'Textauszeichnung (Schrift u. a. des Kits)' => 'Text style (fonts etc. of the kit)',
     'Textauszeichnung' => 'Text style',
     'Keine Auszeichnung' => 'No text style',
+    'Barrierefreiheit' => 'Accessibility',
+    'Für Screenreader ergänzt die Website von selbst „(öffnet in neuem Tab)“ und bei Dateien Typ und Größe, z. B. „(PDF, 1,2 MB)“. Der Linktext sollte das Ziel nennen – nicht nur „hier“ oder „mehr“.' => 'For screen readers the website adds “(opens in a new tab)” and, for files, type and size such as “(PDF, 1.2 MB)” on its own. The link text should name the target – not just “here” or “more”.',
+    'Hinweise zur Barrierefreiheit' => 'Accessibility hints',
+    'Leere Überschrift ({t}) – Text ergänzen oder als normalen Absatz setzen.' => 'Empty heading ({t}) – add text or turn it into a normal paragraph.',
+    'Linktext sagt nicht, wohin er führt: „{t}“ – besser das Ziel nennen (z. B. „Preisliste als PDF“).' => 'Link text does not say where it leads: “{t}” – better name the target (e.g. “Price list as PDF”).',
+    'Schreibhinweise unter dem Editor (vage Linktexte, übersprungene Überschriften, Tabellen ohne Kopfzeile)' => 'Writing hints below the editor (vague link texts, skipped headings, tables without header row)',
+    'Tabelle ohne Kopfzeile – im Tabellen-Menü „Erste Zeile als Kopf“ wählen, damit Screenreader die Spalten benennen.' => 'Table without header row – choose “First row as header” in the table menu so screen readers can name the columns.',
+    'Überschriften-Ebene übersprungen ({t}) – Ebenen der Reihe nach verwenden.' => 'Heading level skipped ({t}) – use levels in order.',
+    'Begriffsliste (Begriff und Erklärung)' => 'Description list (term and description)',
 ];

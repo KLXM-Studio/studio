@@ -6,7 +6,7 @@ namespace Core;
 /**
  * Rich-Text-Whitelist.
  *  - inline:  <b> <strong> <i> <em> <a href> <br> <mark> <sup> <sub> <span class="c-…">
- *  - block:   zusätzlich <p> <ul> <ol> <li> <h2> <h3> <h4> <blockquote>
+ *  - block:   zusätzlich <p> <ul> <ol> <li> <h2> <h3> <h4> <blockquote> <dl> <dt> <dd> (Begriffsliste)
  * href nur https:, http: (wird zu https:), mailto:, tel:, #anker, /interne-pfade.
  *
  * Rich-Text-Stile (Klassenvertrag für Themes, Handbuch → Technik → „Rich-Text-Stile“) – nur genau diese Werte:
@@ -22,7 +22,7 @@ namespace Core;
 final class Sanitizer
 {
     private const INLINE = ['b', 'strong', 'i', 'em', 'a', 'br', 'mark', 'sup', 'sub', 'span'];
-    private const BLOCK  = ['p', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'blockquote'];
+    private const BLOCK  = ['p', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'blockquote', 'dl', 'dt', 'dd'];
     /** Tabellen (nur mit Editor-Profil „Tabelle“ speicherbar; die Ausgabe kennt sie immer) */
     public const TABLE = ['table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td'];
     /** Bild/Video der Mediathek im Text (nur mit Editor-Profil „Bild“/„Video“): <figure data-media="ID" data-kind> mit Vorschau-<img> */
@@ -168,7 +168,7 @@ final class Sanitizer
                 $li->appendChild($list);
             }
         }
-        foreach (iterator_to_array($xp->query('.//p[ul or ol or h2 or h3 or h4 or blockquote or p]', $root)) as $p) {
+        foreach (iterator_to_array($xp->query('.//p[ul or ol or h2 or h3 or h4 or blockquote or dl or p]', $root)) as $p) {
             while ($p->firstChild) {
                 $p->parentNode->insertBefore($p->firstChild, $p);
             }
@@ -210,10 +210,18 @@ final class Sanitizer
                 if ($cells) $out .= in_array('p', $allowed, true) ? '<p>' . implode(' · ', $cells) . '</p>' : implode(' · ', $cells) . ' ';
                 continue;
             }
+            // Begriff/Erklärung außerhalb einer Begriffsliste → Absatz
+            if (($tag === 'dt' || $tag === 'dd') && !($child->parentNode instanceof \DOMElement && strtolower($child->parentNode->tagName) === 'dl')) {
+                $inner = self::walk($child, $allowed);
+                if (trim($inner) !== '') $out .= in_array('p', $allowed, true) ? '<p>' . $inner . '</p>' : $inner . ' ';
+                continue;
+            }
+            // Versteckte Zusätze der Ausgabe (RichText::a11y, z. B. „öffnet in neuem Tab“) nie als Inhalt übernehmen
+            if ($tag === 'span' && in_array(RichText::A11Y_CLASS, preg_split('~\s+~', $child->getAttribute('class')) ?: [], true)) continue;
             if (!in_array($tag, $allowed, true)) {
                 $inner = self::walk($child, $allowed);
                 // Profil ohne Überschriften/Listen: Überschrift und Listenpunkt werden zum Absatz (Text bleibt getrennt)
-                if (self::$rules !== null && in_array($tag, ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li'], true) && in_array('p', $allowed, true)) {
+                if (self::$rules !== null && in_array($tag, ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'dt', 'dd'], true) && in_array('p', $allowed, true)) {
                     $out .= trim($inner) === '' ? '' : (str_contains($inner, '<p') ? $inner : '<p>' . $inner . '</p>');
                 } else {
                     $out .= $inner;
@@ -252,8 +260,9 @@ final class Sanitizer
                 if ($cls !== null) self::$styled = true;
                 continue;
             }
-            if ($cls !== null || in_array($tag, ['h2', 'h3', 'h4', 'blockquote', 'mark', 'sup', 'sub'], true)) {
+            if ($cls !== null || in_array($tag, ['h2', 'h3', 'h4', 'blockquote', 'mark', 'sup', 'sub', 'dl'], true)) {
                 self::$styled = true;
+                if ($tag === 'dl') self::$extra = true;   // neutrale Vorlage css/rich-extra.css für Kits ohne eigene Regeln
                 if ($cls !== null && in_array(explode(' ', $cls)[0], self::P_EXTRA, true)) self::$extra = true;
             }
             // Nummerierte Liste: Zählweise (type 1/a/A/i/I, ohne CSS) und Startnummer

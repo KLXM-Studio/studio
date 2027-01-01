@@ -5,3 +5,8 @@
 :where(p.t-kicker){margin-bottom:.35em;color:var(--rt-accent,currentColor);font-size:.8em;font-weight:650;letter-spacing:.09em;line-height:1.3;text-transform:uppercase}
 :where(p.t-kicker)+:where(h2,h3,h4){margin-top:0}
 :where(p.t-center){text-align:center;text-wrap:balance}
+/* Begriffsliste (<dl>): Begriff fett, Erklärung eingerückt */
+:where(dl){margin-block:1em}
+:where(dl>dt){font-weight:650}
+:where(dl>dt:not(:first-child)){margin-top:.75em}
+:where(dl>dd){margin:.15em 0 0;padding-left:1em;border-left:2px solid color-mix(in srgb,currentColor 18%,transparent)}

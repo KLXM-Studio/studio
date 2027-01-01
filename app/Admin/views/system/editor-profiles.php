@@ -121,6 +121,9 @@ $origin = fn(array $p): string => match (true) {
           <input type="hidden" name="listformats" value="0"><label class="f-check"><input type="checkbox" name="listformats" value="1"<?= $edit['listformats'] ? ' checked' : '' ?> data-ep-tool> <span><?= e(__('Listenformate (mit Listen)')) ?></span></label>
           <input type="hidden" name="linkformats" value="0"><label class="f-check"><input type="checkbox" name="linkformats" value="1"<?= $edit['linkformats'] ? ' checked' : '' ?> data-ep-tool> <span><?= e(__('Linkformate, z. B. Button (mit Link)')) ?></span></label>
         </fieldset>
+        <fieldset class="ep-set"><legend><?= e(__('Barrierefreiheit')) ?></legend>
+          <input type="hidden" name="hints" value="0"><label class="f-check"><input type="checkbox" name="hints" value="1"<?= ($edit['hints'] ?? true) ? ' checked' : '' ?>> <span><?= e(__('Schreibhinweise unter dem Editor (vage Linktexte, übersprungene Überschriften, Tabellen ohne Kopfzeile)')) ?></span></label>
+        </fieldset>
         <fieldset class="ep-set"><legend><?= e(__('Werkzeug „Bild / Video“')) ?></legend>
           <label class="f-check"><input type="checkbox" name="media[]" value="image"<?= in_array('image', $edit['media'], true) ? ' checked' : '' ?> data-ep-tool> <span><?= e(__('Bilder aus der Mediathek')) ?></span></label>
           <label class="f-check"><input type="checkbox" name="media[]" value="video"<?= in_array('video', $edit['media'], true) ? ' checked' : '' ?> data-ep-tool> <span><?= e(__('Videos aus der Mediathek')) ?></span></label>

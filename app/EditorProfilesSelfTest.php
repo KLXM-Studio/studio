@@ -23,7 +23,7 @@ final class EditorProfilesSelfTest
             $eq("$name: keine Tabellen/Bilder/Videos ab Werk", array_values(array_intersect($n['tools'], ['table', 'image', 'video'])), []);
         }
         $eq('Standard wie bisher: Fähigkeiten', EditorProfiles::get('standard')['tools'],
-            ['heading', 'styles', 'quote', 'align', 'bold', 'italic', 'mark', 'color', 'inline', 'superscript', 'subscript', 'clear', 'bullet', 'ordered', 'checklist', 'listformats', 'link', 'linkformats', 'markdown', 'source', 'ai']);
+            ['heading', 'styles', 'quote', 'align', 'bold', 'italic', 'mark', 'color', 'inline', 'superscript', 'subscript', 'clear', 'bullet', 'ordered', 'checklist', 'dl', 'listformats', 'link', 'linkformats', 'markdown', 'source', 'ai']);
         // Textauszeichnungen des Kits (TextFormats 'inline'): Gruppe, Farbkreis geprüft, nur mit Werkzeug „Textauszeichnung“ gespeichert
         \Core\TextFormats::useDefinition(['inline' => ['ff-head' => ['label' => 'Wie Überschriften', 'group' => 'Schrift'], 'tx-brand' => ['label' => 'Marke', 'group' => 'Auszeichnung', 'swatch' => 'url(x)'], 'tx-ok' => ['label' => 'Ok', 'swatch' => 'var(--b-a)']]]);
         try {
@@ -88,6 +88,17 @@ final class EditorProfilesSelfTest
         $eq('Ausgabe ohne Datei: Figur fällt weg', RichText::media('<figure class="rt-media" data-media="999999999" data-kind="image"><img src="" alt=""></figure>'), '');
         $eq('Ausrichtung + Stil', Sanitizer::block('<p class="t-lead ta-center">a</p><h2 class="ta-right x">b</h2><p class="ta-left">c</p>'), '<p class="t-lead ta-center">a</p><h2 class="ta-right">b</h2><p>c</p>');
         $eq('Ausrichtung ohne Profil-Werkzeug', Sanitizer::block('<p class="ta-center">a</p>', 'minimal'), '<p>a</p>');
+        // Begriffsliste (Werkzeug „dl“): im Standard-Profil, ohne Werkzeug werden Begriff/Erklärung Absätze; dt/dd außerhalb → Absatz
+        $dl = '<dl><dt>Miete</dt><dd>850 € <b>kalt</b></dd></dl><dt>lose</dt>';
+        $eq('Begriffsliste gespeichert', Sanitizer::block($dl, 'standard'), '<dl><dt>Miete</dt><dd>850 € <b>kalt</b></dd></dl><p>lose</p>');
+        $eq('Begriffsliste ohne Werkzeug → Absätze', Sanitizer::block($dl, 'minimal'), '<p>Miete</p><p>850 € <b>kalt</b></p><p>lose</p>');
+        // Barrierefreie Links (RichText::a11y): neuer Tab, versteckter Zusatz fällt beim Speichern weg, beim Bearbeiten nichts
+        $nt = Sanitizer::block('<p><a href="https://example.org" target="_blank">Beispiel</a></p>');
+        $out = RichText::a11y($nt, false);
+        $eq('neuer Tab: noopener + versteckter Hinweis', [str_contains($out, 'rel="noopener"'), str_contains($out, '<span class="sr-only ' . RichText::A11Y_CLASS . '"> (')], [true, true]);
+        $eq('Ausgabe zweimal = einmal (Links)', RichText::a11y($out, false), $out);
+        $eq('versteckter Hinweis wird nicht gespeichert', Sanitizer::block($out), $nt);
+        $eq('beim Bearbeiten keine Zusätze', RichText::a11y($nt, true), $nt);
         // Beim Bearbeiten (conditionalCss(null)) melden nachträglich gerenderte Vorschauen keine Merkmale – die Stile müssen trotzdem da sein
         $editCss = implode(' ', app()->theme->conditionalCss(null));
         $eq('Bearbeiten lädt Filter-, Nähe-, Tabellen- und Medien-Stile', array_map(fn($f) => str_contains($editCss, '/' . $f), ['list-filter.css', 'nearby.css', 'rich-table.css', 'rich-media.css']), [true, true, true, true]);

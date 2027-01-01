@@ -339,7 +339,7 @@ function rich(?string $html): string
 /** Inline-Rich-Text (b, i, a, br) sicher ausgeben */
 function inline(?string $html): string
 {
-    return emphasis_rich(Sanitizer::inline($html));
+    return \Core\RichText::a11y(emphasis_rich(Sanitizer::inline($html)));
 }
 
 /** Mehrzeiliger Text → Absätze (*Wort* → <em class="hl">, wie emphasis_hl()) */

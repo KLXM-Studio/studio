@@ -19,7 +19,7 @@ import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
 import Link from '@tiptap/extension-link';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey, Selection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { DOMSerializer } from '@tiptap/pm/model';
 
@@ -306,6 +306,56 @@ const CmsMedia = Node.create({
   },
 });
 
+/*
+ * Begriffsliste <dl><dt>Begriff</dt><dd>Erklärung</dd></dl> (Werkzeug „dl“). Enter: nach dem Begriff folgt eine Erklärung, nach der
+ * Erklärung ein neuer Begriff; Enter in einer leeren Zeile beendet die Liste. Tab wechselt Begriff ↔ Erklärung.
+ */
+const DescTerm = Node.create({
+  name: 'descTerm', content: 'inline*', defining: true,
+  parseHTML() { return [{ tag: 'dt' }]; },
+  renderHTML({ HTMLAttributes }) { return ['dt', mergeAttributes(HTMLAttributes), 0]; },
+});
+const DescDetails = Node.create({
+  name: 'descDetails', content: 'inline*', defining: true,
+  parseHTML() { return [{ tag: 'dd' }]; },
+  renderHTML({ HTMLAttributes }) { return ['dd', mergeAttributes(HTMLAttributes), 0]; },
+});
+const DescList = Node.create({
+  name: 'descList', group: 'block', content: '(descTerm | descDetails)+',
+  parseHTML() { return [{ tag: 'dl' }]; },
+  renderHTML({ HTMLAttributes }) { return ['dl', mergeAttributes(HTMLAttributes), 0]; },
+  addKeyboardShortcuts() {
+    const ed = this.editor;
+    const item = () => { const p = ed.state.selection.$from.parent; return ['descTerm', 'descDetails'].includes(p.type.name) ? p : null; };
+    return {
+      Enter: () => {
+        const it = item();
+        if (!it || !ed.state.selection.empty) return false;
+        const { $from } = ed.state.selection;
+        const s = ed.schema;
+        if (!it.content.size) {
+          // Leere Zeile: Liste verlassen – Zeile entfernen, Absatz nach der Liste
+          const listPos = $from.before($from.depth - 1), list = $from.node($from.depth - 1);
+          const after = listPos + list.nodeSize;
+          let tr = ed.state.tr;
+          if (list.childCount === 1) tr = tr.replaceWith(listPos, after, s.nodes.paragraph.create());
+          else tr = tr.delete($from.before(), $from.after()).insert(after - it.nodeSize, s.nodes.paragraph.create());
+          const target = list.childCount === 1 ? listPos + 1 : after - it.nodeSize + 1;
+          tr = tr.setSelection(Selection.near(tr.doc.resolve(target)));
+          ed.view.dispatch(tr.scrollIntoView());
+          return true;
+        }
+        // Teilen mit dem Typ der nächsten Zeile in einem Schritt (Begriff → Erklärung → Begriff …)
+        const next = it.type.name === 'descTerm' ? s.nodes.descDetails : s.nodes.descTerm;
+        ed.view.dispatch(ed.state.tr.split($from.pos, 1, [{ type: next }]).scrollIntoView());
+        return true;
+      },
+      Tab: () => { const it = item(); if (!it) return false; return ed.commands.setNode(it.type.name === 'descTerm' ? 'descDetails' : 'descTerm'); },
+      'Shift-Tab': () => { const it = item(); if (!it) return false; return ed.commands.setNode(it.type.name === 'descTerm' ? 'descDetails' : 'descTerm'); },
+    };
+  },
+});
+
 function extensions(mode, mount = false, tools = null, headings = [2, 3, 4], inlineCls = []) {
   const inline = mode === 'inline';
   const has = k => !tools || tools.includes(k);
@@ -337,6 +387,7 @@ function extensions(mode, mount = false, tools = null, headings = [2, 3, 4], inl
     ...(has('superscript') ? [Superscript] : []),
     // Tabellen nur mit Werkzeug „Tabelle“ im Profil (ab Werk aus); Breiten ziehen gibt es nicht – die Website legt sie fest
     ...(!inline && tools && (tools.includes('image') || tools.includes('video')) ? [CmsMedia] : []),
+    ...(!inline && has('dl') && tools ? [DescList, DescTerm, DescDetails] : []),
     ...(!inline && tools && tools.includes('table') ? [CmsTable.configure({ resizable: false, allowTableNodeSelection: false }), TableRow, TableHeader, TableCell] : []),
     ...(mount ? [ForeignMarks] : []),
   ];
@@ -421,6 +472,8 @@ export function create(el, opts = {}) {
         const html = cd.getData('text/html');
         // Tabellen aus Excel, Word, Numbers … als Tabelle übernehmen, wenn das Profil Tabellen erlaubt (Tiptap filtert auf das Schema)
         if (html && /<table[\s>]/i.test(html) && editor.schema.nodes.table) return false;
+        // Begriffslisten (z. B. aus Word oder einer Website) als Begriffsliste übernehmen, wenn das Profil sie erlaubt
+        if (html && /<dl[\s>]/i.test(html) && editor.schema.nodes.descList) return false;
         const md = opts.markdown?.(text, mode, html);
         if (md) { editor.chain().focus().insertContent(md).run(); opts.onMarkdownPaste?.(text); return true; }
         editor.chain().focus().insertContent(text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\r?\n/g, mode === 'inline' ? '<br>' : '<br>')).run();
@@ -504,6 +557,38 @@ export function create(el, opts = {}) {
     if (c.startsWith('caption:')) return ch().updateAttributes('table', { caption: c.slice(8).trim().slice(0, 200) }).run();
     return false;
   };
+  // Begriffsliste an/aus: Absätze der Auswahl werden abwechselnd Begriff/Erklärung; in der Liste → wieder Absätze
+  const toggleDl = () => {
+    const s = editor.schema;
+    if (!s.nodes.descList) return false;
+    const { state } = editor;
+    const { $from, $to } = state.selection;
+    let d = $from.depth;
+    while (d > 0 && $from.node(d).type !== s.nodes.descList) d--;
+    if (d > 0) {
+      const list = $from.node(d), pos = $from.before(d);
+      const paras = [];
+      list.forEach(n => paras.push(s.nodes.paragraph.create(null, n.content)));
+      editor.view.dispatch(state.tr.replaceWith(pos, pos + list.nodeSize, paras));
+      editor.commands.focus();
+      return true;
+    }
+    const range = $from.blockRange($to);
+    if (!range) return false;
+    const items = [];
+    let ok = true;
+    for (let i = range.startIndex; i < range.endIndex; i++) {
+      const n = range.parent.child(i);
+      if (n.type !== s.nodes.paragraph && n.type !== s.nodes.heading) { ok = false; break; }
+      items.push((items.length % 2 ? s.nodes.descDetails : s.nodes.descTerm).create(null, n.content));
+    }
+    if (!ok || !items.length) return false;
+    if (items.length === 1) items.push(s.nodes.descDetails.create());
+    const tr = state.tr.replaceWith(range.start, range.end, s.nodes.descList.create(null, items));
+    editor.view.dispatch(tr);
+    editor.commands.focus();
+    return true;
+  };
   const adapter = {
     editor, mode,
     get html() { return htmlOf(editor, mode); },
@@ -538,6 +623,7 @@ export function create(el, opts = {}) {
         listClass: lc,
         check: listNode() === 'bulletList' && lc.split(/\s+/).includes('check'),
         quote: editor.isActive('blockquote'),
+        dl: !!editor.schema.nodes.descList && editor.isActive('descList'),
         heading: heading ? 'h' + heading : '',
         headingClass: heading ? attr('heading', 'class') : '',
         paragraphClass: para,
@@ -607,6 +693,7 @@ export function create(el, opts = {}) {
         return ch().updateAttributes(n, { class: hasClass(cls, n) ? null : cls }).run();
       }
       if (cmd.startsWith('table:')) return tableCmd(cmd.slice(6));
+      if (cmd === 'dl') return toggleDl();
       if (cmd.startsWith('align:')) { const v = cmd.slice(6); const a = v === 'left' ? null : v; return ch().updateAttributes('paragraph', { align: a }).updateAttributes('heading', { align: a }).run(); }
       if (cmd === 'undo') return ch().undo().run();
       if (cmd === 'redo') return ch().redo().run();

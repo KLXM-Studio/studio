@@ -191,6 +191,7 @@ function build() {
           <label><input type="radio" name="cms-lp-pdf" data-lp-download> <span>${ico('download-simple')} ${esc(t('Download'))}</span></label></fieldset>
         <label class="lp__check" data-lp-richonly><input type="checkbox" data-lp-blank> ${esc(t('In neuem Tab öffnen'))}</label>
         <label class="lp__check" data-lp-vlb-wrap hidden><input type="checkbox" data-lp-vlb> ${esc(t('Video ohne Lightbox öffnen (normaler Link)'))}</label>
+        <p class="f-help lp__a11y" data-lp-richonly>${esc(t('Für Screenreader ergänzt die Website von selbst „(öffnet in neuem Tab)“ und bei Dateien Typ und Größe, z. B. „(PDF, 1,2 MB)“. Der Linktext sollte das Ziel nennen – nicht nur „hier“ oder „mehr“.'))}</p>
         <label class="f lp__title" data-lp-richonly><span>${esc(t('Linktitel (optional, erscheint beim Überfahren)'))}</span><input type="text" data-lp-title maxlength="200"></label>
       </div>
       <p class="lp__error" data-lp-error role="alert" hidden></p>
