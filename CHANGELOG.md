@@ -17,8 +17,10 @@ und im Handbuch für die Redaktion (`/admin/hilfe`).
 - **Begriffsliste im Editor:** neues Werkzeug `dl` (im Profil „Standard“ unter „⋯“) für Begriff und Erklärung (`<dl>/<dt>/<dd>`) – Enter
   wechselt Begriff/Erklärung, Tab tauscht, Enter in leerer Zeile beendet die Liste; Einfügen aus Word behält sie. Neutrale Stile in
   `css/rich-extra.css`.
-- **NativeCSS 1.8.2** im Kit native: Untermenü mit der aktuellen Seite öffnet sich im Off-Canvas-Menü und ist in der Markenfarbe
-  markiert; Layer-Reihenfolge in jeder Komponente (unabhängig von der Ladereihenfolge).
+- **NativeCSS 1.9.0** im Kit native: Untermenü mit der aktuellen Seite öffnet sich im Off-Canvas-Menü und ist in der Markenfarbe
+  markiert; Layer-Reihenfolge in jeder Komponente (unabhängig von der Ladereihenfolge). Neu aus 1.9.0: Untermenüs so breit
+  wie ihr Inhalt (keine getrennten Wörter), lange Untermenüs scrollen unter fixierter Kopfleiste in sich, im Off-Canvas-Menü
+  klappt der ganze Weg zur aktuellen Seite auf; Bausteine für aufklappbare Zweige und Mega-Menüs liegen bereit.
 - **Tastenkürzel im Texteditor:** Tabelle im Handbuch (Inhalte bearbeiten → Tastenkürzel) und im README, Mac und Windows – jedes
   Kürzel im Browser geprüft. Behoben: ⌘/Strg+K in einem Textfeld öffnete die Befehlspalette der Verwaltung statt der Link-Auswahl.
 - **Textauszeichnungen und Schriften des Designs im Editor:** neues Menü „Textauszeichnung“ (Werkzeug `inline` der Editor-Profile,
